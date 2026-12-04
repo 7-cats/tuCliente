@@ -10,9 +10,9 @@ La primera versión será una web que el cliente puede abrir desde su teléfono 
 
 ## Cómo se reparten los pesos
 
-Los comercios acuerdan una tasa común sobre sus ventas brutas. Para esta versión de la definición se usa un aporte del **2%**, una comisión de Seven Cats del **10% del aporte** y un valor de **$500 por sello**. El aporte incluye la comisión.
+Cada comercio aporta el **2% del importe de las compras en las que el cliente pide acumular sellos**. Si el cliente no pide la devolución, el aporte de esa compra es $0. Seven Cats cobra el **10% del aporte** y el 90% restante se acredita al cliente. Cada sello vale **$500**.
 
-| Venta bruta | Aporte del comercio | Ingreso de Seven Cats | Crédito para el cliente |
+| Compra en la que el cliente pide sellos | Aporte del comercio | Ingreso de Seven Cats | Crédito para el cliente |
 |---|---:|---:|---:|
 | Café de $6.000 | $120 | $12 | $108 |
 | Libro de $19.000 | $380 | $38 | $342 |
@@ -20,7 +20,7 @@ Los comercios acuerdan una tasa común sobre sus ventas brutas. Para esta versi�
 
 Partiendo de cero, la billetera de ese cliente muestra **0 sellos disponibles, $450 acumulados y $50 para el próximo sello**. Otra compra de $3.000 suma $54. La billetera pasa a mostrar **1 sello y $4 de avance**. Se emite un sello al alcanzar exactamente $500 y tantos sellos como tramos completos haya cubierto una compra. El crédito fraccionario se conserva entre comercios y compras. Solo los sellos enteros se pueden usar en caja.
 
-El 1,8% de la venta respalda los beneficios. Abarca tanto los sellos disponibles como los créditos todavía insuficientes para completar uno. Convertir créditos en sellos es cambiar la unidad de un mismo saldo. Cobrar una segunda comisión al canjear reduciría el valor prometido al comercio.
+El 1,8% de cada compra participante respalda los beneficios. Abarca tanto los sellos disponibles como los créditos todavía insuficientes para completar uno. Convertir créditos en sellos es cambiar la unidad de un mismo saldo. Cobrar una segunda comisión al canjear reduciría el valor prometido al comercio.
 
 ## Qué pasa en el mostrador
 
@@ -30,7 +30,7 @@ El 1,8% de la venta respalda los beneficios. Abarca tanto los sellos disponibles
 
 ## Experiencia inicial propuesta
 
-**En la caja del comercio.** Durante el alta, el responsable confirma el local, su ubicación y cómo se efectuarán los aportes y reintegros. En el uso diario alcanza con iniciar sesión en el navegador. Para acreditar una venta, el cajero carga el importe y la referencia del ticket. La web calcula el crédito y muestra un QR y un código corto equivalentes para esa compra.
+**En la caja del comercio.** Durante el alta, el responsable confirma el local, su ubicación y cómo se efectuarán los aportes y reintegros. En el uso diario alcanza con iniciar sesión en el navegador. Si el cliente quiere sumar, el cajero carga el importe y la referencia del ticket. La web calcula el crédito y muestra un QR y un código corto equivalentes para esa compra. En el flujo propuesto, la red registra el aporte cuando se acredita el ticket a la cuenta del cliente.
 
 **En la billetera del cliente.** El cliente escanea el QR con el celular o carga el código corto en la web. Puede identificarse durante el primer reclamo y recuperar esa misma compra al volver. La pantalla confirma el comercio, el importe, el crédito obtenido, los sellos disponibles y cuánto falta para el siguiente. Una compra solo se acredita una vez. Volver a abrirla muestra su estado.
 
@@ -40,15 +40,17 @@ El 1,8% de la venta respalda los beneficios. Abarca tanto los sellos disponibles
 
 ## Economía de Seven Cats
 
-Por cada $1.000.000 de ventas brutas alcanzadas por el programa, la red recauda $20.000. De ese monto, $18.000 respaldan beneficios y $2.000 son ingresos de Seven Cats antes de costos. Los créditos todavía sin canjear siguen siendo fondos comprometidos con el programa.
+Por cada $1.000.000 de compras en las que los clientes piden sellos, la red recauda $20.000. De ese monto, $18.000 respaldan beneficios y $2.000 son ingresos de Seven Cats antes de costos. Los créditos todavía sin canjear siguen siendo fondos comprometidos con el programa.
 
-Como ejemplo de escala, un local con $20 millones mensuales de ventas alcanzadas genera $40.000 de comisión bruta. Si cobrar los aportes cuesta el 1% del dinero recaudado y atender el local cuesta $2.000 mensuales, cada local deja $34.000 para cubrir los costos fijos. Con $1 millón de costos fijos mensuales hacen falta 30 locales de ese tamaño para alcanzar el equilibrio operativo. El supuesto de cobranza es ilustrativo y se calcula sobre el aporte, no sobre la venta completa. El estimado es anterior a impuestos y depende de los costos reales de adquisición, soporte, infraestructura, cobranza y liquidación.
+Un local factura $20.000.000 en el mes y sus clientes piden sellos en compras que suman $10.000.000. El local aporta **$200.000**. De ese aporte, **$180.000** quedan en créditos de clientes y **$20.000** son ingresos brutos de Seven Cats. El 50% de participación del ejemplo se mide en pesos vendidos.
+
+Con un costo de cobranza ilustrativo del 1% del aporte ($2.000) y $2.000 mensuales por atender al local, quedan $16.000 por local para cubrir costos fijos. Si esos costos fijos suman $1.000.000 mensuales, hacen falta **63 locales** con ese volumen y esa participación para alcanzar el equilibrio antes de impuestos. El cálculo supone costo adicional cero por ticket y se puede actualizar con las cifras del piloto.
 
 ## Decisiones para la siguiente conversación
 
-1. **Cómo acreditar las ventas brutas.** La base planteada incluye todas las ventas. Un QR permite reclamar una compra, pero no acredita por sí solo la facturación total. Para respetar la base propuesta con una computadora, una opción es que el comercio declare el total del cierre de caja y que la red lo concilie con las ventas reclamadas. Hay que acordar qué destino tiene la parte de los beneficios de tickets sin titular y durante cuánto tiempo se puede reclamar. Si se elige aportar solo sobre las compras registradas de participantes, cambia la base contractual y también la rentabilidad.
+1. **Plazo para reclamar una compra.** Definir cuánto tiempo tiene el cliente para acreditar un ticket mediante QR o código y cómo consulta el cajero si ya fue acreditado.
 2. **Qué importe vuelve a acumular.** Definir cómo tratar las devoluciones y la parte de un nuevo ticket cubierta con sellos. Para el piloto proponemos calcular crédito nuevo sobre lo que efectivamente paga el cliente y revertir los movimientos de las compras anuladas. Falta acordar el tratamiento si los sellos ya fueron utilizados.
 3. **Cómo se garantiza el reintegro.** Comparar un aporte anticipado por comercio con un cierre periódico garantizado. Definir quién mantiene el respaldo, qué pasa ante un impago y en qué fecha cobra el local. Validar costos y modalidad con el proveedor antes de operar con dinero real.
-4. **Validación en caja.** Probar QR, código y búsqueda asistida en un turno real. Medir tiempo de atención, proporción de compras identificadas y costo operativo por local. Con esos datos se puede recalcular el punto de equilibrio y cerrar los features.
+4. **Validación en caja.** Probar QR, código y búsqueda asistida en un turno real. Medir el tiempo de atención, el porcentaje del importe vendido en el que se pidió acumular sellos y el costo operativo por local. Con esos datos se puede recalcular el punto de equilibrio y cerrar los features.
 
 La demo v0.1 documentada en el repositorio ya tiene compras, clientes, premios, códigos de canje y un historial local en el navegador. La definición nueva reemplaza los acuerdos de conversión entre pares por un valor común y requiere compartir el saldo y las operaciones entre dispositivos.
