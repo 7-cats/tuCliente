@@ -8,6 +8,16 @@ tuCliente permite que comercios independientes compartan un programa de fideliza
 
 La primera versión será una web que el cliente puede abrir desde su teléfono y el comercio, desde la computadora que ya usa en caja. La aplicación móvil queda para una etapa posterior.
 
+## Argumento para sumar comercios
+
+> Si de cada café de $6.000 te quedan $1.800 después de los costos variables, aportar un 3% son $180 cada vez que te piden sellos. Por cada diez cafés que suman sellos, alcanza con vender uno más gracias a la red para cubrir el aporte. Esa venta puede venir de alguien que juntó sus sellos en la librería de al lado y eligió tu cafetería para usarlos.
+
+**Cuándo alcanza con una venta de cada treinta.** Si vendiste 30 cafés y te pidieron sellos en 10, aportaste $1.800 en total. Si sin la red habrías vendido 29, el margen del café adicional cubre exactamente ese aporte. Si habrías vendido los 30 igual, el aporte sigue siendo un costo de $1.800. El 3% es un escenario para el piloto y el 30% de margen es ilustrativo.
+
+**Cómo hacer la cuenta con cada dueño.** Multiplicá los pesos vendidos en compras que pidieron sellos por la tasa de aporte. Dividí ese costo por el margen de contribución del local expresado como decimal. El resultado son los pesos de ventas adicionales que necesita generar la red para cubrir el aporte. Trabajar en pesos también sirve cuando los tickets tienen distintos importes.
+
+**Qué mostrar en el piloto.** Registrar el aporte del período y cuántas personas hicieron su primera compra registrada en el local usando sellos de otro comercio. Esas primeras visitas muestran cómo circulan los clientes. Para estimar cuántas ventas sumó la red, comparar la evolución de ventas y margen con la de un grupo comparable que todavía no participa.
+
 ## Cómo se reparten los pesos
 
 Cada comercio aporta el **2% del importe de las compras en las que el cliente pide acumular sellos**. Si el cliente no pide la devolución, el aporte de esa compra es $0. Seven Cats cobra el **10% del aporte** y el 90% restante se acredita al cliente. Cada sello vale **$500**.
