@@ -1,6 +1,9 @@
 node_modules
 dist
+dist-piloto
+.tucliente-piloto
 *.tsbuildinfo
+debug.log
 .DS_Store
 .env*
 !.env.example

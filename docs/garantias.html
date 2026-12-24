@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tuCliente · Cobertura de cada comercio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8f5;color:#31202a;font:16px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:auto;padding:22px 34px 55px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #e5dad4;padding-bottom:17px}
+.logo{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:-1px}
+.logo span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:3px double white;background:#b53651;color:white;font:bold 14px Arial;transform:rotate(-14deg)}
+.tag{color:#9e2b46;font-size:12px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4.7vw,45px);letter-spacing:-1.5px;line-height:1.08;margin:29px 0 12px}
+h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.8px;line-height:1.2;margin:6px 0 9px}h3{font-size:17px}
+p,li{color:#61535a}b{color:#31202a}small{font-size:13px;color:#735f66}a{color:#a02d48;text-underline-offset:3px}section{border:1px solid #eadfd9;border-radius:20px;background:#fff;margin-top:20px;padding:24px}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+button,select,input,nav a{font:inherit;background:white;color:#31202a;border:1px solid #dcd0ca;border-radius:10px;padding:10px 12px;min-height:42px;max-width:100%}
+button,select,nav a{font-size:14px;font-weight:600;cursor:pointer}nav a{text-decoration:none}button:hover,nav a:hover{border-color:#ac3551}button[aria-pressed=true]{background:#a62e49;border-color:#a62e49;color:white}
+input:focus-visible,button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #df879b;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 13px}.inputs{grid-template-columns:1.6fr 1fr 1fr}
+label{font-size:14px;font-weight:650;display:block;min-width:0}select,input{width:100%;margin-top:5px}
+.option{background:#f8f3f0;border-radius:15px;padding:18px;color:#412632;min-width:0}.primary{background:#412332;color:white}.primary p{color:#f6e8ee}
+.price{font-size:clamp(24px,3.2vw,32px);font-weight:750;letter-spacing:-1px;line-height:1.2;margin:3px 0 10px;overflow-wrap:anywhere}
+.option p{font-size:15px}.note{background:#edf7f2;border-radius:12px;padding:14px 16px;color:#215951}.note b{color:inherit}
+hr{border:0;border-top:1px solid #eadfdb;margin:18px 0}ul,ol{padding-left:21px;margin:12px 0 0}li{margin:7px 0}li::marker{color:#a52e4a;font-weight:700}
+#cases{display:flex;flex-wrap:wrap;gap:7px;margin:17px 0}
+.summary{background:#fbf7f5;border-radius:14px;padding:18px}
+#ledger{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+#ledger b{font-size:22px;display:block;letter-spacing:-.6px}
+#status{font-size:20px;color:#156253;letter-spacing:-.45px}
+#status[data-problema=true],#error{color:#9b3e19}
+#bar{height:13px;border-radius:7px;display:flex;overflow:hidden;background:#e5dbd5;margin:15px 0 8px}
+#bar span{display:block;flex-shrink:0}
+.legend{display:flex;flex-wrap:wrap;gap:5px 16px;font-size:14px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--color)}
+#detalle{margin-top:14px}
+footer{padding:20px 0;font-size:14px;color:#6f5a62}
+@media(max-width:700px){
+main{padding:15px 13px 30px}section{padding:17px}.inputs{grid-template-columns:1fr 1fr}.inputs label:first-child{grid-column:1/-1}
+.grid:not(.inputs){grid-template-columns:1fr}.grid{gap:11px}.tag{font-size:11px}.summary{padding:13px}
+#ledger{grid-template-columns:1fr 1fr}#ledger b{font-size:20px}.option{padding:15px}button{font-size:13px}
+}
+@media print{section,.option{break-inside:avoid}nav,button[aria-pressed=false]{display:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}main{padding:0}}
+</style>
+<main>
+<header><div class="logo"><span>7C</span>tuCliente</div><div class="tag">Diseño para el piloto · 12 dic 2026</div></header>
+<h1>¿Qué pasa si un comercio no paga?</h1>
+<p>Cada local respalda los créditos que genera. Los clientes conservan sus sellos y los otros comercios conservan su derecho de cobro. La red controla el cupo antes de aceptar cada operación.</p>
+<nav><a href="#cupo">Calcular cobertura</a><a href="#bruma">Probar un impago</a><a href="#contrato">Revisar el contrato</a></nav>
+<section id="cupo">
+<div class="tag">01 · Alta de un local</div>
+<h2>¿Cuánto necesita respaldar?</h2>
+<p>Usá solo las ventas que suman sellos, después de descuentos y canjes. Cada $100 generan $4,50 de crédito y $0,50 de comisión.</p>
+<div class="grid inputs">
+<label>Ventas adheridas por mes ($)<input id="ventas" type="text" inputmode="numeric" value="10.000.000" maxlength="15" aria-describedby="error"></label>
+<label>Reposición del anticipo<select id="dias"><option value="1">Cada día</option><option value="3">Cada 3 días</option><option value="7" selected>Cada 7 días</option><option value="14">Cada 14 días</option></select></label>
+<label>Días de margen<select id="margen"><option value="0">Sin margen</option><option value="2" selected>2 días</option><option value="3">3 días</option><option value="5">5 días</option></select></label>
+</div>
+<p id="error" role="alert"></p>
+<div id="estimacion" aria-live="polite">
+<div class="grid">
+<div class="option primary"><h3>Anticipo rotativo · recomendado</h3><div class="price" id="anticipo"></div><p id="equiv"></p></div>
+<div class="option"><h3>Pago mensual con garantía</h3><div class="price" id="garantia"></div><p id="expuesto"></p></div>
+</div>
+<p class="note" id="aporte"></p>
+</div>
+<p style="margin-top:12px"><small>Estimación para 30 días con ventas parejas, sin canjes, devoluciones ni deuda previa. El margen representa días corridos adicionales hasta que entre el próximo pago. Redondeo hacia arriba al peso. Para comercios con picos de venta, prever el período de mayor actividad y sumar los compromisos previos aún pendientes.</small></p>
+<hr>
+<h3>Cómo funciona la recarga</h3>
+<ol>
+<li>El local adelanta una parte de sus futuros aportes. Cada compra consume el 5% de lo que se pagó en dinero. Ese importe queda aplicado una sola vez.</li>
+<li>El panel avisa al usar el 70% del cupo o antes si se puede agotar durante la espera. Al 90% se refuerza el aviso. La recarga repone lo utilizado hasta el objetivo.</li>
+<li>Una transferencia pendiente no habilita cupo. Si falta respaldo para el próximo ticket, se pausa la oferta de nuevos sellos antes de la venta. Los compromisos previos continúan cubiertos.</li>
+<li>El cierre mensual descuenta los anticipos aplicados. El dinero que sigue disponible para compras futuras queda separado del saldo ya consumido.</li>
+</ol>
+</section>
+<section id="bruma">
+<div class="tag">02 · Ensayo independiente de noviembre</div>
+<h2>Bruma debe $2.500 y Ombú tiene que cobrar</h2>
+<p>Bruma generó aportes de $2.500. Ombú aceptó $2.000 en sellos y aporta $500. Luz tiene $700 de saldo. Elegí un escenario para ver de dónde sale el dinero.</p>
+<div id="cases" role="group" aria-label="Situación de pago"></div>
+<div class="summary" aria-live="polite">
+<h3 id="status"></h3>
+<div id="ledger"></div>
+<div id="bar" aria-hidden="true"></div>
+<div class="legend" id="legend"></div>
+<p id="detalle"></p>
+</div>
+<p style="margin-top:12px"><small>Se consideran fondos ingresados únicamente los confirmados. Los importes de la barra son destinos previstos. En caso de faltante, cualquier desembolso exige cobertura real. Solo se usa capital propio cuando se haya autorizado y esté disponible.</small></p>
+</section>
+<section>
+<div class="tag">03 · Gestión de mora</div>
+<h2>Del vencimiento al recupero</h2>
+<p>Calendario comercial propuesto para el pago mensual con garantía. El contrato tiene que precisar fechas, horarios, días hábiles y cómo tratar impugnaciones.</p>
+<ol>
+<li><b>Al cierre.</b> Emitir el detalle y fijar el vencimiento, por ejemplo, al segundo día hábil. Mantener comprometido el cupo hasta conciliar. Toda nueva compra del mes siguiente también consume cupo.</li>
+<li><b>Al vencer.</b> Volver a consultar al banco. Si falta dinero, suspender nuevas acreditaciones, avisar al responsable y documentar la intimación. Una falla del proveedor se marca como verificación pendiente.</li>
+<li><b>Ante incumplimiento confirmado.</b> Reclamar al garante el saldo descubierto conforme al instrumento. Pedir dos aprobaciones para disponer de fondos y aplicar solo lo efectivamente recibido. Evitar todo cobro duplicado.</li>
+<li><b>Para volver a operar.</b> Conciliar lo adeudado y reponer el respaldo. Si el local sale de la red, devolver o liberar el remanente según el contrato, después de liquidar tickets, reclamos y devoluciones pendientes.</li>
+</ol>
+<p class="note"><b>Regla de protección.</b> El atraso de un local no borra los sellos de Luz. La garantía de otro local y los saldos de clientes quedan fuera del recupero. Si el garante demora, solo una línea de liquidez propia y disponible permite adelantar fondos sin tocar esas reservas.</p>
+</section>
+<section id="contrato">
+<div class="tag">04 · Argentina</div>
+<h2>Qué conviene firmar antes del alta</h2>
+<p>Exigiría un contrato con la persona o sociedad que opera el local, firmado por quien tenga facultades. Adjuntaría el reglamento económico y, si hay pago diferido, el instrumento de garantía. Es una propuesta de diseño para revisión jurídica.</p>
+<ul>
+<li><b>Identidad y alcance.</b> CUIT, titular, representación, sucursales, cuentas autorizadas, domicilios de aviso y quién puede reclamar cada obligación.</li>
+<li><b>Cálculo y plazos.</b> Compras adheridas, fórmula del 5%, canjes, devoluciones, anticipos, fecha de pago, evidencia del cierre, plazo de objeción y pago de la parte sin disputa.</li>
+<li><b>Respaldo y salida.</b> Monto, beneficiario, custodio o emisor, vigencia, causales, documentación, aplicación parcial, reposición, liberación y baja.</li>
+<li><b>Incumplimiento.</b> Aviso, suspensión proporcional, intereses válidamente pactados, regularización, terminación, reclamo del saldo y jurisdicción.</li>
+</ul>
+<hr>
+<h3>Qué revisar con el abogado y el proveedor</h3>
+<p>El contrato documenta la obligación. La posibilidad de reclamar judicialmente por vía ejecutiva depende del título, la suma exigible y las reglas procesales aplicables. La restitución de un depósito irregular está excluida de la compensación. Antes de custodiar fondos se debe definir su naturaleza y quién puede disponer de ellos.</p>
+<p style="margin-top:10px">Para el pago diferido, evaluaría con un banco o aseguradora una garantía a primer requerimiento que cubra las obligaciones de este programa. Verificar monto, condiciones, vigencia, costo y plazo real de cobro antes de ofrecer el cupo.</p>
+<p style="margin-top:10px">Consultar el <a href="https://www.argentina.gob.ar/normativa/nacional/ley-26994-235975/actualizacion">Código Civil y Comercial</a> (arts. 730, 886–888, 921–930, 959, 1367 y 1810–1812), el <a href="https://www.argentina.gob.ar/normativa/nacional/ley-17454-16547/actualizacion">Código Procesal nacional</a> (arts. 520 y 523, si corresponde), la <a href="https://www.argentina.gob.ar/normativa/nacional/ley-25506-70749/actualizacion">Ley de Firma Digital</a> y las <a href="https://www.bcra.gob.ar/archivos/Pdfs/Texord/t-snp-psp.pdf#page=16">normas del BCRA sobre proveedores de servicios de pago</a> según la función contratada.</p>
+</section>
+<footer>Simulador local de Seven Cats · Valores ilustrativos en pesos argentinos. No genera deuda, inicia transferencias ni cambia las cuentas del piloto.</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const plata=n=>'$'+n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+function calcular(){
+  const raw=el('ventas').value.trim();
+  const v=Number(raw.replaceAll('.',''));
+  const ok=/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw)&&Number.isSafeInteger(v)&&v>0&&v<=999999999999;
+  el('error').textContent=ok?'':'Ingresá un importe entero en pesos, con o sin puntos, de hasta 12 cifras.';
+  el('estimacion').hidden=!ok;
+  if(!ok)return;
+  const dias=Number(el('dias').value),espera=Number(el('margen').value);
+  const anticipo=Math.ceil(v*(dias+espera)/600), garantia=Math.ceil(v*(30+espera)/600);
+  el('anticipo').textContent=plata(anticipo);
+  el('garantia').textContent=plata(garantia);
+  el('equiv').textContent='Cubre '+(dias+espera)+' días, equivalentes a unos '+plata(anticipo*20)+' en compras que suman crédito. Se recarga según el uso.';
+  el('expuesto').textContent='Cobertura estimada de '+(30+espera)+' días si el comercio aporta al final del mes y sigue operando mientras se concilia.';
+  el('aporte').textContent='Aporte mensual estimado de '+plata(Math.ceil(v/20))+'. El anticipo se descuenta de los aportes. La garantía es el límite de respaldo de la otra modalidad. En ninguno de los dos casos se suma otro 5%.';
+}
+for(const id of ['ventas','dias','margen']) el(id).addEventListener('input',calcular);
+calcular();
+// Cada caso es independiente. En prepago, los dos locales ya aportaron el 5%.
+const casos=[
+['No paga','El garante cubrió el saldo',0,2500,0,'Bruma no transfirió. Ingresaron $2.500 del garante. El saldo frente a la red quedó cancelado. Bruma debe restablecer su garantía para continuar.'],
+['Pago parcial','La garantía cubre la diferencia',1000,1500,0,'Se verificaron e imputaron $1.000 tras revisión. Solo se hicieron efectivos los $1.500 pendientes. La red no vuelve a reclamar el importe cubierto.'],
+['Garantía en trámite','Falta liquidez',0,0,0,'Una garantía solicitada todavía no es dinero. Para pagar a Ombú y respaldar a Luz hacen falta $2.200. Los $300 restantes son comisión bruta pendiente.'],
+['Cobertura insuficiente','Queda un saldo por recuperar',0,1500,0,'Faltan $700 para cubrir a Ombú y a Luz en conjunto, más $300 para completar la comisión. Este caso ilustra el riesgo que debe evitar el límite de cupo.'],
+['Pago tardío','Revisar el ingreso duplicado',0,2500,0,'El garante ya cubrió $2.500. Si Bruma transfiere otros $2.500, se separan sin aplicarlos otra vez. Revisar la devolución o el destino que corresponda con el garante.'],
+['Ambos prepagaron','Aportes ya cubiertos',2500,0,500,'Bruma anticipó $2.500 y Ombú ya aportó sus $500. Ombú recibe los $2.000 completos por el canje, con un resultado neto de $1.500. La red conserva $700 para Luz y $300 de comisión bruta.']
+];
+function mostrar(i){
+ const [,titulo,pago,garante,aporte,detalle]=casos[i];
+ const recibidos=pago+garante+aporte, deuda=2500-pago-garante, neto=1500+aporte, faltante=Math.max(0,neto+700-recibidos);
+ el('status').textContent=titulo;el('status').dataset.problema=String(deuda>0||i===4);
+ el('ledger').innerHTML=[['Pago de Bruma',pago],['Garantía cobrada',garante],['Deuda con la red',deuda],['Falta para Ombú y Luz',faltante]].map(([n,v])=>'<div><small>'+n+'</small><b>'+plata(v)+'</b></div>').join('');
+ const partes=[['Ombú',neto,'#ac3551'],['Luz',700,'#227967'],['Comisión bruta',300,'#d99533']];
+ el('bar').innerHTML=partes.map(([,n,c])=>'<span style="width:'+100*n/(2500+aporte)+'%;background:'+c+'"></span>').join('');
+ el('legend').innerHTML=partes.map(([nombre,n,c])=>'<span style="--color:'+c+'">'+nombre+' · '+plata(n)+'</span>').join('');
+ el('detalle').textContent=detalle;
+ [...el('cases').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+}
+casos.forEach(([nombre],i)=>{const b=document.createElement('button');b.textContent=nombre;b.onclick=()=>mostrar(i);el('cases').append(b)});
+mostrar(0);
+</script>
+</html>

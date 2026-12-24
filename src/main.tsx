@@ -1,10 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
 import './styles/global.css';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function iniciar() {
+  const App = import.meta.env.MODE === 'piloto'
+    ? (await import('./piloto/Piloto')).default
+    : (await import('./App')).App;
+  createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+}
+void iniciar();

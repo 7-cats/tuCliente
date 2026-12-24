@@ -1,0 +1,12 @@
+{
+  "appId": "ar.com.sevencats.tucliente",
+  "appName": "tuCliente",
+  "webDir": "dist-piloto",
+  "loggingBehavior": "none",
+  "android": {
+    "backgroundColor": "#fbf8f6"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}

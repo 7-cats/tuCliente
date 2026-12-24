@@ -1,0 +1,123 @@
+.tc-shell { --tp-acento: var(--coral-800); padding-bottom: calc(3rem + env(safe-area-inset-bottom)); }
+.tc-top { padding-top: env(safe-area-inset-top); }
+.tc-bar, .tc-global { width: min(1320px, calc(100% - 64px)); }
+.tc-bar .tc-logo { letter-spacing: -.035em; }
+.tp-salir, .tp-opciones button, .tp-menu, .tc-primary, .tc-secondary, .tr-foto, .ta-lugar a,
+.ta-locales button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; }
+.tp-salir, .tp-menu, .tp-opciones button, .ta-locales button {
+  background: transparent; color: var(--text-2); border: none; border-radius: 11px; padding: .65rem .85rem;
+}
+.tc-shell .tp-salir { font-size: .9rem; }
+.tc-shell .tc-primary { background: #ac344c; }
+.tc-shell .tc-primary:hover:enabled { background: #88283d; }
+.tc-secondary:hover:enabled, .tp-salir:hover, .tp-opciones button:hover, .ta-locales button:hover { background: var(--surface-2); }
+.tc-shell .tc-link:hover:enabled, .ta-lugar a:hover { color: var(--tp-acento); }
+.tc-shell button, .tr-foto { transition: background-color .16s, color .16s, border-color .16s; }
+.tc-card { min-width: 0; overflow-wrap: anywhere; box-shadow: 0 2px 3px rgb(48 26 18 / 2%); }
+.tc-shell .tc-main h1 { font-size: clamp(2rem, 3.2vw, 2.85rem); }
+.tc-shell .tc-main h2 { font-size: 1.35rem; }
+.tc-shell :is(.tc-preview,.tc-success,.tc-member) { flex-wrap: wrap; }
+.tc-shell :is(button, a) svg, .ta-info svg, .tc-icon { flex-shrink: 0; }
+.tc-shell :is(input, select, fieldset, .tc-search, .tc-card, .tc-history li > div, .tc-layout > *, .tc-pair > *) { min-width: 0; }
+.tc-history li > div { overflow-wrap: anywhere; }
+.tc-shell .tc-search { grid-template-columns: minmax(0,1fr) auto; }
+.tp-portal {
+  display: grid; grid-template-columns: 212px minmax(0,1fr); gap: clamp(24px,3.2vw,52px);
+  width: min(1320px, calc(100% - 64px)); margin-inline: auto;
+}
+.tp-portal .tc-main { width: 100%; padding-top: 2.15rem; }
+.tp-portal .tp-navegacion { position: sticky; top: 1rem; align-self: start; margin-top: 2rem; }
+.tp-identidad { display: grid; gap: .15rem; padding: .35rem .8rem 1.1rem; border-bottom: 1px solid var(--border-strong); overflow-wrap: anywhere; }
+.tp-identidad strong { font: 550 1.15rem/1.2 var(--font-display); }
+.tp-identidad small { font-weight: 500; }
+.tp-portal .tp-opciones { display: grid; gap: .28rem; margin-top: 1rem; }
+.tp-portal .tp-opciones button { justify-content: flex-start; gap: .8rem; width: 100%; text-align: left; }
+.tp-opciones button[aria-pressed=true], .ta-locales button[aria-pressed=true] { color: var(--tp-acento); background: var(--brand-soft-2); }
+.tp-menu { display: none; }
+.tp-contenido { min-width: 0; }
+.tp-cliente .tp-opciones { display: flex; margin: 1.25rem auto 0; justify-content: center; gap: .35rem; }
+.tp-cliente .tc-wallet { padding-top: 1.5rem; }
+.tp-ingreso .tc-login { margin-top: clamp(2rem, 8vh, 6rem); max-width: 440px; box-shadow: var(--shadow); }
+.tp-tarjeta {
+  background: #4b202a; border-radius: 16px; color: #ffd4cf; display: flex; align-items: center; gap: 5%;
+  justify-content: center; margin: 0 0 1.65rem; padding: 8% 3%;
+}
+.tp-tarjeta svg { width: 25%; height: auto; }
+.tp-tarjeta svg:nth-child(2) { color: #ff91a1; }
+.tp-tarjeta svg:last-child { opacity: .42; }
+.ta-head, .ta-lista li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+.ta-head { margin-bottom: 1.1rem; }
+.ta-head h2, .ta-head h1 { margin: 0; }
+.ta-separador { margin-top: 1.7rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+.ta-red { display: grid; grid-template-columns: minmax(220px, .78fr) minmax(0,1.75fr); align-items: start; gap: 1.15rem; }
+.ta-locales { display: grid; gap: .4rem; padding: 1rem; }
+.ta-locales label { margin-bottom: .5rem; }
+.ta-locales button { justify-content: flex-start; text-align: left; gap: .9rem; }
+.ta-locales small { font-weight: 400; }
+.ta-info { display: grid; gap: .4rem; margin: 1rem 0; }
+.ta-info p { display: flex; align-items: center; gap: .6rem; }
+.ta-lista { list-style: none; margin: 0; padding: 0; }
+.ta-lista li { padding-block: .9rem; }
+.ta-lista li + li { border-top: 1px solid var(--border); }
+.ta-entrega, .ta-confirmar { background: var(--surface-2); padding: 1rem; margin-block: .8rem; border-radius: var(--radius); display: grid; gap: .6rem; }
+.ta-confirmar { background: var(--warn-soft); }
+.ta-directorio { display: grid; gap: 1rem; padding: 1rem; }
+.ta-mapa { height: clamp(245px, 38vh, 420px); border-radius: var(--radius); z-index: 0; }
+.ta-mapa .leaflet-tooltip { font: 500 .82rem var(--font-body); color: #251a1c; padding: .32rem .5rem; border: 0; border-radius: 7px; }
+.ta-lugar.ta-elegido { border-color: var(--coral-600); }
+.ta-lugar .tc-actions { margin-top: .85rem; }
+.ta-lugar a { min-height:44px; font-weight: 600; }
+.ta-promo { margin-top: 1rem; background: var(--brand-soft); border-radius: 12px; padding: .85rem; }
+.tr-fotos { margin: 1rem 0 .5rem; }
+.tc-qr-cliente { display: block; max-width: 100%; height: auto; margin: .8rem auto; border-radius: 12px; }
+.tc-qr-cliente + .tc-code { text-align: center; overflow-wrap: anywhere; }
+.tc-shell label.tr-foto { display: flex; min-height: 48px; background: var(--brand-soft); color: var(--tp-acento); border: 1px solid var(--coral-300); padding: .7rem; border-radius: 10px; cursor: pointer; }
+.tr-foto:focus-within { outline: 3px solid var(--tp-acento); outline-offset: 2px; }
+.tr-registro article { display: grid; gap: .5rem; padding: 1rem 0; border-top: 1px solid var(--border); }
+.tr-registro .ta-head { margin: 0; }
+.tr-estado { padding: .2rem .7rem; background: var(--surface-2); border-radius: 24px; font-weight: 600; font-size: .86rem; }
+@media (max-width: 1000px) {
+  .tc-bar, .tc-global, .tp-portal { width: calc(100% - 36px); }
+  .tp-portal { grid-template-columns: 175px minmax(0,1fr); gap: 1.1rem; }
+  .tp-portal .tp-opciones button { gap: .6rem; padding-inline: .55rem; }
+  .tp-portal .tc-layout, .ta-red { grid-template-columns: minmax(0,1fr); }
+  .ta-locales { max-height: 260px; overflow: auto; }
+}
+@media (max-width: 760px) {
+  .tc-bar { min-height: 60px; }
+  .tc-bar .tc-logo { font-size: 1.35rem; }
+  .tp-portal { display: block; }
+  .tp-portal .tp-navegacion { position: static; margin-top: .8rem; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .5rem; }
+  .tp-identidad { border: none; padding: 0; }
+  .tp-identidad strong { font-size: 1rem; }
+  .tp-menu { display: inline-flex; border: 1px solid var(--border-strong); background: var(--surface); }
+  .tp-portal .tp-opciones { display: none; margin: 0; }
+  .tp-portal .tp-expandido { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2,minmax(0,1fr)); background: var(--surface); padding: .55rem; border-radius: var(--radius); border: 1px solid var(--border); }
+  .tp-portal .tc-main { padding-top: 1.45rem; }
+  .tp-cliente { padding-bottom: 4.5rem; }
+  .tp-cliente .tp-opciones {
+    position: fixed; bottom: 0; inset-inline: 0; z-index: 10; background: var(--surface); display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid var(--border);
+    padding: .45rem .55rem calc(.45rem + env(safe-area-inset-bottom));
+  }
+  .tp-cliente .tp-opciones button { flex-direction: column; gap: .2rem; font-size: .82rem; padding: .4rem 0; }
+  .tc-shell input, .tc-shell select { font-size: 1rem; }
+  .tc-shell .tp-salir { padding: .4rem .15rem; gap: .3rem; }
+  .tc-card { border-radius: 17px; }
+  .ta-head h1 { font-size: 1.95rem; }
+}
+@media (max-width: 410px) {
+  .tp-portal .tp-opciones button { font-size: .85rem; gap: .35rem; padding-inline: .2rem; }
+  .tp-portal .tp-menu { font-size: .87rem; }
+  .tc-history li { flex-wrap: wrap; }
+  .tc-history li > div { flex: 1 1 120px; }
+  .tc-bar .tc-logo { gap: .18rem; }
+  .tc-shell .tc-qr-enlace .tc-search { grid-template-columns: minmax(0,1fr); }
+  .tc-shell .tc-preview { gap: .4rem; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tc-shell { --tp-acento: var(--coral-200); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-shell button, .tr-foto { transition: none; }
+}

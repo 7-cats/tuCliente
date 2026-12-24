@@ -2,6 +2,10 @@ import { useId, type SVGProps } from 'react';
 
 /** Íconos de línea (estilo lucide), inline para no depender de librerías. */
 const PATHS: Record<string, string> = {
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3M17 21h4v-1M14 20v1',
+  place: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0zM15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0z',
+  undo: 'M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2',
+  exit: 'M10 4H4v16h6M9 12h12m-5-5 5 5-5 5',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   receipt: 'M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2zM8 8h8M8 12h8M8 16h5',

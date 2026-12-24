@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tuCliente · Liquidación de noviembre de 2026</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#32212a;--muted:#705f64;--paper:#fcf8f4;--line:#e7ddd9;--rose:#aa324e;--green:#176756}
+body{background:var(--paper);color:var(--ink);font:16px/1.48 "Segoe UI",Arial,sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:24px 28px 40px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.logo{font-size:24px;font-weight:850;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
+.seal{display:inline-grid;place-items:center;width:34px;height:34px;color:white;background:#b23850;border:3px double currentColor;border-radius:50%;font:bold 13px/1 "Segoe UI",sans-serif;transform:rotate(-14deg)}
+.eyebrow{font-size:12px;color:var(--rose);font-weight:bold;letter-spacing:1.25px;text-transform:uppercase}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,4.5vw,46px);line-height:1.12;letter-spacing:-1.8px;margin:24px 0 9px}
+h2{font-size:24px;line-height:1.2;letter-spacing:-.65px;margin:0 0 8px}
+h3{font-size:18px}p{color:var(--muted)}b{color:var(--ink)}
+.grid{display:grid;gap:16px;grid-template-columns:1fr 1fr;margin:20px 0 16px}
+.card{padding:23px;border-radius:18px;border:1px solid var(--line);background:white;min-width:0}
+.money{font-size:30px;letter-spacing:-1px;font-weight:750;line-height:1.15;margin:7px 0 12px}
+.pay{color:var(--rose)}.get{color:var(--green)}small{font-size:13px;color:var(--muted)}
+.dark{background:#422130;color:white;padding:24px 26px;border-radius:19px}
+.dark p,.dark small{color:#f0dae0}.dark b{color:white}
+.bar{display:flex;margin:18px 0 15px;gap:3px;border-radius:8px;overflow:hidden;height:15px}
+.bar i{background:var(--c);width:var(--w)}
+.pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pieces b{font-size:22px;display:block;letter-spacing:-.4px}
+.pieces span{display:flex;align-items:center;gap:7px;font-size:14px;color:#ffedf0}
+.pieces span:before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.area{margin-top:16px}
+button,select{font:inherit;font-size:14px;font-weight:600;padding:9px 13px;border:1px solid var(--line);background:white;color:var(--ink);border-radius:9px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:var(--rose)}
+button[aria-pressed=true]{background:var(--rose);color:white;border-color:var(--rose)}
+button:focus-visible,select:focus-visible{outline:3px solid #da859a;outline-offset:3px}
+.choices{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.result{padding:15px 17px;background:#f9f5f2;border-radius:11px}
+.result p{margin-top:7px;font-size:15px}
+#stage{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#stage strong{display:block;font-size:21px;letter-spacing:-.4px}
+table{width:100%;border-collapse:collapse;margin-top:11px}
+td,th{padding:12px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:13px}td small{display:block}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right}td:nth-child(n+2){white-space:nowrap}
+td:last-child{font-weight:bold}
+.stamps{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:15px}
+#check{border-left:4px solid var(--green)}
+#check[data-state=revision]{border-color:#ad5909}
+#check[data-state=pendiente],#check[data-state=duplicada]{border-color:#856576}
+#check h3{font-size:19px}
+footer{margin-top:21px;color:var(--muted);font-size:13px}
+@media(max-width:670px){
+ main{padding:14px 13px 28px}.card,.dark{padding:16px}.grid{grid-template-columns:1fr;gap:10px}
+ .money{font-size:25px}.eyebrow{font-size:10px}.pieces{grid-template-columns:1fr;gap:6px}
+ .pieces div{display:flex;align-items:center;justify-content:space-between}.pieces b{font-size:19px}
+ #stage{grid-template-columns:1fr 1fr}td,th{font-size:13px;padding:10px 2px}td small{font-size:12px}
+ .choices button{font-size:13px;padding:9px}.row{gap:8px}h2{font-size:22px}
+}
+@media print{.card,.dark{break-inside:avoid}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.choices button[aria-pressed=false]{display:none}}
+</style>
+<main>
+<header><div class="logo"><span class="seal">7C</span>tuCliente</div><span class="eyebrow">Prueba de cierre · Noviembre 2026</span></header>
+<h1>¿Cómo se reparten los $2.500?</h1>
+<p>Dos comercios y una clienta, con saldo inicial en cero. El cierre se emitió el 1 de diciembre. Todos los movimientos son simulados en pesos argentinos.</p>
+<div class="grid">
+  <section class="card"><h3>Café Bruma</h3><div class="money pay" id="a"></div>
+  <p>Vendió <b>$50.000</b> en dos compras adheridas. Aporta el 5% y no recibió canjes.</p></section>
+  <section class="card"><h3>Librería Ombú</h3><div class="money get" id="b"></div>
+  <p>Recibió <b>$2.000</b> en sellos y aporta <b>$500</b> por los $10.000 cobrados en dinero. Cobra la diferencia.</p></section>
+</div>
+<section class="dark">
+<h2>Destino del pago de Bruma</h2>
+<div class="bar" id="bar" aria-hidden="true"></div>
+<div class="pieces" id="pieces"></div>
+<p style="margin-top:12px">Después de pagarle a Ombú quedan <b>$1.000</b>. La comisión bruta de Seven Cats incluye $250 de Bruma y $50 de Ombú. Los $700 restantes respaldan la billetera.</p>
+</section>
+<section class="card area">
+<h2>La billetera de Luz</h2>
+<p>Cada sello vale $500. Luz pidió sumar crédito en las tres compras.</p>
+<table><thead><tr><th>Operación · 30 nov.</th><th>Movimiento</th><th>Saldo</th></tr></thead><tbody id="wallet"></tbody></table>
+<div class="stamps"><span class="seal">7C</span><strong>1 sello disponible</strong><small>+ $200 para el siguiente. Le faltan $300.</small></div>
+</section>
+<section class="card area">
+<h2>Liquidación de Seven Cats</h2>
+<p>Elegí un momento del 1 de diciembre para ver los saldos de la red.</p>
+<div class="choices" id="steps" role="group" aria-label="Momento de la liquidación"></div>
+<div class="result" aria-live="polite"><div id="stage"></div><p id="hint"></p></div>
+</section>
+<section class="card area">
+<h2>¿Cuándo figura como pagado?</h2>
+<p>En el ensayo, cada deuda tiene un CVU exclusivo. La aplicación consulta al proveedor de prueba y compara el titular, el destino, el estado, la moneda y el importe exacto.</p>
+<div id="options" class="choices" role="group" aria-label="Resultado de la consulta al proveedor"></div>
+<div class="result" id="check" aria-live="polite"><div class="row"><h3 id="state"></h3><strong id="debt"></strong></div><p id="why"></p></div>
+<p style="margin-top:12px"><small>Son casos de prueba del validador. Los dos últimos parten de una deuda ya saldada. Los fondos observados se revisan por separado y no se descuentan automáticamente de la deuda.</small></p>
+</section>
+<footer>El aporte del 5% se divide entre el 4,5% para la billetera y el 0,5% para Seven Cats. La comisión se muestra antes de descontar impuestos, aranceles y gastos. Este informe reproduce una prueba en memoria. No inicia pagos ni consulta cuentas bancarias.</footer>
+</main>
+<script>
+const datos = /* RESULTADO */;
+const el = id => document.getElementById(id);
+const importe = n => '$' + (Math.abs(n)/100).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const fin = datos.etapas[2];
+el('a').textContent='Paga '+importe(datos.locales[0].neto);
+el('b').textContent='Cobra '+importe(datos.locales[1].neto);
+const piezas=[['Neto para Ombú',fin.pagados,'#ff8da0'],['Respaldo de Luz',fin.fondosTerceros,'#9fdfcc'],['Comisión bruta',fin.comisionConciliada,'#ffce82']];
+for(const [nombre,n,color] of piezas){
+  const barra=document.createElement('i');
+  barra.style.cssText='--w:'+100*n/fin.cobrados+'%;--c:'+color;
+  el('bar').append(barra);
+  const celda=document.createElement('div');
+  celda.style.setProperty('--c',color);
+  celda.innerHTML='<span>'+nombre+'</span><b>'+importe(n)+'</b>';
+  el('pieces').append(celda);
+}
+const items=[['Bruma · $10.000','Ticket 101 · crédito del 4,5%'],['Bruma · $40.000','Ticket 102 · ya tiene 4 sellos'],['Ombú · canje','Ticket 501 · usa 4 sellos de $500'],['Ombú · $10.000','Ticket 501 · $12.000 menos $2.000 en sellos']];
+items.forEach(([nombre,d],i)=>{
+  const fila=el('wallet').insertRow(), cambio=datos.saldos[i+1]-datos.saldos[i];
+  fila.insertCell().innerHTML='<b>'+nombre+'</b><small>'+d+'</small>';
+  const celda=fila.insertCell();
+  celda.textContent=(cambio<0?'− ':'+ ')+importe(cambio);
+  celda.className=cambio<0?'pay':'get';
+  fila.insertCell().textContent=importe(datos.saldos[i+1]);
+});
+function selector(id,lista,inicial,mostrar){
+  const botones=lista.map((nombre,i)=>{
+    const b=document.createElement('button');
+    b.textContent=nombre;
+    b.onclick=()=>{botones.forEach((boton,k)=>boton.setAttribute('aria-pressed',String(i===k))); mostrar(i)};
+    el(id).append(b);return b;
+  });
+  botones[inicial].click();
+}
+selector('steps',['08:00 · Cierre','08:15 · Paga Bruma','08:30 · Cobra Ombú'],2,i=>{
+  const e=datos.etapas[i];
+  el('stage').innerHTML=[['Falta cobrar',e.aCobrar],['Falta pagar',e.aPagar],['Comisión conciliada',e.comisionConciliada],['Fondos de terceros',e.fondosTerceros]]
+    .map(([n,v])=>'<div><small>'+n+'</small><strong>'+importe(v)+'</strong></div>').join('');
+  el('hint').textContent=['Los $300 de comisión ya están calculados. Todavía no se recibió dinero del cierre.',
+  'Entraron $2.500. Los $2.250 de terceros incluyen $1.500 a pagar, $700 de billetera y $50 de comisión que se separan al liquidar Ombú.',
+  'Las dos transferencias están conciliadas. La reserva de $700 coincide con la billetera de Luz. Diferencia final de $0.'][i];
+});
+selector('options',datos.pruebas.map(p=>p.nombre),5,i=>{
+  const r=datos.pruebas[i];
+  el('state').textContent=({aplicada:'Bruma pagó',pendiente:'En espera',revision:'Revisión manual',duplicada:'Aviso ya procesado'})[r.estado];
+  el('debt').textContent='Deuda de Bruma · '+importe(r.pendiente);
+  el('why').textContent=r.motivo;
+  el('check').dataset.state=r.estado;
+});
+</script>
+</html>

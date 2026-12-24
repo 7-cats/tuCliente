@@ -47,3 +47,10 @@ export const CATEGORY_LABEL: Record<string, string> = {
   belleza: 'Belleza',
   otro: 'Otro',
 };
+
+/** Permite buscar nombres con tildes, mayúsculas y espacios escritos de forma distinta. */
+export function nombreParaBusqueda(nombre: string) {
+  return nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+export const dniSinPuntos = (dni?: string) => (dni ?? '').trim().replaceAll('.', '');

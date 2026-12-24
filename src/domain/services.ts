@@ -5,6 +5,7 @@
  * Esta capa es la que en el futuro se mueve a un backend (Supabase / API) sin tocar la UI.
  */
 import { redemptionCode, uid } from '../lib/id';
+import { dniSinPuntos } from '../lib/format';
 import { calculateStamps } from './rules';
 import {
   balance,
@@ -66,12 +67,12 @@ export interface CustomerInput {
 /** Busca un cliente global por teléfono, DNI o email. */
 export function findCustomer(db: DB, q: { phone?: string; dni?: string; email?: string }): Customer | undefined {
   const phone = normPhone(q.phone);
-  const dni = (q.dni ?? '').trim();
+  const dni = dniSinPuntos(q.dni);
   const email = (q.email ?? '').trim().toLowerCase();
   return db.customers.find(
     (c) =>
       (phone && normPhone(c.phone) === phone) ||
-      (dni && c.dni === dni) ||
+      (dni && dniSinPuntos(c.dni) === dni) ||
       (email && c.email?.toLowerCase() === email),
   );
 }
@@ -84,7 +85,8 @@ export function enrollCustomer(db: DB, businessId: ID, input: CustomerInput, at?
   must(byId(db.businesses, businessId), 'Comercio inexistente');
   const name = input.name.trim();
   if (!name) throw new DomainError('El nombre es obligatorio');
-  if (!input.phone && !input.dni && !input.email) {
+  const dni = dniSinPuntos(input.dni);
+  if (!input.phone && !dni && !input.email) {
     throw new DomainError('Cargá al menos teléfono, DNI o email para identificar al cliente');
   }
   let customer = findCustomer(db, input);
@@ -95,7 +97,7 @@ export function enrollCustomer(db: DB, businessId: ID, input: CustomerInput, at?
       name,
       phone: input.phone?.trim() || undefined,
       email: input.email?.trim() || undefined,
-      dni: input.dni?.trim() || undefined,
+      dni: dni || undefined,
       birthday: input.birthday || undefined,
       createdAt: nowISO(at),
     };
