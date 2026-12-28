@@ -4,7 +4,7 @@ import { abrirBase } from '../db.mjs';
 import { servidor } from '../../feria/piloto.mjs';
 import { instalar, accesos } from '../../feria/backend.mjs';
 
-test('Feria multiusuario · permisos, canje cruzado, concurrencia y cierre', async (t) => {
+async function entornoFeria(t) {
   const db = await abrirBase({ memoria: true });
   let now = Date.now();
   const app = servidor(db, '', { reloj: () => new Date(now) });
@@ -37,6 +37,76 @@ test('Feria multiusuario · permisos, canje cruzado, concurrencia y cierre', asy
   await api(v, null, 401);
   for (const id of [v, b, c, d, r, o])
     await api(id, { clave: cuentas.find((a) => a.id === id).clave }, 200, 'ingresar');
+  return { db, cuentas, api, v, b, c, d, r, o, avanzar: (ms) => (now += ms) };
+}
+
+test('Feria · la elección del visitante llega a caja y solo su aprobación afecta el saldo', async (t) => {
+  const { api, v, c, r, o, d } = await entornoFeria(t);
+  const join = { kind: 'join', i: 0 };
+  for (const intent of ['otro', false, null, ['earn']]) await api(v, { ...join, intent }, 400);
+  await api(v, { ...join, intent: 'earn', want: true }, 400);
+  await api(v, { ...join, intent: 'redeem' }, 409);
+  await api(v, { ...join, intent: 'promo', revision: 1 }, 409);
+  await api(o, { kind: 'rate', rate: 0, previous: 5 });
+  await api(v, { ...join, intent: 'earn' }, 409);
+  assert.equal((await api(c)).queue.length, 0);
+  await api(o, { kind: 'rate', rate: 5, previous: 0 });
+  await api(v, { ...join, intent: 'earn' });
+  const [turno] = (await api(c)).queue;
+  assert.equal(turno.intent, 'earn');
+  assert.equal(turno.want, false);
+  assert.equal((await api(r)).queue[0].intent, 'earn');
+  assert.equal((await api(d)).queue.length, 0);
+  const compra = { kind: 'request', id: turno.id, i: 0, price: 3000000, n: 0, earn: true };
+  await api(c, compra);
+  assert.equal((await api(v)).queue[0].intent, 'earn');
+  assert.equal((await api(v)).credit, 0);
+  await api(v, { kind: 'approve', id: turno.id, i: 0 });
+  assert.equal((await api(v)).credit, 135000);
+
+  await api(v, { ...join, intent: 'promo', revision: 1 }, 409); // Precio de cuatro sellos.
+  await api(v, { ...join, i: 1, intent: 'promo', revision: 2 }, 409);
+  await api(v, { ...join, i: 1, intent: 'promo', revision: 1 });
+  const [promo] = (await api(d)).queue;
+  assert.equal(promo.intent, 'promo');
+  assert.equal(promo.want, true);
+  await api(v, { kind: 'cancel', id: promo.id });
+
+  await api(v, { ...join, i: 1, intent: 'redeem' });
+  const [canje] = (await api(d)).queue;
+  assert.equal(canje.intent, 'redeem');
+  assert.equal(canje.want, false);
+  await api(d, { ...compra, id: canje.id, i: 1 }, 400);
+  await api(d, { ...compra, id: canje.id, i: 1, n: 1 });
+  const pendiente = await api(v);
+  assert.equal(pendiente.queue[0].intent, 'redeem');
+  assert.equal(pendiente.queue[0].n, 1);
+  assert.equal(pendiente.credit, 135000);
+  await api(v, { kind: 'cancel', id: canje.id });
+  assert.equal((await api(v)).credit, 135000);
+  await api(v, { ...join, intent: 'earn' });
+  const [sumar] = (await api(c)).queue;
+  await api(c, { ...compra, id: sumar.id, n: 1 }, 400);
+  assert.equal((await api(v)).queue[0].stage, 'wait');
+});
+
+test('Feria · la actualización conserva turnos anteriores y permite clientes sin elección explícita', async (t) => {
+  const { db, cuentas, api, v, b, c } = await entornoFeria(t);
+  await api(v, { kind: 'join', i: 0, want: true, revision: 1 });
+  await api(b, { kind: 'join', i: 0 });
+  const anteriores = (await api(c)).queue;
+  // Simula la estructura anterior en la base efímera de esta prueba.
+  await db.query('ALTER TABLE piloto.feria_turnos DROP COLUMN intent');
+  await instalar(db, cuentas);
+  await instalar(db, cuentas);
+  const actuales = (await api(c)).queue;
+  assert.deepEqual(actuales, anteriores);
+  assert.equal(actuales[0].intent, 'promo');
+  assert.equal(actuales[1].intent, null);
+});
+
+test('Feria multiusuario · permisos, canje cruzado, concurrencia y cierre', async (t) => {
+  const { db, api, v, b, c, d, r, o, avanzar } = await entornoFeria(t);
   const alta = await api(
     'new',
     { dni: '12.345.678', nombre: 'Flor', admin: true, local_id: 'p01' },
@@ -105,7 +175,7 @@ test('Feria multiusuario · permisos, canje cruzado, concurrencia y cierre', asy
   await act(b, { kind: 'join', i: 0 });
   const other = (await api(b)).queue[0].id;
   await act(c, { ...req, id: other });
-  now += 301000;
+  avanzar(301000);
   await act(b, { ...accept, id: other }, 409);
   assert.equal((await api(b)).credit, 0);
   await act(o, { kind: 'active', i: 0, active: false });
@@ -178,6 +248,8 @@ test('Feria · quince puestos simultáneos y reapertura de la base en disco', as
       }),
   );
   assert.equal(visitantes.length, 15);
+  await visitantes[0]({ kind: 'join', i: 1, intent: 'earn' });
+  await visitantes[1]({ kind: 'join', i: 0, intent: 'redeem' });
   await parar();
   await inicio();
   await Promise.all(
@@ -187,6 +259,7 @@ test('Feria · quince puestos simultáneos y reapertura de la base en disco', as
       assert.equal(s.credit, (i + 1) * 45000);
       assert.equal(s.history.length, 1);
       assert.equal(s.history[0].i, i);
+      if (i < 2) assert.equal(s.queue[0].intent, i === 0 ? 'earn' : 'redeem');
     }),
   );
 });

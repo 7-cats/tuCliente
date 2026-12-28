@@ -43,6 +43,7 @@ export async function instalar(db, usuarios) {
       'CREATE TABLE IF NOT EXISTS piloto.feria_config(unica boolean PRIMARY KEY DEFAULT true CHECK(unica),ed int NOT NULL DEFAULT 1,rate int NOT NULL DEFAULT 5 CHECK(rate BETWEEN 0 AND 10), closed boolean NOT NULL DEFAULT false)',
       'INSERT INTO piloto.feria_config DEFAULT VALUES ON CONFLICT DO NOTHING',
       "CREATE TABLE IF NOT EXISTS piloto.feria_turnos(numero int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, ed int NOT NULL,cliente_id text NOT NULL REFERENCES piloto.cuentas(id),local_id text NOT NULL REFERENCES piloto.locales(id),caja_id text REFERENCES piloto.cuentas(id),estado text NOT NULL CHECK(estado IN ('wait','approve','cancel','ok')),want boolean NOT NULL,creado timestamptz NOT NULL, vence timestamptz NOT NULL, fin timestamptz, detalle jsonb)",
+      "ALTER TABLE piloto.feria_turnos ADD COLUMN IF NOT EXISTS intent text CHECK (intent IN ('earn','redeem','promo'))",
       "CREATE UNIQUE INDEX IF NOT EXISTS feria_activo ON piloto.feria_turnos(cliente_id) WHERE estado IN ('wait','approve')",
       'CREATE INDEX IF NOT EXISTS feria_puesto ON piloto.feria_turnos(local_id,ed,numero)',
       'CREATE INDEX IF NOT EXISTS feria_persona ON piloto.feria_turnos(cliente_id,numero)',
@@ -90,6 +91,14 @@ const saldoSQL =
   '(SELECT coalesce(sum(credito),0) FROM piloto.movimientos_billetera WHERE cliente_id=t.cliente_id)';
 const activos = "estado IN ('wait','approve')";
 const uno = async (tx, sql, args = []) => (await tx.query(sql, args)).rows[0];
+async function saldoCliente(tx, id) {
+  const { saldo } = await uno(
+    tx,
+    'SELECT coalesce(sum(credito),0) AS saldo FROM piloto.movimientos_billetera WHERE cliente_id=$1',
+    [id],
+  );
+  return Number(saldo);
+}
 const permiso = (ok) => exigir(ok, 403, 'Tu cuenta no tiene permiso para esta operación.');
 const vigente = (ok) => exigir(ok, 409, 'La operación cambió o venció. Revisá los datos actuales.');
 const indice = (local) => Number(local.slice(1)) - 1;
@@ -158,16 +167,7 @@ async function estado(tx, actor, c, fecha, ed) {
     scope = local ? 't.local_id=$1' : 't.cliente_id=$1',
     key = local || actor.id;
   if (local) s.i = actor.punto - 1;
-  else
-    s.credit = Number(
-      (
-        await uno(
-          tx,
-          'SELECT coalesce(sum(credito),0) AS saldo FROM piloto.movimientos_billetera WHERE cliente_id=$1',
-          [key],
-        )
-      ).saldo,
-    );
+  else s.credit = await saldoCliente(tx, key);
   const turns = await tx.query(
     'SELECT t.*,a.nombre,' +
       saldoSQL +
@@ -183,6 +183,7 @@ async function estado(tx, actor, c, fecha, ed) {
     i: indice(t.local_id),
     name: t.nombre,
     stage: t.estado,
+    intent: t.intent ?? (t.want ? 'promo' : null),
     want: t.want,
     end: +new Date(t.vence),
     available: Math.floor(Number(t.saldo) / S),
@@ -330,7 +331,25 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       case 'join': {
         permiso(visitor);
         const p = await tienda();
-        if (a.want) vigente(p.activa && a.revision === p.revision);
+        // Los clientes anteriores solo indicaban si elegían la promoción (want).
+        const { intent } = a;
+        const want = intent === undefined ? a.want === true : intent === 'promo';
+        exigir(
+          (intent === undefined || ['earn', 'redeem', 'promo'].includes(intent)) &&
+            (a.want === undefined || a.want === want),
+          400,
+          'Elegí si querés sumar o usar sellos.',
+        );
+        if (want) vigente(p.activa && a.revision === p.revision);
+        if (intent === 'earn') exigir(c.rate > 0, 409, 'En este momento solo podés usar sellos.');
+        if (intent === 'redeem' || intent === 'promo') {
+          const necesarios = want ? p.sellos : 1;
+          exigir(
+            (await saldoCliente(tx, actor.id)) >= necesarios * S,
+            409,
+            want ? 'No tenés suficientes sellos para esa promoción.' : 'Todavía no tenés un sello para usar.',
+          );
+        }
         exigir(
           !(await uno(tx, 'SELECT 1 FROM piloto.feria_turnos WHERE cliente_id=$1 AND ' + activos, [
             actor.id,
@@ -339,8 +358,8 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           'Ya tenés un turno en curso.',
         );
         await tx.query(
-          "INSERT INTO piloto.feria_turnos(ed,cliente_id,local_id,estado,want,creado,vence) VALUES($1,$2,$3,'wait',$4,$5,$6)",
-          [c.ed, actor.id, puesto(i), a.want === true, now, expires],
+          "INSERT INTO piloto.feria_turnos(ed,cliente_id,local_id,estado,want,creado,vence,intent) VALUES($1,$2,$3,'wait',$4,$5,$6,$7)",
+          [c.ed, actor.id, puesto(i), want, now, expires, intent ?? null],
         );
         break;
       }
@@ -372,6 +391,10 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           if (promo) vigente(p.activa && a.revision === p.revision);
           const n = promo ? p.sellos : a.n,
             price = promo ? n * S : a.price;
+          // Para turnos de la nueva pantalla respetar el tipo de operación elegido.
+          if (t.intent === 'earn') exigir(!promo && n === 0, 400, 'El visitante eligió sumar sin canjear.');
+          if (t.intent === 'redeem' || t.intent === 'promo')
+            exigir(n > 0, 400, 'El visitante eligió usar sellos.');
           exigir(
             Number.isInteger(price) &&
               price > 0 &&

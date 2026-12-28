@@ -75,9 +75,11 @@ for (const [i, caja, price, n] of [
   [0, a, 1200000, 0],
   [1, b, 600000, 1],
 ]) {
-  await v('/api/feria', { kind: 'join', ed: 1, i });
+  const intent = n ? 'redeem' : 'earn';
+  await v('/api/feria', { kind: 'join', ed: 1, i, intent });
   const { queue } = await caja('/api/feria');
   assert.equal(queue.length, 1);
+  assert.equal(queue[0].intent, intent);
   const id = queue[0].id;
   await caja('/api/feria', { kind: 'request', ed: 1, i, id, price, n, earn: true });
   await v('/api/feria', { kind: 'approve', ed: 1, i, id });

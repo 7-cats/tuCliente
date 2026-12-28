@@ -15,7 +15,15 @@ Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde l
 
 ## Billetera sin registro
 
-El cartel público abre un turno en el puesto. La caja ve «Invitado» y el número que muestra la persona en su pantalla. No hace falta completar datos. El QR por sí solo no acredita ni gasta sellos. La persona confirma el monto en su celular. Si ya hay un turno activo, volver a escanear no genera otro. Desde la portada también se puede elegir **Continuar sin cuenta** y seleccionar el puesto en el plano.
+El cartel público abre la pantalla del puesto. El visitante elige **Comprar y sumar sellos** o **Usar sellos**. También puede pedir directamente la promoción si le alcanza. Si todavía no completó un sello, ve cuánto crédito le falta. Consultar la billetera o cerrar la pantalla deja la fila intacta. Desde la portada también se puede elegir **Continuar sin cuenta** y seleccionar el puesto en el plano.
+
+Al elegir una operación aparece el mismo número de turno en ambos celulares. La caja ve «Invitado» o el nombre registrado, la opción elegida y los sellos completos disponibles. Para sumar, solo carga el importe. Para canjear, acuerdan la cantidad de sellos o una promoción. El visitante revisa el total y confirma en su celular. Puede cancelar o rechazar y volver a elegir. Si ya hay un turno activo, volver a escanear recupera ese turno. La caja debe verificar el número antes de cobrar.
+
+## Avisos de caja
+
+En Caja o Responsable, tocá **Activar sonido** y comprobá que se escuchen dos notas. El botón pasa a **Sonido activo** y permite silenciar. Repetilo si recargás la página. Mantené la pestaña visible y el celular desbloqueado. Revisá volumen, modo silencio y permisos del navegador en cada equipo.
+
+Se muestra un aviso visual y, si se activó el sonido, se emite un timbre por tanda de turnos nuevos y una vibración breve en equipos compatibles. Una actualización de pantalla, los turnos anteriores y las aprobaciones no repiten el aviso. La fila sigue disponible si el audio falla. Al reconectar, revisala antes de seguir cobrando. La app no envía notificaciones en segundo plano.
 
 Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
 
@@ -24,8 +32,8 @@ Para conservar los sellos al cambiar de equipo, elegí **Guardar mi billetera**,
 ## Recorrido de cinco minutos
 
 1. Abrí Caja 01 y Responsable 02 en dos celulares. Usá otro celular con un navegador limpio para el visitante. Con dos celulares, cambiá de cuenta en el segundo cuando termine la primera compra. Abrí Organización en la PC haciendo clic en su tarjeta.
-2. Con el teléfono de visitante, escaneá el QR público de Tierra Roja. Verificá que el turno aparezca sin pedir datos. Cotejá el número de turno. La caja carga $30.000 con acumulación, pide confirmación y el visitante confirma. Con el aporte de ensayo del 5% y la comisión del 10% del aporte, quedan dos sellos completos y $350 de avance.
-3. Cerrá la pestaña y escaneá el QR de Nudo Sur con el mismo navegador. Cargá $1.000, elegí un sello y dejá activada la acumulación. El visitante revisa y aprueba. La caja debe ver el turno confirmado por $500. La billetera conserva un sello y $372,50 de avance. El dinero se cobra por fuera de la aplicación.
+2. Activá el sonido en ambos puestos. Escaneá el QR público de Tierra Roja. Verificá que la caja siga vacía. Tocá **Comprar y sumar sellos** y cotejá el número de turno al escuchar el aviso. La caja carga $30.000, pide confirmación y el visitante confirma. Con el aporte de ensayo del 5% y la comisión del 10% del aporte, quedan dos sellos completos y $350 de avance.
+3. Cerrá la pestaña y escaneá el QR de Nudo Sur con el mismo navegador. Tocá **Usar sellos**. En caja, cargá $1.000, elegí un sello y dejá activada la acumulación. El visitante revisa y aprueba. La caja debe ver el turno confirmado por $500. La billetera conserva un sello y $372,50 de avance. El dinero se cobra por fuera de la aplicación.
 4. En una edición inicialmente vacía, Organización verá $1.500 a pagar por Tierra Roja, $475 a cobrar por Nudo Sur y $152,50 de comisión bruta de Seven Cats. La variación de billeteras es $872,50. El cierre de edición es operativo y no ejecuta la liquidación bancaria mensual.
 5. Probá rechazar una operación y comprobar que no cambia el saldo. Cada etapa del turno dura cinco minutos. Una vez vacías las filas, cerrá y abrí otra edición. El saldo continúa. El porcentaje es provisorio y se cambia desde Organización con los turnos resueltos.
 
@@ -49,5 +57,5 @@ La base PGlite persistente, las tarjetas y las claves iniciales viven en `.tucli
 
 - `npm test` incluye permisos, intentos simultáneos, 15 puestos y persistencia al reabrir una base temporal.
 - `node --test feria/modelo.test.mjs` verifica las reglas de la maqueta.
-- `python feria/ensayo.py` usa Playwright con Chrome y cinco contextos independientes en una base efímera.
+- `python feria/ensayo.py` usa Playwright con Chrome y navegadores independientes en una base efímera. Para guardar capturas de las dos pantallas, indicá un directorio de salida en la variable de entorno `FERIA_VISTAS`.
 - `python feria/carteles.py http://192.168.1.21:4186/ --piloto` requiere el servidor en esa dirección. Verifica los 15 QR, produce un PDF en outputs del espacio de trabajo y cierra la sesión de prueba.

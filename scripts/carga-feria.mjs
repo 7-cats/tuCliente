@@ -152,12 +152,14 @@ async function juntos(tareas) {
 }
 
 async function operar(visita, caja, i, canje) {
-  await visita.operar('join', { i });
+  const intent = canje ? 'redeem' : 'earn';
+  await visita.operar('join', { i, intent });
   const fila = (await caja.estado()).queue;
   assert.equal(fila.length, 1);
   const { id } = fila[0];
   assert.equal(fila[0].i, i);
   assert.equal(fila[0].stage, 'wait');
+  assert.equal(fila[0].intent, intent);
   if (canje) assert.ok(fila[0].available >= 1);
   const n = canje ? 1 : 0,
     price = canje ? 600000 : 1200000;

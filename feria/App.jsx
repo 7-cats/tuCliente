@@ -195,7 +195,7 @@ function MapView({ s, open }) {
     </section>
   );
 }
-function Wallet({ credit, select, history, closed }) {
+function Wallet({ credit, select, history, closed, turn }) {
   const n = Math.floor(credit / S),
     [page, go] = useState(0),
     p = Math.min(page, Math.max(0, Math.ceil(n / 4) - 1));
@@ -238,8 +238,8 @@ function Wallet({ credit, select, history, closed }) {
       </div>
       <div className="cut" />
       <button className="cta wide" disabled={closed} onClick={select}>
-        <I name="qr" size={21} />
-        {closed ? 'Edición cerrada' : 'Estoy en un puesto'}
+        <I name={turn ? 'ticket' : 'qr'} size={21} />
+        {closed ? 'Edición cerrada' : turn ? 'Volver a mi turno #' + turn : 'Estoy en un puesto'}
       </button>
     </section>
   );
@@ -283,15 +283,15 @@ function Offers({ s, credit, open }) {
     </section>
   );
 }
-function Calc({ rate, amount, n, earn, promo }) {
+function Calc({ rate, amount, n, earn, promo, staff }) {
   let paid = amount - S * n,
     credit = monto(earn ? paid : 0, rate).credito;
   return (
     <div className="calc">
       {row(promo || 'Compra', $(amount))}
       {n > 0 && row(fmt(n), '−' + $(S * n))}
-      {row('Pagás en el puesto', $(paid))}
-      {credit > 0 && row('Sumás en tu billetera', '+' + $(credit))}
+      {row(staff ? 'A cobrar en caja' : 'Pagás en el puesto', $(paid))}
+      {credit > 0 && row(staff ? 'Crédito del cliente' : 'Sumás en tu billetera', '+' + $(credit))}
     </div>
   );
 }
@@ -305,19 +305,23 @@ function Checkout({ s, i, q, send }) {
     limit = Math.min(999999999, cash),
     available = q.available ?? Math.floor(balance(s, q.id) / S),
     max = Math.min(Math.floor(cash / S), available);
-  let dis = offer ? p.cost > available : !cash || limit !== cash || n > max || (!n && (!earn || !s.rate));
+  const onlyEarn = q.intent === 'earn',
+    spending = q.intent === 'redeem' || q.intent === 'promo';
+  let dis = offer
+    ? p.cost > available
+    : !cash || limit !== cash || n > max || (!n && (spending || !earn || !s.rate));
   return (
     <div className="stack">
-      <div className="seg">
-        <button aria-pressed={!offer} onClick={() => choose(false)}>
-          Compra
-        </button>
-        {p.offer && (
+      {!onlyEarn && p.offer && (
+        <div className="seg">
+          <button aria-pressed={!offer} onClick={() => choose(false)}>
+            {spending ? 'Descuento' : 'Compra'}
+          </button>
           <button aria-pressed={offer} onClick={() => choose(true)}>
             Promoción
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {offer ? (
         <div>
           <h3>{p.title}</h3>
@@ -329,9 +333,9 @@ function Checkout({ s, i, q, send }) {
       ) : (
         <>
           <label>
-            Importe antes del descuento
+            {onlyEarn ? 'Importe de la compra' : 'Importe antes del descuento'}
             <input
-              placeholder="$ 12.000"
+              placeholder={s.live ? '$ 0' : '$ 12.000'}
               inputMode="decimal"
               value={price}
               onChange={(e) => {
@@ -341,33 +345,39 @@ function Checkout({ s, i, q, send }) {
             />
           </label>
           {price && (!cash || limit !== cash) && <small>Ingresá de $0,01 a $9.999.999,99.</small>}
-          <div className="row">
-            <div>
-              Canjear sellos<small>{available} disponibles</small>
+          {!onlyEarn && (
+            <div className="row">
+              <div>
+                Canjear sellos<small>{spending ? 'Elegí cuántos usar' : available + ' disponibles'}</small>
+              </div>
+              <div className="step">
+                <button aria-label="Quitar sello" disabled={!n} onClick={() => use(n - 1)}>
+                  −
+                </button>
+                {n}
+                <button aria-label="Agregar sello" disabled={n >= max} onClick={() => use(n + 1)}>
+                  +
+                </button>
+              </div>
             </div>
-            <div className="step">
-              <button aria-label="Quitar sello" disabled={!n} onClick={() => use(n - 1)}>
-                −
-              </button>
-              {n}
-              <button aria-label="Agregar sello" disabled={n >= max} onClick={() => use(n + 1)}>
-                +
-              </button>
-            </div>
-          </div>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={earn && s.rate > 0}
-              disabled={!s.rate}
-              onChange={(e) => tog(e.target.checked)}
-            />
-            {s.rate ? 'Quiere sumar por el dinero que paga' : 'Aporte en 0%. Solo canjes.'}
-          </label>
+          )}
+          {spending && cash > 0 && !max && <small>El importe debe cubrir al menos un sello de {$(S)}.</small>}
+          {!onlyEarn && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={earn && s.rate > 0}
+                disabled={!s.rate}
+                onChange={(e) => tog(e.target.checked)}
+              />
+              {s.rate ? 'Sumar crédito por el dinero que paga' : 'Aporte en 0%. Solo canjes.'}
+            </label>
+          )}
         </>
       )}
       {!dis && (
         <Calc
+          staff
           rate={s.rate}
           amount={offer ? p.cost * S : cash}
           n={offer ? p.cost : n}

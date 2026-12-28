@@ -1338,3 +1338,348 @@ input.privateKey {
 .turn h3 {
   overflow-wrap: anywhere;
 }
+
+/* Elección del visitante y caja de la feria */
+.pilotTop {
+  min-height: 64px;
+  padding-block: 9px;
+}
+.scan,
+.customerTurn {
+  max-width: 510px;
+  margin-inline: auto;
+}
+.scan + .note {
+  justify-content: center;
+  margin-block: 26px;
+  text-align: center;
+}
+.shopHead {
+  background: #ffebcc;
+  padding: 16px 20px;
+  border-radius: 21px;
+  min-height: 100px;
+  gap: 6px;
+}
+.shopHead h1 {
+  font-size: clamp(29px, 8vw, 38px);
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+.shopLabel {
+  display: block;
+  font-size: 12px;
+  color: #87442a;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.shopHead > svg {
+  width: 32%;
+  max-width: 134px;
+  margin: -8px -8px -8px 0;
+  flex-shrink: 0;
+}
+.shopHead .soft {
+  flex-shrink: 0;
+  background: #fffdf5;
+  padding-inline: 13px;
+  font-size: 14px;
+}
+.choices {
+  display: grid;
+  gap: 12px;
+}
+.scan .choices {
+  margin-top: 26px;
+}
+.choices h2 {
+  margin-bottom: 5px;
+  padding: 0;
+  font-size: clamp(24px, 6.8vw, 30px);
+}
+.choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 13px;
+  text-align: left;
+  padding: 19px 16px;
+  border-radius: 19px;
+  min-height: 98px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.choice strong {
+  font: 590 clamp(18px, 5.3vw, 23px)/1.12 Fredoka;
+  display: block;
+  letter-spacing: -0.015em;
+}
+.choice small {
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  margin-top: 4px;
+  font-weight: 450;
+}
+.choiceIcon {
+  display: grid;
+  place-items: center;
+  background: #fff9e9;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.choice.earn {
+  background: var(--teal);
+  color: #fffdf3;
+}
+.choice.earn .choiceIcon {
+  background: #d7f1db;
+  color: var(--teal);
+}
+.choice.redeem {
+  background: #ffda92;
+  color: #533019;
+}
+.choice:disabled {
+  opacity: 1;
+  background: #edeee7;
+  color: #55635e;
+  filter: none;
+}
+.choice:disabled .choiceIcon {
+  background: #f8f9f5;
+  color: inherit;
+}
+.choiceHint,
+.scanPrivacy {
+  color: var(--gray);
+  line-height: 1.45;
+  font-size: 14px;
+}
+.choiceHint {
+  margin: 1px 4px 8px;
+}
+.choice.reward {
+  padding: 14px 16px;
+  min-height: 76px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  gap: 10px;
+}
+.reward svg {
+  color: var(--red);
+}
+.reward small {
+  color: var(--gray);
+  font-size: 12px;
+  margin: 0 0 3px;
+}
+.reward strong {
+  font-size: 18px;
+}
+.reward b {
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--teal);
+  color: white;
+  font-size: 13px;
+  text-align: center;
+  max-width: 98px;
+}
+.reward:disabled b {
+  background: #f5efe3;
+  color: #73502b;
+}
+.scanLinks {
+  margin: 12px 2px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.scanLinks button {
+  color: var(--teal);
+  font-size: 14px;
+  min-height: 44px;
+}
+.scanPrivacy {
+  padding-inline: 2px;
+  font-size: 13px;
+}
+.waiting {
+  text-align: center;
+}
+.waiting b {
+  color: var(--teal);
+  font-size: 15px;
+}
+.waiting strong {
+  display: block;
+  margin: 10px auto 18px;
+  padding: 12px;
+  background: #e5f3e5;
+  color: var(--teal);
+  font: 600 clamp(48px, 14vw, 72px) Fredoka;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.waiting p {
+  margin-top: 10px;
+  color: var(--gray);
+}
+.customerTurn {
+  padding: 20px;
+  gap: 16px;
+}
+.turn header small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.station {
+  gap: 13px;
+}
+.turnAlerts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 44px;
+}
+.soundToggle,
+.turnArrival {
+  border-radius: 14px;
+  padding: 8px 13px;
+  font-weight: 650;
+  font-size: 14px;
+  min-height: 44px;
+}
+.soundToggle {
+  background: #ffda92;
+  color: #52351a;
+}
+.soundToggle[aria-pressed='true'] {
+  color: var(--teal);
+  background: #e0efdf;
+  box-shadow: none;
+}
+.turnArrival {
+  display: flex;
+  align-items: center;
+  background: #ffdbd1;
+  color: #842d24;
+}
+.turnArrival:empty {
+  padding: 0;
+  min-height: 0;
+}
+.station .queue {
+  gap: 6px;
+}
+.station .queue button {
+  padding: 8px 12px;
+  background: #e7e8dc;
+  min-height: 44px;
+}
+.station .queue button[aria-pressed='true'] {
+  background: var(--teal);
+}
+.intent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: #ffedd0;
+  color: #784020;
+  font-weight: 650;
+  font-size: 15px;
+  border-radius: 12px;
+  padding: 11px;
+}
+.intent.earn {
+  background: #e5f3e5;
+  color: var(--teal);
+}
+.intent small {
+  color: inherit;
+  margin-left: auto;
+  font-size: 12px;
+}
+.cashTurn,
+.cashTurn > .stack {
+  gap: 11px;
+}
+.station .turn,
+.station .notice {
+  margin-bottom: 0;
+}
+.receipt {
+  display: grid;
+  gap: 5px;
+  padding: 15px 18px;
+}
+.receipt b {
+  font-size: 14px;
+  color: var(--teal);
+}
+.receipt strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 17px;
+}
+.receipt svg {
+  flex-shrink: 0;
+}
+.receipt span {
+  font-size: 15px;
+}
+.cashTurn .calc {
+  gap: 7px;
+  padding: 14px;
+}
+.cashTurn .check {
+  font-size: 14px;
+}
+.cashTurn .cancel {
+  font-size: 14px;
+}
+@media (max-width: 610px) {
+  .station {
+    gap: 10px;
+  }
+  .station .shopHead {
+    min-height: 80px;
+    padding-block: 12px;
+  }
+  .station .cashTurn {
+    padding-block: 14px 10px;
+  }
+  .cashTurn .cancel {
+    min-height: 44px;
+  }
+}
+@media (max-width: 375px) {
+  .choice {
+    padding: 15px 12px;
+    gap: 9px;
+  }
+  .choiceIcon {
+    width: 38px;
+    height: 38px;
+  }
+  .shopHead {
+    padding-inline: 14px;
+  }
+  .cashTurn .step {
+    gap: 9px;
+  }
+  .soundToggle,
+  .turnArrival {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+}

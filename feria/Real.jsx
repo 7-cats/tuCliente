@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Seal } from '../src/components/Icon';
+import { Icon, Seal } from '../src/components/Icon';
+import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
+import { AlertaTurnos } from './AlertaTurnos';
 import { QRCodeSVG } from 'qrcode.react';
 import { Wallet, Offers, MapView, Checkout, Dialog, Stats, Calc, Rate, row, fmt, asId } from './App';
 import { Panorama } from './arte';
-import { no, peso as $, S } from './modelo.mjs';
+import { no, peso as $ } from './modelo.mjs';
 
 const url = (i) => location.origin + '/#p' + no(i);
 function readKey() {
@@ -79,7 +81,7 @@ function Entry({ busy, enter, visit }) {
       <Hero />
       <div className="card stack entryForm">
         <h2>Entrá a la feria</h2>
-        <button className="cta" disabled={busy} onClick={() => visit(null)}>
+        <button className="cta" disabled={busy} onClick={visit}>
           Continuar sin cuenta
         </button>
         <small>
@@ -159,16 +161,36 @@ function Guardar({ busy, register, credit, login }) {
     </form>
   );
 }
-function Recibo({ s }) {
+function Recibo({ s, retry }) {
   const [t, ...rest] = s.receipts;
   if (!t) return null;
+  const visitor = s.role === 'Visitante';
+  const detalle = visitor && s.history.find((mov) => mov.numero === t.id);
   return (
     <>
-      <div role="status" className="notice">
-        Turno {t.id} · {s.shops[t.i].name} ·{' '}
-        {t.status === 'ok'
-          ? 'Confirmado. ' + (t.paid ? 'A pagar en el puesto ' + $(t.paid) : 'Canje completo. Sin efectivo.')
-          : 'Cancelado o vencido. Saldo sin cambios.'}
+      <div role="status" className="notice receipt">
+        <b>
+          Turno #{t.id} · {s.shops[t.i].name}
+        </b>
+        {t.status === 'ok' ? (
+          <>
+            <strong>
+              <Icon name="check" size={20} /> Confirmado.{' '}
+              {t.paid ? (visitor ? 'Pagá ' : 'Cobrá ') + $(t.paid) + ' en el puesto.' : 'Canje completo.'}
+            </strong>
+            {detalle && detalle.used > 0 && <span>Usaste {$(detalle.used)} en sellos.</span>}
+            {detalle && detalle.credito > 0 && <span>Sumaste {$(detalle.credito)} de crédito.</span>}
+          </>
+        ) : (
+          <>
+            <span>Cancelado o vencido. Saldo sin cambios.</span>
+            {retry && !s.closed && s.shops[t.i].active && (
+              <button className="outline" onClick={() => retry(t.i)}>
+                Volver a elegir
+              </button>
+            )}
+          </>
+        )}
       </div>
       {rest.length > 0 && (
         <details>
@@ -183,28 +205,61 @@ function Recibo({ s }) {
     </>
   );
 }
+function intencion(q) {
+  if (q.want) return 'Promoción';
+  if (q.intent === 'earn') return 'Sumar sellos';
+  if (q.intent === 'redeem') return 'Usar sellos';
+  return 'Compra';
+}
 function Turno({ s, q, send }) {
   const visitor = s.role === 'Visitante';
+  const seconds = Math.max(0, Math.ceil((q.end - s.now) / 1000));
   return (
-    <section className="card stack turn">
+    <section className={'card stack turn ' + (visitor ? 'customerTurn' : 'cashTurn')}>
       <header>
         <h3>
-          {visitor ? s.shops[q.i].name : q.name} · <span className="ticketNumber">#{q.id}</span>
+          {visitor ? s.shops[q.i].name : q.name}
+          {(!visitor || q.stage !== 'wait') && (
+            <>
+              {' '}
+              · <span className="ticketNumber">#{q.id}</span>
+            </>
+          )}
         </h3>
-        <small>Vence en {Math.max(0, Math.ceil((q.end - s.now) / 1000))} s</small>
+        <small>
+          <Icon name="clock" size={15} /> Vence en {Math.floor(seconds / 60)}:
+          {String(seconds % 60).padStart(2, '0')}
+        </small>
       </header>
       {q.stage === 'wait' ? (
         visitor ? (
-          <p>
-            Decile al puesto tu número de turno. Cuando cargue la compra, revisá el importe y confirmá acá.
-          </p>
+          <div className="waiting" role="status">
+            <b>{intencion(q)} · Tu turno</b>
+            <strong>#{q.id}</strong>
+            <h2>Mostrá este número en caja</h2>
+            <p>
+              {q.intent === 'redeem'
+                ? 'Decí cuántos sellos querés usar. '
+                : q.want
+                  ? 'Pediste ' + s.shops[q.i].title + '. '
+                  : ''}
+              Cuando el puesto cargue la compra, vas a poder revisarla acá.
+            </p>
+          </div>
         ) : (
-          <Checkout key={q.id} s={s} i={s.i} q={q} send={send} />
+          <>
+            <div className={'intent ' + (q.intent || '')}>
+              <Icon name={q.intent === 'earn' ? 'plus' : q.want ? 'gift' : 'ticket'} size={20} />
+              <span>{intencion(q)}</span>
+              <small>{fmt(q.available)} en la billetera</small>
+            </div>
+            <Checkout key={q.id} s={s} i={s.i} q={q} send={send} />
+          </>
         )
       ) : (
         <>
-          <h3>{visitor ? 'Confirmá la operación' : 'Esperando confirmación del visitante'}</h3>
-          <Calc amount={q.price} n={q.n} earn={q.earn} promo={q.promo} rate={q.rate} />
+          <h3 role="status">{visitor ? 'Revisá la operación' : 'Esperando confirmación del visitante'}</h3>
+          <Calc staff={!visitor} amount={q.price} n={q.n} earn={q.earn} promo={q.promo} rate={q.rate} />
           {visitor && (
             <button className="cta" onClick={() => send({ kind: 'approve', i: q.i, id: q.id })}>
               {q.n ? 'Aprobar canje' : 'Confirmar compra'}
@@ -218,51 +273,56 @@ function Turno({ s, q, send }) {
     </section>
   );
 }
-function Puesto({ s, send, show }) {
+function Puesto({ s, send, show, offline }) {
   const [picked, pick] = useState(null);
   const q = s.queue.find((t) => t.id === picked) || s.queue[0],
     m = s.mine,
     p = s.shops[s.i];
   return (
-    <div className="stack">
-      <header className="wrap">
-        <h1>{s.name}</h1>
+    <div className="stack station">
+      <EncabezadoPuesto s={s} i={s.i}>
         <button className="soft" onClick={() => show('qr')}>
-          Ver QR
+          <Icon name="qr" /> Ver QR
         </button>
-      </header>
+      </EncabezadoPuesto>
+      <AlertaTurnos s={s} offline={offline} />
       <div className="pair">
         <section className="stack">
+          {!q && <Recibo s={s} />}
           {q ? (
             <>
-              <div className="queue">
-                {s.queue.map((t) => (
-                  <button key={t.id} aria-pressed={t === q} onClick={() => pick(t.id)}>
-                    #{t.id} · {t.name}
-                  </button>
-                ))}
-              </div>
+              {s.queue.length > 1 && (
+                <div className="queue">
+                  {s.queue.map((t) => (
+                    <button key={t.id} aria-pressed={t === q} onClick={() => pick(t.id)}>
+                      #{t.id} · {t.name} · {t.stage === 'wait' ? intencion(t) : 'Esperando'}
+                    </button>
+                  ))}
+                </div>
+              )}
               <Turno s={s} q={q} send={send} />
             </>
           ) : (
             <div className="card stack">
-              <h2>{s.closed ? 'Edición cerrada' : 'Sin visitantes en fila'}</h2>
-              {!s.closed && (
+              <h2>
+                {s.closed ? 'Edición cerrada' : !p.active ? 'Puesto en pausa' : 'Sin visitantes en fila'}
+              </h2>
+              {!s.closed && p.active && (
                 <>
-                  <p>Mostrá este QR para que el visitante se anuncie con su celular.</p>
+                  <p>Mostrá el QR. Cuando alguien elija sumar o usar sellos, vas a ver su turno acá.</p>
                   <QRCodeSVG className="qr" value={url(s.i)} size={228} marginSize={4} />
                 </>
               )}
             </div>
           )}
-          <Recibo s={s} />
+          {q && <Recibo s={s} />}
         </section>
         <section className="card stack">
           <h2>Fin de semana {s.ed}</h2>
           {m && (
             <>
               {row('Compras registradas', m.visits)}
-              {row('Dinero recibido', $(m.paid))}
+              {row('Ventas en dinero', $(m.paid))}
               {row('Aportes', $(m.aporte))}
               {row('Sellos aceptados', $(m.used))}
               <div className="calc">{row(m.neto < 0 ? 'A cobrar' : 'A pagar', $(Math.abs(m.neto)))}</div>
@@ -287,7 +347,8 @@ function App() {
     [offline, disconnect] = useState(false),
     [busy, loading] = useState(false),
     [modal, display] = useState(''),
-    [i, pick] = useState(asId() ?? 0);
+    [i, pick] = useState(asId() ?? 0),
+    [scanned, scan] = useState(asId);
   const revision = useRef(0),
     blocked = useRef(false),
     edition = useRef(null),
@@ -300,6 +361,9 @@ function App() {
   function hide() {
     display('');
     error('');
+  }
+  function leaveShop() {
+    scan(null);
     if (asId() !== null) history.replaceState(null, '', '/');
   }
   function failure(e) {
@@ -378,28 +442,10 @@ function App() {
       hide();
     }, true);
   }
-  function visit(index) {
+  function visit() {
     run(async () => {
       const open = async () => {
         await api('feria/invitado', {});
-        const wallet = await api('feria');
-        if (index === null) return;
-        // Consumir el enlace una vez. Actualizar la página no crea otro turno.
-        history.replaceState(null, '', '/');
-        if (wallet.role !== 'Visitante') {
-          error('Este QR es para visitantes. Abrilo en el celular del cliente.');
-          return;
-        }
-        if (wallet.queue.length) {
-          if (wallet.queue[0].i !== index)
-            error('Tenés otro turno en curso. Terminalo antes de cambiar de puesto.');
-          return;
-        }
-        if (wallet.closed || !wallet.shops[index]?.active) {
-          error('Este puesto no está atendiendo en este momento.');
-          return;
-        }
-        await api('feria', { kind: 'join', i: index, ed: wallet.ed });
       };
       if (navigator.locks) await navigator.locks.request('tucliente-feria-visita', open);
       else await open();
@@ -407,7 +453,7 @@ function App() {
   }
   useEffect(() => {
     if (login) enter(login);
-    else if (asId() !== null) visit(asId());
+    else if (asId() !== null) visit();
     else refresh();
     const onHash = () => {
       if (location.hash) location.reload();
@@ -429,13 +475,21 @@ function App() {
   }, [s?.role, s === null, offline]);
   const visitor = s?.role === 'Visitante',
     org = s?.role === 'Organización',
-    q = s?.queue[0];
+    q = s?.queue[0],
+    choosing = visitor && scanned !== null && !q;
+  useEffect(() => {
+    // Conservar el puesto al recargar la elección. Un turno activo siempre tiene prioridad.
+    if (!s || scanned === null || (visitor && !q)) return;
+    leaveShop();
+    if (!visitor) error('Este QR es para visitantes. Abrilo en el celular del cliente.');
+    else if (q.i !== scanned) error('Ya tenés un turno en otro puesto. Terminalo o cancelalo para cambiar.');
+  }, [scanned, s, visitor, q]);
   useEffect(() => {
     if (visitor && q) {
       display('');
-      document.querySelector('.turn')?.scrollIntoView({ block: 'nearest' });
+      window.scrollTo(0, 0);
     }
-  }, [visitor, q?.stage]);
+  }, [visitor, q?.stage, q?.id]);
   function send(a) {
     if (offline) return;
     run(async () => {
@@ -464,8 +518,7 @@ function App() {
       )}
     </>
   );
-  const p = s?.shops[i],
-    m = s?.shops[s.i];
+  const m = s?.shops[s.i];
   if (org && location.hash === '#carteles')
     return (
       <div className="posters">
@@ -478,7 +531,7 @@ function App() {
             <small>FERIA DE ARTESANOS · PUESTO {no(j)}</small>
             <h1>{p.name}</h1>
             <QRCodeSVG value={url(j)} size={300} marginSize={4} />
-            <h2>Escaneá para sumar sellos</h2>
+            <h2>Escaneá para sumar o usar sellos</h2>
             <p>Usalos en cualquiera de los 15 puestos.</p>
             <strong>DEMO DE FERIA · SIN VALOR REAL</strong>
           </section>
@@ -492,7 +545,7 @@ function App() {
   return (
     <>
       <div className="bar">
-        <div className="shell top">
+        <div className="shell top pilotTop">
           <div className="brand liveBrand">
             <b>
               <Seal ink={false} size={25} />
@@ -533,9 +586,22 @@ function App() {
           <Entry busy={busy} enter={enter} visit={visit} />
         ) : (
           <>
-            {visitor ? (
+            {choosing ? (
+              <Eleccion
+                s={s}
+                i={scanned}
+                send={send}
+                blocked={busy || offline}
+                wallet={() => {
+                  hide();
+                  leaveShop();
+                }}
+                login={() => show('login')}
+              />
+            ) : visitor ? (
               <>
-                <Hero s={s} />
+                {q ? <Turno s={s} q={q} send={send} /> : <Recibo s={s} retry={open} />}
+                {!q && !s.receipts.length && <Hero s={s} />}
                 <div className="profile">
                   <button onClick={() => show('history')}>
                     {s.guest ? (
@@ -548,10 +614,10 @@ function App() {
                   </button>
                   <button onClick={() => show('info')}>¿Cómo funciona?</button>
                 </div>
-                {q ? <Turno s={s} q={q} send={send} /> : <Recibo s={s} />}
                 <div className="grid">
                   <div className="walletColumn">
                     <Wallet
+                      turn={q?.id}
                       credit={s.credit}
                       history={() => show('history')}
                       closed={s.closed}
@@ -589,7 +655,7 @@ function App() {
                 modal={show}
               />
             ) : (
-              <Puesto s={s} send={send} show={show} />
+              <Puesto s={s} send={send} show={show} offline={offline} />
             )}
             <small className="note">Demo de feria · Datos ficticios · Sin valor real</small>
           </>
@@ -625,34 +691,15 @@ function App() {
                   </option>
                 ))}
               </select>
-              <p>Decile tu número de turno a la caja. Revisá el importe y los sellos antes de confirmar.</p>
-              {p.offer && row(p.title, fmt(p.cost))}
-              {s.closed || !p.active || q ? (
-                <p>{q ? 'Ya tenés un turno pendiente.' : 'El puesto no está atendiendo.'}</p>
-              ) : (
-                <>
-                  <button
-                    className="cta"
-                    disabled={busy || offline}
-                    onClick={() => send({ kind: 'join', i })}
-                  >
-                    Avisar a {p.name}
-                  </button>
-                  {p.offer && s.credit >= p.cost * S && (
-                    <button className="outline" onClick={() => send({ kind: 'join', i, want: true })}>
-                      Pedir {p.title}
-                    </button>
-                  )}
-                </>
-              )}
+              <Acciones s={s} i={i} send={send} blocked={busy || offline} />
             </>
           )}
           {modal === 'info' && (
             <>
               <h2>Cómo sumar y canjear</h2>
               <p>
-                Escaneá el QR del puesto o elegilo en el plano. Avisá que llegaste y acordá con la caja
-                cuántos sellos usar.
+                Escaneá el QR o elegí el puesto en el plano. Elegí si querés sumar o usar sellos. Mostrá el
+                turno en caja y revisá el importe antes de confirmar.
               </p>
               <p>
                 Cada sello descuenta $500. Si pedís sumar, recibís el{' '}
@@ -688,7 +735,12 @@ function App() {
             <>
               <h2>{s.name}</h2>
               <QRCodeSVG className="qr" marginSize={4} value={url(s.i)} size={240} />
-              <p>QR público del puesto. Cada visitante entra con su propia cuenta.</p>
+              {!!s.queue.length && (
+                <button className="cta" onClick={hide}>
+                  Volver a caja · {s.queue.length === 1 ? 'Turno #' + q.id : s.queue.length + ' turnos'}
+                </button>
+              )}
+              <p>QR público del puesto. Cada visitante puede sumar o usar sellos sin registrarse.</p>
               <a href={url(s.i)}>{url(s.i)}</a>
             </>
           )}

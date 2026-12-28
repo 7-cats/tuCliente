@@ -1,5 +1,13 @@
 # Verificación local de la entrega
 
+## Elección por QR y aviso de caja · 28 de diciembre de 2026
+
+Se verificó la nueva pantalla de entrada en Chrome con datos ficticios. Abrir el QR o consultar el saldo dejó vacía la fila. Tras la elección se compararon ambas pantallas, un turno de compra y otro de descuento. La prueba instrumentó la creación de las dos notas del timbre en Web Audio y comprobó que los sondeos posteriores no volvieran a generarlas. La caja silenciada recibió el aviso visual. También se probaron el reingreso, dos clientes en fila, una promoción rechazada, la cancelación y la compatibilidad de los turnos anteriores.
+
+Pasaron 22 pruebas de interfaz y dominio, 48 de servidor y 6 del modelo de feria. En el ensayo local Docker por HTTPS se verificó que la opción llegara al puesto correcto, se validó la restauración y se reinició la API. La prueba corta con PostgreSQL, 15 cajas y 45 visitantes completó 270 operaciones en 22,24 segundos, con 2.427 solicitudes y cero errores. Falta probar el volumen del aviso, la vibración y la conectividad en teléfonos físicos.
+
+## Ensayo de infraestructura anterior
+
 El 27 de diciembre de 2026 se probó la aplicación en una PC de desarrollo con Docker Desktop, contenedores Linux, Docker Engine 27.4, Compose 2.31, Node 22 en la imagen y PostgreSQL 17. Los resultados de carga sirven para comparar ensayos. No garantizan el rendimiento en el predio ni en el host ARM64.
 
 ## Qué se comprobó

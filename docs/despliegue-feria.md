@@ -109,6 +109,7 @@ bash deploy/operar.sh dc exec -T backup sh /ops/test-restore.sh latest
 ## 6. Antes de invitar visitantes
 
 - [ ] Escanear desde datos móviles y verificar un QR de cada puesto. Imprimir desde Organización en el dominio definitivo. Descartar carteles que apunten a una IP de ensayo.
+- [ ] En cada caja tocar **Activar sonido** con la página visible y verificar el timbre. Abrir el QR sin elegir debe dejar la fila intacta. Al elegir sumar o usar sellos, cotejar que aparezca el mismo turno y que el aviso no se repita al refrescar. Ver [guía de caja](../feria/PILOTO.md#avisos-de-caja).
 - [ ] Probar con un iPhone y un Android. Confirmar una operación solo una vez, rechazar otra, cortar la señal, recuperar la sesión, canjear en otro puesto y cerrar la edición.
 - [ ] En una edición vacía con 5% de aporte de ejemplo, simular $12.000 y luego $6.000 usando un sello. Deben quedar $287,50 en la billetera, $600 a pagar en A, $225 a cobrar en B y $87,50 de comisión bruta.
 - [ ] Comprobar respaldo, responsable de guardia, conectividad de contingencia y cómo pausar la feria. Reemplazar los accesos de prueba comprometidos antes de abrir. Limitar el acceso a los archivos privados al personal autorizado.
