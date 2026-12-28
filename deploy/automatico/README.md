@@ -25,7 +25,7 @@ systemctl --user list-timers --all tucliente-deploy.timer
 
 ## Primer cambio de la demo estática
 
-Coordinar con el operador que controla el puerto de ingreso. Mantener la demo en servicio hasta que el log indique **Primera instalación lista** tras restaurar la copia de prueba. Entonces liberar el puerto deteniendo solo el contenedor estático de TuCliente. El servicio espera hasta diez minutos antes de iniciar la web. Conservar la imagen y los archivos del sitio anterior para volver a activarlo si hace falta. No levantar simultáneamente las dos versiones en el mismo puerto.
+Coordinar con el operador que controla el puerto de ingreso. Mantener la demo en servicio hasta que el log indique **Servicios internos listos** tras restaurar la copia de prueba. Entonces liberar el puerto deteniendo solo el contenedor estático de TuCliente. El servicio espera hasta diez minutos antes de iniciar la web. Conservar la imagen y los archivos del sitio anterior para volver a activarlo si hace falta. Si se volvió temporalmente a la demo, aplicar el mismo procedimiento para retomar la feria.
 
 ```bash
 journalctl --user -u tucliente-deploy.service -f

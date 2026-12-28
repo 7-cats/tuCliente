@@ -12,6 +12,9 @@ export async function armar(entry = 'demo.jsx') {
             entryPoints: [f],
             absWorkingDir: dir,
             loader: { '.woff2': 'dataurl' },
+            // La imagen de Docker compila sin tsconfig.json. También los iconos TSX
+            // deben importar el runtime JSX sin depender de una variable React global.
+            jsx: 'automatic',
             write: false,
             bundle: true,
             minify: true,

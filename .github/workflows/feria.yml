@@ -45,7 +45,12 @@ jobs:
       - run: node --test feria/modelo.test.mjs
       - run: python3 -m unittest discover -s deploy/automatico -p 'test_*.py'
       - run: npm run build:feria
-      - run: bash deploy/ci/ensayo.sh
+      - name: Preparar Playwright para Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/navegador"
+          "$RUNNER_TEMP/navegador/bin/pip" install --disable-pip-version-check playwright==1.52.0
+          echo "$RUNNER_TEMP/navegador/bin" >> "$GITHUB_PATH"
+      - run: FERIA_PROBAR_CHROME=1 bash deploy/ci/ensayo.sh
 
   publicar:
     if: >-
@@ -58,6 +63,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Preparar Playwright para Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/navegador"
+          "$RUNNER_TEMP/navegador/bin/pip" install --disable-pip-version-check playwright==1.52.0
+          echo "$RUNNER_TEMP/navegador/bin" >> "$GITHUB_PATH"
       # El VPS solo acepta el SHA de main con verificar en verde y este job en curso.
       - name: Esperar la revisión en producción y comprobar HTTPS
         shell: bash
@@ -77,3 +90,5 @@ jobs:
           done
           echo '::error::El VPS no confirmó la revisión. Revisar tucliente-deploy.service y el marcador pendiente.'
           exit 1
+      - name: Verificar la portada pública en Chrome
+        run: python3 deploy/ci/pantalla.py --publica

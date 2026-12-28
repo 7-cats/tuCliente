@@ -108,13 +108,14 @@ case "${1:-}" in
       python3 -B "${FERIA_CONTROL:?}" confirmar
     fi
     printf '%s\n' "$sha" >"$root/pendiente"
-    if [[ "$1" == publicar && ! -f "$root/actual" ]]; then
-      # Preparar los datos y ensayar la recuperación mientras la demo anterior sigue atendiendo.
+    if [[ "$1" == publicar ]] && { [[ ! -f "$root/actual" ]] || [[ -z "$(dc "$old" ps --status running -q web)" ]]; }; then
+      # También al retomar la feria tras volver temporalmente al sitio estático.
       dc "$sha" up -d --no-build --wait --wait-timeout 180 db api backup
       dc "$sha" exec -T backup sh /ops/test-restore.sh latest
-      echo "Primera instalación lista. Esperando el puerto local $port."
+      echo "Servicios internos listos. Esperando el puerto local $port."
       for intento in {1..120}; do
-        if ! (echo >/dev/tcp/127.0.0.1/"$port") 2>/dev/null; then break; fi
+        if ! (true >/dev/tcp/127.0.0.1/"$port") 2>/dev/null; then break; fi
+        [[ "$intento" != 120 ]] || { echo 'El puerto continúa en uso.' >&2; exit 1; }
         sleep 5
       done
       if [[ -n "${FERIA_RUN:-}" ]]; then python3 -B "$FERIA_CONTROL" confirmar; fi

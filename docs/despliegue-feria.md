@@ -148,10 +148,11 @@ npm test
 node --test feria/modelo.test.mjs
 python3 -m unittest discover -s deploy/automatico -p 'test_*.py'
 npm run build:feria
-bash deploy/ci/ensayo.sh
+python3 -m pip install playwright==1.52.0
+FERIA_PROBAR_CHROME=1 bash deploy/ci/ensayo.sh
 ```
 
-El último comando crea su propio proyecto, claves temporales, CA de prueba y bases descartables. Usa 127.0.0.1 en 24188 y 24443. Valida HTTPS sin desactivar la verificación del certificado, permisos, compra, canje, cierre, copia, restauración, reinicio y carga. Elimina únicamente el proyecto de ensayo y sus volúmenes al terminar. Si falta un puerto, elegir otros con `FERIA_CHECK_WEB_PORT` y `FERIA_TEST_PORT`. No usar `compose.ensayo.yaml` en producción.
+El último comando crea su propio proyecto, claves temporales, CA de prueba y bases descartables. Usa 127.0.0.1 en 24188 y 24443. Valida HTTPS, permisos, compra, canje, cierre, copia, restauración, reinicio y carga. Con Google Chrome instalado y `FERIA_PROBAR_CHROME=1`, verifica que la imagen de Docker muestre la portada en dos tamaños de pantalla. En GitHub este control es obligatorio y se repite sobre la URL pública tras publicar. El ensayo elimina su proyecto y sus volúmenes al terminar. Si falta un puerto, elegir otros con `FERIA_CHECK_WEB_PORT` y `FERIA_TEST_PORT`. No usar `compose.ensayo.yaml` en producción.
 
 En un equipo equivalente al de destino, se puede repetir con 90 visitantes durante al menos 15 minutos. La prueba de carga mide la API de prueba con PostgreSQL. El recorrido HTTPS y la conectividad móvil se comprueban por separado.
 

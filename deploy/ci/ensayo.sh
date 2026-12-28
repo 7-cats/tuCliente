@@ -35,6 +35,9 @@ for n in {1..25}; do
   sleep 1
 done
 node deploy/ci/https.mjs "$config"
+if [[ "${FERIA_PROBAR_CHROME:-0}" == 1 ]]; then
+  "${PYTHON:-python3}" deploy/ci/pantalla.py
+fi
 dc exec -T backup sh /ops/backup.sh
 dc exec -T backup sh /ops/health.sh
 dc exec -T backup sh /ops/test-restore.sh latest
