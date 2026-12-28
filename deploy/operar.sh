@@ -38,11 +38,17 @@ check(){
     id=$(dc "$sha" ps -q "$service")
     [[ -n "$id" && "$(docker inspect --format '{{.State.Health.Status}}' "$id")" == healthy ]] ||
       { echo "Revisar servicio $service" >&2; return 1; }
+    if [[ "$service" != db ]]; then
+      [[ "$(docker inspect --format '{{.Config.Image}}' "$id")" == "tucliente-feria-$service:$sha" ]] ||
+        { echo "Versión incorrecta de $service" >&2; return 1; }
+    fi
   done
   curl -fsS --max-time 8 "http://127.0.0.1:$port/health/ready" -H "Host: $domain" | grep -q '"ok":true' || return 1
   curl -fsS --retry 5 --retry-all-errors --max-time 8 --retry-max-time 65 "https://$domain/health/ready" | grep -q '"ok":true' || return 1
   curl -fsS --max-time 12 "https://$domain/" | grep '/feria.js' >/dev/null || return 1
   curl -fsS --max-time 15 "https://$domain/feria.js" -o /dev/null || return 1
+  [[ "$(curl -fsS --max-time 12 "https://$domain/deploy-revision.txt?release=$sha")" == "$sha" ]] ||
+    { echo 'El dominio no devuelve el SHA publicado.' >&2; return 1; }
   echo "Feria disponible con HTTPS y cuatro servicios saludables ($sha)."
 }
 case "${1:-}" in
@@ -68,6 +74,12 @@ case "${1:-}" in
     umask 077
     mkdir -p "$root/releases"
     if [[ "$1" == publicar ]]; then
+      [[ ! -e "$root/pendiente" ]] || { echo 'Revisar la publicación pendiente antes de continuar.' >&2; exit 1; }
+      if [[ ! -f "$root/actual" ]]; then
+        containers=$(docker ps -aq --filter label=com.docker.compose.project=tucliente-feria)
+        volumes=$(docker volume ls -q --filter label=com.docker.compose.project=tucliente-feria)
+        [[ -z "$containers$volumes" ]] || { echo 'Ya hay recursos sin marcador actual. Revisar antes de instalar.' >&2; exit 1; }
+      fi
       cd "$(dirname "$0")/.."
       sha=$(git rev-parse HEAD)
       [[ "$sha" == "${GITHUB_SHA:-$sha}" && "$sha" =~ ^[a-f0-9]{40}$ ]] || { echo 'Revisión distinta de la aprobada.' >&2; exit 1; }
@@ -92,7 +104,21 @@ case "${1:-}" in
       fi
       printf '%s\n' "$old" >"$root/anterior"
     fi
+    if [[ "$1" == publicar && -n "${FERIA_RUN:-}" ]]; then
+      python3 -B "${FERIA_CONTROL:?}" confirmar
+    fi
     printf '%s\n' "$sha" >"$root/pendiente"
+    if [[ "$1" == publicar && ! -f "$root/actual" ]]; then
+      # Preparar los datos y ensayar la recuperación mientras la demo anterior sigue atendiendo.
+      dc "$sha" up -d --no-build --wait --wait-timeout 180 db api backup
+      dc "$sha" exec -T backup sh /ops/test-restore.sh latest
+      echo "Primera instalación lista. Esperando el puerto local $port."
+      for intento in {1..120}; do
+        if ! (echo >/dev/tcp/127.0.0.1/"$port") 2>/dev/null; then break; fi
+        sleep 5
+      done
+      if [[ -n "${FERIA_RUN:-}" ]]; then python3 -B "$FERIA_CONTROL" confirmar; fi
+    fi
     dc "$sha" up -d --no-build --wait --wait-timeout 180
     check "$sha"
     mv "$root/pendiente" "$root/actual"

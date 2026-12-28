@@ -2,7 +2,7 @@
 
 ## Feria de artesanos · 15 puestos
 
-**Para desplegar**, seguí la [guía del operador](docs/despliegue-feria.md) desde la revisión aprobada de `producto/definicion-inicial`. Incluye instalación, actualización de la base, HTTPS, verificación y vuelta atrás. La feria usa Docker Compose y PostgreSQL. Un push a `main` publica automáticamente la demo estática anterior.
+**Cada push a `main` inicia el despliegue de la feria** en [tucliente.sevencats.com.ar](https://tucliente.sevencats.com.ar/). El flujo prueba la revisión y coordina con el servidor la publicación de la web, la API, PostgreSQL y las copias de seguridad. Seguí la [guía del operador](docs/despliegue-feria.md) para preparar el servidor, comprobar el resultado o volver a la versión anterior.
 
 **Para probar por Wi-Fi**, ejecutá `npm ci` y `npm run feria` con Node 22. El visitante escanea el QR, elige cuántos sellos usar y envía el turno. Caja recibe el descuento, carga el total original y espera la aprobación. La parte pagada en dinero suma crédito automáticamente. Todas las operaciones son simuladas.
 
@@ -152,18 +152,7 @@ src/
   pages/       merchant/* y customer/*
 ```
 
-## Deploy automático
-
-La demo está publicada en https://tucliente.sevencats.com.ar.
-Cada push a `main` ejecuta `.github/workflows/deploy-production.yml`: instala dependencias con Node 22, corre los tests, compila y publica `dist/`. También se puede ejecutar manualmente desde **Actions → Deploy production → Run workflow** sobre `main`.
-
-El runner dedicado `tucliente-production` corre como servicio de sistema en la Raspberry Pi. No ejecuta pull requests. No requiere abrir SSH a Internet ni guardar credenciales de despliegue en el repositorio. Solo personas de confianza deben tener permiso para modificar `main` o sus workflows: el runner tiene acceso al servidor de producción.
-
-`scripts/deploy-production.sh` serializa publicaciones, conserva la versión anterior fuera del directorio público y la restaura si falla la verificación. Comprueba el origen, HTTPS, la revisión publicada y los archivos JS/CSS. Los backups están en `/home/tomas/dockers/tucliente/backups/`; se conservan hasta una limpieza manual revisada. Un fallo de tests o build deja el sitio anterior intacto. No se reinician los proxies compartidos.
-
-Este despliegue sigue siendo una demo con datos locales al navegador; no agrega backend, cuentas ni sincronización entre dispositivos.
-
-## Próximos pasos sugeridos
+## Próximos pasos sugeridos para la demo v0.1
 
 1. **Backend**: Supabase (Postgres + Auth + RLS). Los servicios de `domain/` pasan casi tal cual a funciones RPC o edge functions. El libro mayor queda como tabla de solo inserción.
 2. **Auth**: los comercios entran con email y pueden tener varios usuarios (caja y dueño); los clientes, con OTP por teléfono.

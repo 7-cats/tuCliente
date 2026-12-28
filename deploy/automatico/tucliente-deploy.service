@@ -1,0 +1,14 @@
+[Unit]
+Description=Comprobar la revisión de TuCliente aprobada en GitHub
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+WorkingDirectory=%h/tuCliente
+Environment=FERIA_ROOT=%h/feria
+Environment=DOCKER_HOST=unix://%t/docker.sock
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/bin/python3 -B %h/feria/revisar.py
+TimeoutStartSec=23min

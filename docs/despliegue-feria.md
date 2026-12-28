@@ -1,164 +1,109 @@
-# tuCliente · Entrega de la feria
+# tuCliente · Despliegue de la feria
 
-**Demo en Internet con 15 puestos, invitados sin registro y sellos de prueba.** El despliegue real queda a cargo del operador. Usar datos ficticios. La aplicación no cobra ni transfiere dinero. El subdominio `feria.sevencats.com.ar` es un ejemplo que debe reemplazarse por el dominio confirmado.
+**Cada push a `main`, incluido un merge, inicia el despliegue de la feria en [tucliente.sevencats.com.ar](https://tucliente.sevencats.com.ar/).** El piloto admite 15 puestos, invitados sin registro y sellos de prueba. Usar datos ficticios. La aplicación no cobra ni transfiere dinero.
 
-**Ruta de esta entrega** · Usar la consola de Linux y el commit aprobado de `producto/definicion-inicial`. Evitar el merge a `main` durante este procedimiento. El [workflow de la demo estática](../.github/workflows/deploy-production.yml) publica automáticamente otra versión al cambiar `main`.
+| Tarea | Procedimiento |
+|---|---|
+| Publicar una actualización | Revisar el cambio y seguir el paso 1. |
+| Preparar por primera vez el servidor o migrar la demo estática | Completar el paso 2 y la [instalación del servicio automático](../deploy/automatico/README.md) antes de integrar el cambio. |
+| Confirmar qué versión está activa | Paso 3. |
+| Resolver un fallo o volver atrás | Paso 4. |
+| Probar el flujo antes de abrir la feria | Pasos 5 y 6. |
 
-1. Comprobar la revisión y ensayarla en un entorno aislado.
-2. En el host de destino, seguir **2A** si se instala por primera vez o **2B** si ya hay una feria Docker activa. Verificar el dominio y la configuración en el paso 3.
-3. Solo durante la ventana acordada, publicar con el paso 4. Ante un fallo, consultar el paso 5 antes de reintentar. Completar la prueba del paso 6 antes de abrir al público.
+## 1. Publicar un cambio desde GitHub
 
-| Servicio | Responsabilidad | Acceso |
-|---|---|---|
-| web | Nginx, React compilado y proxy de la API | En el host, solo 127.0.0.1:4188 por defecto |
-| api | Node 22, sesiones y operaciones de feria | Red de Compose, puerto 3000 |
-| db | PostgreSQL 17 y volumen pgdata | Solo red interna, sin publicar el puerto |
-| backup | Copias diarias y comprobaciones de restauración | Volumen backups, sin puerto |
+1. Acordar una ventana de actualización con Organización. Vaciar las filas, detener el ingreso de operaciones, registrar los totales de control y verificar la última copia externa. Restringir la escritura en `main` y la modificación de los flujos de Actions a personas de confianza.
+2. Revisar el cambio en una rama. Para ensayar antes del merge, usar **Run workflow → validar** en [Actions](https://github.com/7-cats/tuCliente/actions/workflows/feria.yml) o seguir el paso 5. Integrar la revisión acordada a `main`. Anotar el SHA completo del commit resultante en `main`.
+3. Seguir **verificar** y **publicar** en [Actions](https://github.com/7-cats/tuCliente/actions/workflows/feria.yml). Confirmar el SHA y la disponibilidad en el paso 3. Si falla alguna etapa, ir al paso 4 antes de volver a intentar.
+4. Recargar la web en cada teléfono **sin borrar las cookies**, reactivar el sonido y cotejar saldos y totales. Reanudar la atención cuando todos tengan la versión nueva.
 
-La **primera instalación** usa una base nueva. El ensayo de la PC con `npm run feria` conserva su PGlite, sus claves y sus movimientos por separado. La billetera de invitado se identifica por una cookie en el navegador. Fijar la URL definitiva antes de generar accesos y repartir carteles.
+### Cómo se activa la publicación
 
-## 1. Fijar la revisión y ensayar sin publicar
+[El flujo de GitHub](../.github/workflows/feria.yml) ejecuta los controles de tipos, las pruebas, la compilación y el ensayo de Docker en Ubuntu en GitHub. El servidor consulta el repositorio público. Solo acepta el SHA de `main` que tenga **verificar** aprobado y **publicar** en curso. Las claves del servidor y de los puestos quedan fuera del repositorio y de Actions.
 
-Usar Linux, Git, Bash, Node 22 con npm, curl, tar, flock, Docker Engine y Compose v2 reciente (probado con 2.31). Elegir una ruta privada sin espacios, con espacio para los builds y acceso a npm y a las imágenes base. Ejecutar los bloques en orden desde una misma sesión de Bash. Ante cualquier error, detenerse.
+El servidor construye las imágenes de la revisión seleccionada. En cada actualización de una instalación activa guarda una copia de la base y prueba su restauración antes de cambiar los contenedores. El flujo espera que la revisión nueva y la API respondan por HTTPS. El paso **verificar** por sí solo no acredita la publicación.
 
-Elegir **una** fuente en una carpeta nueva. Desde GitHub con acceso al repo privado, ejecutar
+**Para reintentar manualmente** tras corregir un fallo, revisar primero los marcadores del paso 4. En Actions elegir **Run workflow**, rama `main`, acción **publicar** e ingresar el SHA completo actual de `main`. La acción **validar** ejecuta únicamente las pruebas. Evitar ejecuciones simultáneas.
 
-```bash
-git clone --single-branch -b producto/definicion-inicial https://github.com/7-cats/tuCliente.git tuCliente-feria
-```
+## 2. Preparar el servidor y la primera migración
 
-Si se recibió el ZIP, extraerlo, cotejar el resultado de `sha256sum tuCliente-feria.bundle` con el de `LEEME.md` y clonar desde esa carpeta
+El piloto usa Docker sin privilegios bajo una cuenta exclusiva del servicio. La entrada HTTPS existente de Cloudflare dirige el dominio al puerto local. Solo se publica la web. La API y PostgreSQL quedan dentro de las redes de Docker Compose.
 
-```bash
-git clone --single-branch -b producto/definicion-inicial tuCliente-feria.bundle tuCliente-feria
-```
+| Servicio | Función |
+|---|---|
+| `web` | Nginx y React. Recibe el tráfico de `127.0.0.1:8184` y deriva las consultas de la API. |
+| `api` | Node 22, sesiones, permisos y operaciones de la feria. |
+| `db` | PostgreSQL 17 y volumen persistente `pgdata`. |
+| `backup` | Copias diarias y pruebas de restauración en el volumen `backups`. |
 
-En ambos casos reemplazar `PEGAR_SHA_COMPLETO` por los 40 caracteres del commit comunicado por el responsable de la entrega o indicado en `LEEME.md`. Si el ensayo y el despliegue se hacen en máquinas distintas, repetir la selección de revisión y `npm ci` en el host de destino.
+### Configuración inicial
 
-```bash
-set -euo pipefail
-cd tuCliente-feria
-SHA_APROBADO='PEGAR_SHA_COMPLETO'
-[[ "$SHA_APROBADO" =~ ^[0-9a-f]{40}$ ]]
-git switch --detach "$SHA_APROBADO"
-test "$(git rev-parse HEAD)" = "$SHA_APROBADO"
-test -z "$(git status --porcelain)"
-git rev-parse HEAD
-npm ci --no-audit --no-fund
-```
-
-Para el ensayo aislado, desde la raíz del clon y fuera de producción, ejecutar
+Usar una sesión de la cuenta del servicio con su Docker sin privilegios. Los ejemplos suponen el clon en `$HOME/tuCliente` y un directorio privado `$HOME/feria` fuera del clon y del directorio público. Consultar la [instalación del servicio automático](../deploy/automatico/README.md) para los requisitos y las unidades de systemd. El temporizador necesita una configuración existente y nunca genera los accesos.
 
 ```bash
-npm run typecheck
-npm test
-node --test feria/modelo.test.mjs
-npm run build:feria
-bash deploy/ci/ensayo.sh
-```
-
-El último comando crea su propio proyecto, claves temporales, CA de prueba y bases descartables. Usa 127.0.0.1 en 24188 y 24443. Valida HTTPS sin desactivar la verificación del certificado, permisos, compra, canje, cierre, copia, restauración, reinicio y carga. Elimina únicamente el proyecto de ensayo y sus volúmenes al terminar. Si falta un puerto, elegir otros con `FERIA_CHECK_WEB_PORT` y `FERIA_TEST_PORT`. No usar `compose.ensayo.yaml` en producción.
-
-En un equipo equivalente al de destino, se puede repetir con 90 visitantes durante al menos 15 minutos. La prueba de carga mide la API de prueba con PostgreSQL, no la red móvil. El recorrido HTTPS se comprueba por separado.
-
-```bash
-CARGA_VISITANTES=90 CARGA_SEGUNDOS=900 CARGA_PAUSA_MS=6000 CARGA_P95_MS=2000 bash deploy/ci/ensayo.sh
-```
-
-Exigir salida cero, cero errores y cierre verificado. Ver [carga](carga-feria.md) y [resultados locales](verificacion-feria.md).
-
-## 2. Preparar el host de destino
-
-Acordar con Organización el dominio, los puestos, las promociones, el aporte de prueba, la ventana de cambio y quién atiende incidentes. Usar el usuario que operará Docker. Exportar la ruta absoluta del entorno, fuera del clon y del directorio público, sin espacios ni barra final. En una actualización usar **la ruta existente**. El nombre de proyecto de Compose es fijo, `tucliente-feria`.
-
-```bash
-export FERIA_ROOT=/home/tomas/dockers/tucliente-feria
+cd "$HOME/tuCliente"
+export FERIA_ROOT="$HOME/feria"
 docker compose version
 docker compose ls --all
+docker volume ls --filter label=com.docker.compose.project=tucliente-feria
 ```
 
-### 2A. Primera instalación
+**Si ya hay configuración, contenedores o volúmenes de la feria, conservarlos.** Verificar que pertenezcan al entorno correcto. Evitar regenerar las claves o cambiar la ruta de los secretos. La API rechaza los hashes que no coincidan con la base.
 
-Verificar que el proyecto y sus volúmenes no existan en ese Docker. Si ya hay datos o un directorio de configuración, identificar el entorno antes de seguir. Revisar los 15 puestos, su orden en el plano y las promociones en `feria/modelo.mjs`. Se insertan al crear la base. Si hay que personalizarlos, incorporar el cambio a Git y repetir el paso 1 con el nuevo SHA **antes** de generar accesos. El despliegue usa `git archive` e ignora las ediciones locales.
+Para una instalación nueva, confirmar dominio, 15 puestos, orden del plano y promociones. Se cargan desde `feria/modelo.mjs` al crear la base. Incorporar a Git los cambios necesarios antes de generar accesos. La publicación lee el commit con `git archive`. La base de la PC de ensayo y los datos de la antigua demo estática permanecen separados.
 
-Generar la configuración una sola vez con el dominio definitivo y un puerto local libre.
+Generar la configuración **una sola vez** con Node 22 y las dependencias instaladas en la revisión acordada. Si ya se completó este paso durante el aprovisionamiento, pasar directamente a la validación.
 
 ```bash
 install -d -m 700 "$FERIA_ROOT"
-npm run feria:preparar -- feria.sevencats.com.ar "$FERIA_ROOT/config" 4188
+npm run feria:preparar -- tucliente.sevencats.com.ar "$FERIA_ROOT/config" 8184
 ```
 
 El directorio privado `config` contiene `feria.env`, tres contraseñas de PostgreSQL, `staff_hashes` y `Accesos.html` con 31 tarjetas (15 cajas, 15 responsables y Organización). Mantener permisos 0700 en el directorio y los permisos generados en los archivos que leen los contenedores. Guardar copia cifrada fuera del host. Entregar únicamente la tarjeta individual a su titular. El archivo completo y las claves quedan fuera de Git, los carteles públicos y los informes.
 
-### 2B. Actualización de una feria Docker activa
+### Validar la entrada HTTPS y coordinar el cambio
 
-1. Coordinar el corte, vaciar las filas y detener el ingreso de operaciones. Mantener las consultas HTTPS del servidor indicadas en el paso 3. Anotar el SHA activo, la hora de corte, los totales y el estado de las billeteras de control. Conservar el directorio `config`, las imágenes de la revisión anterior y los volúmenes. **Omitir `feria:preparar`**. La API rechaza los hashes de accesos que no coincidan con la base.
-2. Verificar la instalación actual y el respaldo externo. Si existe `pendiente`, pasar al paso 5 antes de otro cambio.
+- Verificar que `feria.env` use `FERIA_DOMAIN=tucliente.sevencats.com.ar`, `FERIA_PORT=8184` y `FERIA_TLS=proxy`. Ejecutar `bash deploy/operar.sh validar` para revisar Compose sin iniciar los servicios.
+- Preservar el dominio al reenviar las solicitudes, redirigir HTTP a HTTPS y excluir la aplicación de la caché. Evitar registrar cookies o cuerpos. Durante el cambio, mantener disponibles con certificado válido `/`, `/feria.js`, `/deploy-revision.txt` y `/health/ready` para el servidor y GitHub.
+- El primer cambio requiere coordinar el uso del puerto entre la demo estática y la feria. Conservar la configuración y la imagen de la demo, detener solo ese sitio cuando corresponda liberar el puerto y dejarlo detenido tras verificar la feria. Mantener los demás proyectos y el ingreso compartido en servicio.
+- Al actualizar una feria existente, web y API cambian juntas. La migración automática agrega `intent` y `sellos_elegidos`. Conserva saldos, movimientos y propuestas enviadas para aprobación. Si quedó un canje antiguo en espera sin cantidad elegida, lo cancela sin debitar y el visitante debe volver a elegir.
+
+## 3. Confirmar la versión y revisar el estado
+
+Desde cualquier equipo con Bash y curl, reemplazar `PEGAR_SHA_COMPLETO` con los 40 caracteres del commit que activó el flujo en `main`. Exigir que la revisión coincida y que el estado incluya `"ok":true`.
 
 ```bash
-test -r "$FERIA_ROOT/config/feria.env"
-test ! -e "$FERIA_ROOT/pendiente"
+set -euo pipefail
+SHA_APROBADO='PEGAR_SHA_COMPLETO'
+[[ "$SHA_APROBADO" =~ ^[0-9a-f]{40}$ ]]
+URL=https://tucliente.sevencats.com.ar
+test "$(curl -fsS --max-time 15 "$URL/deploy-revision.txt?revision=$SHA_APROBADO")" = "$SHA_APROBADO"
+curl -fsS --max-time 15 "$URL/health/ready" | grep -F '"ok":true'
+```
+
+En el VPS, usar la cuenta de servicio. Verificar que `actual` coincida con el SHA esperado y que `web`, `api`, `db` y `backup` estén saludables.
+
+```bash
+cd "$HOME/tuCliente"
+export FERIA_ROOT="$HOME/feria"
+systemctl --user list-timers --all tucliente-deploy.timer
+journalctl --user -u tucliente-deploy.service -n 60 --no-pager
 cat "$FERIA_ROOT/actual"
 bash deploy/operar.sh comprobar
 bash deploy/operar.sh dc ps
 ```
 
-3. Publicar web y API juntas siguiendo los pasos 3 y 4. La API añade automáticamente `intent` y `sellos_elegidos` al arrancar. Conserva saldos, movimientos y propuestas enviadas para aprobación. Si quedó un canje antiguo en espera sin cantidad elegida, lo cancela sin debitar y el visitante debe volver a elegir. No hace falta ejecutar SQL manual.
-4. Tras verificar el SHA nuevo, recargar la web en todos los teléfonos **sin borrar cookies**, reactivar el sonido y cotejar los saldos y totales anotados. No atender con una pestaña de la versión anterior.
+El clon refleja el código de trabajo del servicio. Usar el marcador `actual` y la revisión pública para identificar la versión en uso. Un fallo de HTTPS después de arrancar los contenedores puede dejar la revisión nueva funcionando sin confirmar.
 
-## 3. Dominio, proxy y HTTPS
+## 4. Diagnóstico, vuelta atrás y respaldo
 
-Apuntar los registros DNS al ingreso elegido. Revisar que IPv6 también funcione si hay registro AAAA. Editar `$FERIA_ROOT/config/feria.env` sin poner contraseñas allí. Seleccionar un solo modo.
+### Si el despliegue falla
 
-| FERIA_TLS | Cuándo usarlo | Configuración |
-|---|---|---|
-| `proxy` | Hay un proxy en el host | Emitir y renovar el certificado del dominio en ese proxy. Usar [plantilla Nginx](../deploy/tls/nginx-feria.conf.example) con las rutas correctas y probar `nginx -t` antes de recargar. El destino es 127.0.0.1 en FERIA_PORT. |
-| `red` | El proxy existente corre en Docker | Agregar `FERIA_PROXY_NETWORK` con la red externa del proxy. Apuntar solo este dominio a `http://tucliente-feria-web:8080`. Terminar TLS en el proxy. |
-| `caddy` | Host dedicado con 80 y 443 libres | [Caddy](../deploy/tls/Caddyfile) solicita y renueva HTTPS al arrancar. Permitir el acceso público a esos puertos y la salida para ACME. No usar en un host con otro proxy ocupando los puertos. |
-
-En los modos con proxy existente, preservar el Host del dominio, sobrescribir X-Real-IP con la dirección del cliente y X-Forwarded-Proto con https, redirigir HTTP a HTTPS y excluir el sitio de cualquier caché intermedia. Evitar registrar cookies o cuerpos. No publicar la API o PostgreSQL directamente. Servir la aplicación en la raíz del dominio.
-
-**Durante el corte y la recuperación**, permitir que el propio host resuelva el dominio y acceda por HTTPS a `/health/ready`, `/` y `/feria.js` con certificado válido. Si el proxy los bloquea, el script no puede confirmar la activación. Para comprobar la configuración de Compose sin iniciar servicios, ejecutar
+Si falla **verificar**, revisar su registro antes de integrar una corrección. Si falla **publicar**, contrastar la revisión pública, el temporizador, los logs y los marcadores. Mantener las operaciones pausadas si hay dudas sobre la versión o la base.
 
 ```bash
-bash deploy/operar.sh validar
-```
-
-## 4. Publicación manual de la feria
-
-### Por consola para esta entrega
-
-**Este bloque cambia la instalación de destino.** Ejecutarlo una sola vez, con autorización y en la ventana acordada. Usar la misma sesión del clon revisado con `SHA_APROBADO` y `FERIA_ROOT` definidos. Si se cambió de terminal, volver a la raíz del clon, definir de nuevo el SHA aprobado y exportar la ruta del paso 2.
-
-```bash
-set -euo pipefail
-[[ "$SHA_APROBADO" =~ ^[0-9a-f]{40}$ ]]
-test "$(git rev-parse HEAD)" = "$SHA_APROBADO"
-test -z "$(git status --porcelain)"
-test ! -e "$FERIA_ROOT/pendiente"
-bash deploy/operar.sh validar
-GITHUB_SHA="$SHA_APROBADO" bash deploy/operar.sh publicar
-bash deploy/operar.sh comprobar
-test "$(cat "$FERIA_ROOT/actual")" = "$SHA_APROBADO"
-bash deploy/operar.sh dc ps
-```
-
-El script guarda cada versión en `$FERIA_ROOT/releases/<sha>` y construye las imágenes. Cuando ya hay una revisión activa, toma una copia y prueba su restauración antes de cambiar contenedores. Luego escribe `pendiente`. Exigir que `db`, `api`, `web` y `backup` estén saludables, que pasen los controles HTTP local y HTTPS del dominio y que `actual` coincida con el SHA aprobado. Registrar el SHA, la hora y el resultado. Si algo falla, mantener la atención detenida y pasar al paso 5.
-
-### GitHub Actions para una integración futura
-
-Usar esta alternativa solo cuando [feria.yml](../.github/workflows/feria.yml) esté en la rama predeterminada y se haya coordinado el efecto de integrar en `main` sobre la demo anterior. Evitar publicaciones simultáneas.
-
-- Crear el entorno `feria-produccion`, restringirlo a `main`, exigir revisores y definir la variable `FERIA_ROOT`. Las contraseñas quedan en el host. El runner propio requiere las etiquetas Linux, ARM64 y tucliente-production, acceso a Docker y al directorio de configuración.
-- El flujo es manual. Ejecutar primero **validar**. Para **publicar**, seleccionar `main`, introducir el SHA completo de esa rama y obtener aprobación del entorno. La verificación se ejecuta en GitHub y las imágenes se construyen en destino.
-
-## 5. Monitoreo, copias y recuperación
-
-### Si la publicación quedó interrumpida
-
-Si existe `$FERIA_ROOT/pendiente`, los contenedores nuevos podrían estar atendiendo aunque `actual` todavía indique la revisión previa. En ese estado `comprobar` falla por diseño. Revisar los marcadores y el diagnóstico de la revisión pendiente antes de reintentar.
-
-```bash
+cd "$HOME/tuCliente"
+export FERIA_ROOT="$HOME/feria"
 for marca in actual anterior pendiente; do
   if test -f "$FERIA_ROOT/$marca"; then
     printf '%s ' "$marca"
@@ -170,23 +115,51 @@ if test -f "$FERIA_ROOT/pendiente"; then
 fi
 ```
 
-- Sin `pendiente`, si existe `actual`, revisar sus servicios y logs con los comandos de operación normal. En una primera instalación sin versión estable, mantener el acceso de visitantes cerrado, resolver el fallo y verificar la revisión antes de reintentar.
-- Para volver a una versión estable, comprobar el SHA completo registrado antes del corte, el esquema, las operaciones recientes y que se conserven su directorio de release y sus imágenes locales. `volver` usa `--no-build` y conserva la base. Si la revisión anterior permitía a caja cambiar la cantidad, mantener bloqueadas las operaciones hasta recuperar la validación del visitante.
-- Con el tráfico de visitantes detenido y las rutas HTTPS del paso 3 disponibles, ejecutar `bash deploy/operar.sh volver SHA_ESTABLE_COMPLETO` reemplazando el argumento por el SHA verificado. Ejecutar `bash deploy/operar.sh comprobar`, comprobar `actual` y cotejar los saldos. También se puede confirmar así una revisión pendiente ya construida tras corregir un fallo externo de DNS o TLS y verificar su estado. Nunca editar los marcadores a mano.
-- Si la base es incompatible o hay dudas sobre movimientos posteriores al corte, restaurar en una base separada y conciliar antes de reabrir. Conservar los volúmenes originales.
+Si existe `pendiente`, el control `comprobar` falla por diseño. Conservar los marcadores y diagnosticar el estado de los contenedores antes de tomar otra acción. Si solo existe `actual`, revisar `bash deploy/operar.sh dc logs --tail 60 api backup web`.
 
-### Operación normal con revisión confirmada
+### Volver a una versión estable
+
+1. Detener las nuevas publicaciones y el ingreso de operaciones. Ejecutar `systemctl --user disable --now tucliente-deploy.timer`. Comprobar con `systemctl --user status tucliente-deploy.service` que terminó la ejecución en curso. Detener el temporizador deja que un despliegue ya iniciado termine.
+2. En la primera migración, si todavía no hay una versión estable de feria, coordinar con el operador la liberación del puerto y el arranque de la demo estática conservada. Mantener los datos de feria y sus volúmenes. La demo estática carece de acceso a esas billeteras.
+3. Para una feria ya activa, comprobar el SHA completo de la versión estable registrada antes del corte, la compatibilidad del esquema y las operaciones posteriores. Conservar `$FERIA_ROOT/releases/<sha>` y las imágenes correspondientes. `volver` usa `--no-build` y conserva la base.
+4. Con las rutas HTTPS disponibles, ejecutar `bash deploy/operar.sh volver SHA_ESTABLE_COMPLETO` con el SHA verificado. Repetir el paso 3 y cotejar saldos antes de reabrir. Si hay incompatibilidades, restaurar en una base separada y conciliar las operaciones.
+5. Reactivar el temporizador con `systemctl --user enable --now tucliente-deploy.timer` **solo cuando `main` ya tenga la corrección**. Si ya terminó la ejecución de Actions para esa revisión, usar el reintento manual del paso 1. Confirmar de nuevo la versión pública.
+
+### Copias de seguridad y monitoreo
 
 ```bash
-bash deploy/operar.sh dc ps
-bash deploy/operar.sh dc logs --tail 60 api backup
 bash deploy/operar.sh dc exec -T backup sh /ops/backup.sh
 bash deploy/operar.sh dc exec -T backup sh /ops/test-restore.sh latest
 ```
 
-- `/health/live` comprueba Nginx y `/health/ready` atraviesa el proxy, la API y la base. La API informa cada minuto solicitudes, errores 5xx y respuestas lentas. Los servicios reinician al salir con `unless-stopped`. Un contenedor marcado unhealthy requiere investigación. No hay reinicios destructivos por una caída puntual de la base.
-- Para control cada dos minutos, adaptar [monitor.service](../deploy/monitor.service) al usuario y la ruta reales, instalarlo como `/etc/systemd/system/tucliente-feria.service` y [monitor.timer](../deploy/monitor.timer) como `/etc/systemd/system/tucliente-feria.timer`. Ejecutar `systemctl daemon-reload`, `systemctl enable --now tucliente-feria.timer` y revisar `journalctl -u tucliente-feria.service`. Vincular los fallos al canal de alertas del equipo y agregar un control externo del HTTPS. El paquete no envía mensajes por su cuenta.
-- La copia diaria se guarda en un volumen privado del host y se retiene 14 días por defecto. Es una copia local sin cifrar. Configurar además una réplica externa cifrada y probar la recuperación fuera del host. El [procedimiento de restauración](../deploy/backup/README.md) crea una base nueva. En esa guía, `dc` equivale a `bash deploy/operar.sh dc`. Para cambiar de base, actualizar PGDATABASE en feria.env y recrear api y backup. No borrar los volúmenes durante las actualizaciones.
+La copia diaria se guarda en un volumen privado del host y se retiene 14 días por defecto. Es una copia local sin cifrar. Configurar una réplica externa cifrada y probar la recuperación fuera del host. El [procedimiento de restauración](../deploy/backup/README.md) crea una base nueva. En esa guía, `dc` equivale a `bash deploy/operar.sh dc`. Al cambiar de base, actualizar `PGDATABASE` en `feria.env` y recrear API y backup.
+
+Configurar alertas externas sobre HTTPS y la respuesta de `/health/ready`, que atraviesa el proxy, la API y la base. `/health/live` comprueba Nginx. Los servicios se reinician al salir con `unless-stopped`. Investigar cualquier contenedor marcado como no saludable.
+
+## 5. Ensayar sin publicar
+
+En un clon limpio y fuera de producción, usar Linux, Git, Bash, Node 22 con npm, Python 3, Docker Engine y Compose reciente. Elegir una ruta sin espacios, con espacio para los builds y acceso a npm y a las imágenes base. Desde la raíz del proyecto ejecutar
+
+```bash
+set -euo pipefail
+npm ci --no-audit --no-fund
+npm run typecheck
+npm test
+node --test feria/modelo.test.mjs
+python3 -m unittest discover -s deploy/automatico -p 'test_*.py'
+npm run build:feria
+bash deploy/ci/ensayo.sh
+```
+
+El último comando crea su propio proyecto, claves temporales, CA de prueba y bases descartables. Usa 127.0.0.1 en 24188 y 24443. Valida HTTPS sin desactivar la verificación del certificado, permisos, compra, canje, cierre, copia, restauración, reinicio y carga. Elimina únicamente el proyecto de ensayo y sus volúmenes al terminar. Si falta un puerto, elegir otros con `FERIA_CHECK_WEB_PORT` y `FERIA_TEST_PORT`. No usar `compose.ensayo.yaml` en producción.
+
+En un equipo equivalente al de destino, se puede repetir con 90 visitantes durante al menos 15 minutos. La prueba de carga mide la API de prueba con PostgreSQL. El recorrido HTTPS y la conectividad móvil se comprueban por separado.
+
+```bash
+CARGA_VISITANTES=90 CARGA_SEGUNDOS=900 CARGA_PAUSA_MS=6000 CARGA_P95_MS=2000 bash deploy/ci/ensayo.sh
+```
+
+Exigir salida cero, cero errores y cierre verificado. Ver [carga](carga-feria.md) y [resultados locales](verificacion-feria.md).
 
 ## 6. Antes de invitar visitantes
 

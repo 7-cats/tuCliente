@@ -57,7 +57,8 @@ services:
     build: { context: ., target: web }
     environment:
       FERIA_DOMAIN: ${FERIA_DOMAIN:?Falta FERIA_DOMAIN}
-      NGINX_ENVSUBST_FILTER: "^FERIA_DOMAIN$$"
+      FERIA_RELEASE: ${FERIA_RELEASE:-latest}
+      NGINX_ENVSUBST_FILTER: "^FERIA_(DOMAIN|RELEASE)$$"
     ports: ["127.0.0.1:${FERIA_PORT:-4188}:8080"]
     networks: [frontend]
     depends_on:

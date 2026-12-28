@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const carpeta = process.argv[2];
+const revision = process.env.FERIA_RELEASE || 'dev';
 const ca = await readFile(join(carpeta, 'test.crt'));
 const cartas = await readFile(join(carpeta, 'Accesos.html'), 'utf8');
 const claves = Array.from(
@@ -43,6 +44,15 @@ function sesion() {
     for await (const chunk of r) text += chunk;
     assert.equal(r.statusCode, status, path + ' HTTP ' + r.statusCode);
     assert.ok(r.headers['strict-transport-security']);
+    if (path === '/healthz' || path === '/deploy-revision.txt') {
+      assert.equal(r.headers['cache-control'], 'no-store');
+      assert.equal(r.headers['x-content-type-options'], 'nosniff');
+      assert.ok(r.headers['content-security-policy']);
+    }
+    if (path === '/healthz') {
+      assert.equal(r.headers['x-sevencats-runtime'], 'docker-rootless');
+      assert.equal(r.headers['x-sevencats-release'], revision.slice(0, 12));
+    }
     for (const line of r.headers['set-cookie'] ?? []) {
       for (const flag of ['Secure', 'HttpOnly', 'SameSite=Strict'])
         assert.ok(line.includes(flag), 'Falta ' + flag);
@@ -58,6 +68,8 @@ const v = sesion(),
   b = sesion(),
   org = sesion();
 const html = await v('/');
+assert.equal(await v('/deploy-revision.txt'), revision + '\n');
+assert.equal(await v('/healthz'), 'ok\n');
 assert.ok(html.includes('/feria.js') && !html.includes('#acceso='));
 assert.ok((await v('/feria.js')).includes('feria/invitado'));
 assert.equal((await v('/health/ready')).ok, true);
