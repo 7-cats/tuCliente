@@ -9,7 +9,7 @@ Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde l
 | Cuenta | Qué puede hacer |
 | --- | --- |
 | Visitante | Anunciarse en un puesto, ver su billetera y movimientos, aprobar o rechazar sus operaciones. |
-| Caja | Ver solo la fila de su puesto, proponer un importe, aplicar sellos o pedir una promoción, cancelar y consultar resultados recientes. |
+| Caja | Ver la fila de su puesto y el descuento elegido por el visitante, cargar el importe, pedir confirmación, cancelar y consultar resultados recientes. |
 | Responsable | Operar su caja, editar su promoción y ver los totales de su puesto para la edición actual. |
 | Organización | Ver datos agregados, imprimir los QR públicos, ajustar el aporte, pausar puestos, cerrar y abrir ediciones y descargar el CSV. |
 
@@ -32,6 +32,8 @@ Los saldos y movimientos quedan en el servidor. La cookie privada del navegador 
 Para conservar los sellos al cambiar de equipo, elegí **Guardar mi billetera**, ingresá nombre y DNI ficticios, guardá tu clave y confirmá. Se mantiene la misma billetera, incluido el crédito que todavía no completó un sello. La cookie anterior deja de ser válida. Podés ingresar con la clave desde otro navegador. El DNI solo no habilita el acceso. Si ya tenés otra cuenta, iniciar sesión en ella no fusiona los saldos. Al salir volvés al invitado de ese navegador si sigue disponible.
 
 ## Recorrido de cinco minutos
+
+Podés descargar el [recorrido de cliente y caja](../docs/tuCliente-dos-pantallas.html) y abrirlo en un navegador. Incluye ocho pasos y una muestra del timbre. Los QR de las capturas son de ensayo. Para atender, usá los carteles del sitio que vayan a probar.
 
 1. Abrí Caja 01 y Responsable 02 en dos celulares. Usá otro celular con un navegador limpio para el visitante. Con dos celulares, cambiá de cuenta en el segundo cuando termine la primera compra. Abrí Organización en la PC haciendo clic en su tarjeta.
 2. Activá el sonido en ambos puestos. Escaneá el QR público de Tierra Roja. Verificá que la caja siga vacía. Tocá **Enviar a caja** y cotejá el número de turno al escuchar el aviso. La caja carga $30.000, pide confirmación y el visitante confirma. Con el aporte de ensayo del 5% y la comisión del 10% del aporte, quedan dos sellos completos y $350 de avance.

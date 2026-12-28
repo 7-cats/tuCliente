@@ -1,12 +1,18 @@
 # tuCliente · by Seven Cats
 
-**Entrega de la feria** · [Guía de despliegue con Docker y PostgreSQL](docs/despliegue-feria.md) · [Prueba de carga](docs/carga-feria.md) · [Respaldo y restauración](deploy/backup/README.md)
+## Feria de artesanos · 15 puestos
+
+**Para desplegar**, seguí la [guía del operador](docs/despliegue-feria.md) desde la revisión aprobada de `producto/definicion-inicial`. Incluye instalación, actualización de la base, HTTPS, verificación y vuelta atrás. La feria usa Docker Compose y PostgreSQL. Un push a `main` publica automáticamente la demo estática anterior.
+
+**Para probar por Wi-Fi**, ejecutá `npm ci` y `npm run feria` con Node 22. El visitante escanea el QR, elige cuántos sellos usar y envía el turno. Caja recibe el descuento, carga el total original y espera la aprobación. La parte pagada en dinero suma crédito automáticamente. Todas las operaciones son simuladas.
+
+[Guía de celulares](feria/PILOTO.md) · [Recorrido de cliente y caja para descargar](docs/tuCliente-dos-pantallas.html) · [Verificación](docs/verificacion-feria.md) · [Carga](docs/carga-feria.md) · [Copias y restauración](deploy/backup/README.md)
+
+## Otras versiones de tuCliente
 
 Plataforma de **fidelización de clientes para cualquier comercio**. Los clientes juntan **sellos** según las reglas de cada comercio, los canjean por premios y, gracias a la **red de intercambio**, pueden usar los sellos de un comercio en otro de un rubro distinto.
 
 El **piloto multicomercio** tiene sesiones de cliente, caja, responsable de local y administración de Seven Cats. Las cuatro usan los mismos movimientos en el servidor. Hay versiones web, [Android e iOS](docs/app-movil.md). La demo v0.1 funciona aparte con datos en el navegador.
-
-Para probar la [feria de 15 puestos desde varios celulares](feria/PILOTO.md), instalá las dependencias con `npm ci` y ejecutá `npm run feria`. La guía explica cómo habilitar el acceso por Wi-Fi y obtener los QR de cada rol.
 
 Para la versión multicomercio con sellos de $500, consultar la [primera entrega del piloto](docs/primera-entrega.md), la [definición del producto](docs/producto.md) y el [diseño de arquitectura](docs/arquitectura-multicomercio.md).
 
