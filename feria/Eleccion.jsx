@@ -1,8 +1,9 @@
-import React from 'react';
-import { Icon, Seal } from '../src/components/Icon';
+import React, { useState } from 'react';
+import { Icon } from '../src/components/Icon';
+import { SelectorSellos } from './SelectorSellos';
 import { Product } from './arte';
 import { fmt } from './App';
-import { no, peso as $, S } from './modelo.mjs';
+import { no, S } from './modelo.mjs';
 
 export function EncabezadoPuesto({ s, i, children }) {
   const p = s.shops[i];
@@ -20,9 +21,8 @@ export function EncabezadoPuesto({ s, i, children }) {
 }
 
 export function Acciones({ s, i, send, blocked }) {
-  const p = s.shops[i],
-    n = Math.floor(s.credit / S);
-  const join = (intent) => send({ kind: 'join', i, intent, want: intent === 'promo' });
+  const [n, setN] = useState(0);
+  const p = s.shops[i];
   if (s.queue.length) return <p>Ya tenés un turno en curso.</p>;
   if (s.closed || !p.active)
     return (
@@ -33,57 +33,38 @@ export function Acciones({ s, i, send, blocked }) {
   const rate = String((s.rate * 9) / 10).replace('.', ',');
   return (
     <section className="choices">
-      <h2>¿Qué querés hacer?</h2>
-      <button
-        className="choice earn"
-        aria-label="Comprar y sumar sellos"
-        aria-describedby="earnHint"
-        disabled={blocked || !s.rate}
-        onClick={() => join('earn')}
-      >
-        <span className="choiceIcon">
-          <Seal ink={false} size={31} />
-        </span>
-        <span>
-          <strong>Comprar y sumar sellos</strong>
-          <small id="earnHint">
-            {s.rate ? 'Sumás el ' + rate + '% de lo que pagás.' : 'La acumulación está en pausa.'}
-          </small>
-        </span>
-        {!!s.rate && <Icon name="arrowRight" size={22} />}
-      </button>
-      <button
-        className="choice redeem"
-        aria-label="Usar sellos"
-        aria-describedby="redeemHint"
-        disabled={blocked || !n}
-        onClick={() => join('redeem')}
-      >
-        <span className="choiceIcon">
-          <Icon name="ticket" size={27} />
-        </span>
-        <span>
-          <strong>Usar sellos</strong>
-          <small id="redeemHint">
-            {n
-              ? 'Tenés ' + fmt(n) + ' para descontar hasta ' + $(n * S) + '.'
-              : 'Te faltan ' + $(S - s.credit) + ' de crédito para el primer sello.'}
-          </small>
-        </span>
-        {!!n && <Icon name="arrowRight" size={22} />}
-      </button>
-      <p className="choiceHint">
-        Al elegir, avisamos al puesto. Vas a revisar el importe antes de confirmar.
+      <h2>Tu compra</h2>
+      <p className="earnNote">
+        {s.rate ? (
+          <>
+            Sumás <b>{rate}% de crédito</b> sobre lo que pagás en dinero, incluso si usás sellos.
+          </>
+        ) : (
+          'La acumulación está en pausa. Podés canjear tus sellos.'
+        )}
       </p>
-      {p.offer && (
-        <button className="choice reward" disabled={blocked || n < p.cost} onClick={() => join('promo')}>
+      <SelectorSellos credit={s.credit} n={n} onChange={setN} disabled={blocked} />
+      <button
+        className="cta sendPurchase"
+        disabled={blocked || (!n && !s.rate) || n * S > s.credit}
+        onClick={() => send({ kind: 'join', i, n })}
+      >
+        Enviar a caja <Icon name="arrowRight" size={22} />
+      </button>
+      <p className="choiceHint">Vas a revisar el importe antes de confirmar.</p>
+      {p.offer && !n && (
+        <button
+          className="reward"
+          disabled={blocked || s.credit < p.cost * S}
+          onClick={() => send({ kind: 'join', i, intent: 'promo', n: p.cost })}
+        >
           <Icon name="gift" size={24} />
           <span>
             <small>Promoción del puesto</small>
             <strong>{p.title}</strong>
           </span>
           <b>
-            {n >= p.cost ? 'Pedir por ' : ''}
+            {s.credit >= p.cost * S ? 'Pedir por ' : ''}
             {fmt(p.cost)}
           </b>
         </button>
@@ -96,7 +77,7 @@ export function Eleccion({ s, i, send, blocked, wallet, login }) {
   return (
     <div className="scan">
       <EncabezadoPuesto s={s} i={i} />
-      <Acciones s={s} i={i} send={send} blocked={blocked} />
+      <Acciones key={i + '/' + s.credit + '/' + s.ed} s={s} i={i} send={send} blocked={blocked} />
       <div className="scanLinks">
         <button onClick={wallet}>
           <Icon name="wallet" /> Ver mi billetera

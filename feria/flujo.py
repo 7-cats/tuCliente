@@ -28,15 +28,22 @@ try:
   click(c,'Pedir confirmación');click(v,'Confirmar compra')
   see(v,'$40 de $500');assert v.locator('.stamp').count()==1
   c.get_by_label('Puesto',exact=True).select_option('7')
-  click(v,'08 Café del Río');click(v,'Estoy en este puesto');click(v,'Avisar a Café del Río')
+  click(v,'08 Café del Río');click(v,'Estoy en este puesto')
   def cafe():
+   assert v.get_by_label('Sellos elegidos').inner_text()=='0'
+   click(v,'Agregar sello')
+   assert v.get_by_role('button',name='Agregar sello').is_disabled()
+   click(v,'Avisar a Café del Río')
+   see(c,'Usa 1 sello')
+   assert not c.get_by_role('button',name='Agregar sello').count()
+   c.get_by_placeholder('$ 12.000').fill('400')
+   assert c.get_by_role('button',name='Pedir confirmación').is_disabled()
    c.get_by_placeholder('$ 12.000').fill('6.000')
-   click(c,'Agregar sello')
    assert not c.locator('input[type=checkbox]').count()
    see(c,'+$247,50')
    click(c,'Pedir confirmación');see(v,'Aprobar canje')
   cafe();click(v,'Rechazar');see(c,'Sin visitantes en fila');assert v.locator('.stamp').count()==1
-  click(v,'Estoy en un puesto');click(v,'Avisar a Café del Río');cafe()
+  click(v,'Estoy en un puesto');cafe()
   shot(v,'canje');click(v,'Aprobar canje');see(c,'Sin visitantes en fila')
   see(v,'$287,50 de $500');assert v.locator('.stamp').count()==0
   click(c,'Organización');c.set_viewport_size(dict(width=1200,height=850));shot(c,'organizacion')

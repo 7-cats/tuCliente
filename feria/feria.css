@@ -668,19 +668,6 @@ label {
   align-items: center;
   gap: 9px;
 }
-.step {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.step button {
-  background: #f5eadb;
-  width: 45px;
-  font-size: 24px;
-}
-.step small {
-  color: #364d43;
-}
 input,
 select {
   background: #fff;
@@ -1075,12 +1062,6 @@ dialog::backdrop {
   .tiles h2 {
     font-size: 21px;
   }
-  .step {
-    gap: 8px;
-  }
-  .step button {
-    width: 40px;
-  }
   .toast {
     font-size: 14px;
   }
@@ -1385,70 +1366,137 @@ input.privateKey {
   padding-inline: 13px;
   font-size: 14px;
 }
-.choices {
+.choices,
+.changeStamps {
   display: grid;
-  gap: 12px;
+  gap: 13px;
 }
 .scan .choices {
-  margin-top: 26px;
+  margin-top: 22px;
 }
 .choices h2 {
-  margin-bottom: 5px;
   padding: 0;
-  font-size: clamp(24px, 6.8vw, 30px);
+  font-size: clamp(26px, 7vw, 31px);
 }
-.choice {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 13px;
-  text-align: left;
-  padding: 19px 16px;
-  border-radius: 19px;
-  min-height: 98px;
-  align-items: center;
-  overflow-wrap: anywhere;
+.choices .earnNote {
+  margin-top: -6px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #405850;
 }
-.choice strong {
-  font: 590 clamp(18px, 5.3vw, 23px)/1.12 Fredoka;
-  display: block;
-  letter-spacing: -0.015em;
-}
-.choice small {
-  color: inherit;
-  font-size: 14px;
-  line-height: 1.35;
-  margin-top: 4px;
-  font-weight: 450;
-}
-.choiceIcon {
-  display: grid;
-  place-items: center;
-  background: #fff9e9;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-}
-.choice.earn {
-  background: var(--teal);
-  color: #fffdf3;
-}
-.choice.earn .choiceIcon {
-  background: #d7f1db;
+.earnNote b {
   color: var(--teal);
 }
-.choice.redeem {
-  background: #ffda92;
-  color: #533019;
+.stampPicker,
+.firstStamp {
+  background: #fffefa;
+  border: 1px solid #dfdfd2;
+  padding: 17px 19px;
+  border-radius: 20px;
+  min-width: 0;
 }
-.choice:disabled {
-  opacity: 1;
-  background: #edeee7;
-  color: #55635e;
-  filter: none;
+.firstStamp {
+  display: flex;
+  align-items: center;
+  gap: 15px;
 }
-.choice:disabled .choiceIcon {
-  background: #f8f9f5;
-  color: inherit;
+.firstStamp svg {
+  flex-shrink: 0;
+  color: #a34a26;
+}
+.firstStamp small {
+  margin-top: 4px;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.pickerTop,
+.pickerControl,
+.pickerTotal,
+.chosenStamps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pickerTop {
+  font-weight: 650;
+  color: var(--teal);
+  font-size: 15px;
+}
+.pickerTop span:last-child {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--gray);
+  font-size: 14px;
+}
+.stampPicker > strong {
+  font: 570 clamp(20px, 5vw, 23px) Fredoka;
+  display: block;
+  margin: 17px 0 11px;
+  text-align: center;
+}
+.pickerControl {
+  justify-content: center;
+  gap: 10px;
+}
+.pickerControl button {
+  padding: 0;
+  width: 47px;
+  height: 47px;
+  border-radius: 50%;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--teal);
+  background: #e4f2e7;
+  border: 1px solid #bed9c9;
+}
+.pickerControl button:disabled {
+  background: #eceee7;
+  border-color: #d7dacc;
+}
+.pickerControl output {
+  text-align: center;
+  min-width: 76px;
+  color: var(--teal);
+  font: 600 38px/1 Fredoka;
+  font-variant-numeric: tabular-nums;
+}
+.pickerTotal {
+  border-top: 1px dashed #d2d8c6;
+  padding-top: 13px;
+  margin-top: 17px;
+  font-size: 15px;
+}
+.pickerTotal b {
+  color: var(--teal);
+  font: 570 24px Fredoka;
+}
+.sendPurchase {
+  width: 100%;
+  min-height: 54px;
+  font-size: 18px;
+  gap: 12px;
+  background: var(--teal);
+}
+.chosenStamps {
+  background: #fff1d8;
+  border-radius: 15px;
+  padding: 9px 13px;
+  color: #6b3718;
+  font-weight: 650;
+  font-size: 15px;
+}
+.chosenStamps:has(> :only-child) {
+  justify-content: center;
+  padding-block: 13px;
+}
+.chosenStamps button {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--teal);
+  gap: 5px;
 }
 .choiceHint,
 .scanPrivacy {
@@ -1456,16 +1504,28 @@ input.privateKey {
   line-height: 1.45;
   font-size: 14px;
 }
-.choiceHint {
-  margin: 1px 4px 8px;
+.choices .choiceHint {
+  text-align: center;
+  font-size: 13px;
+  margin: -5px 0 4px;
 }
-.choice.reward {
+.reward {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  align-items: center;
   padding: 14px 16px;
   min-height: 76px;
   background: #fffefa;
   border: 1px solid var(--line);
+  border-radius: 19px;
   color: var(--ink);
   gap: 10px;
+  overflow-wrap: anywhere;
+}
+.reward:disabled {
+  opacity: 1;
+  filter: none;
 }
 .reward svg {
   color: var(--red);
@@ -1476,7 +1536,7 @@ input.privateKey {
   margin: 0 0 3px;
 }
 .reward strong {
-  font-size: 18px;
+  font: 590 18px/1.12 Fredoka;
 }
 .reward b {
   border-radius: 10px;
@@ -1603,10 +1663,17 @@ input.privateKey {
   background: #e5f3e5;
   color: var(--teal);
 }
-.intent small {
-  color: inherit;
+.intent b {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 18px;
+}
+.intent span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.cashTurn .warn {
+  margin-bottom: 0;
+  font-size: 14px;
 }
 .cashTurn,
 .cashTurn > .stack {
@@ -1660,19 +1727,18 @@ input.privateKey {
   }
 }
 @media (max-width: 375px) {
-  .choice {
-    padding: 15px 12px;
-    gap: 9px;
+  .stampPicker {
+    padding: 14px 12px;
   }
-  .choiceIcon {
-    width: 38px;
-    height: 38px;
+  .pickerControl {
+    gap: 6px;
+  }
+  .pickerControl output {
+    min-width: 62px;
+    font-size: 32px;
   }
   .shopHead {
     padding-inline: 14px;
-  }
-  .cashTurn .step {
-    gap: 9px;
   }
   .soundToggle,
   .turnArrival {

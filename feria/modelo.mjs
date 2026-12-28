@@ -94,6 +94,14 @@ export function initial() {
 function ensure(ok, msg = 'La operación cambió. Revisá de nuevo.') {
   if (!ok) throw Error(msg);
 }
+const maxPrice = 999999999;
+function checkSelection(s, id, shop, n, want, price) {
+  ensure(Number.isSafeInteger(price) && price > 0 && price <= maxPrice, 'Ingresá un importe válido.');
+  ensure(Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(price / S), 'Revisá los sellos y el importe.');
+  ensure(n * S <= balance(s, id), 'No tenés suficientes sellos.');
+  ensure(!want || (shop.offer && n === shop.cost), 'Revisá la promoción elegida.');
+  ensure(n || s.rate > 0, 'Con el aporte en cero solo podés usar sellos.');
+}
 function word(txt) {
   ensure(typeof txt === 'string' && /^[\p{L} .'-]{2,32}$/u.test(txt.trim()), 'Usá de 2 a 32 letras.');
   return txt.trim();
@@ -126,7 +134,11 @@ export function change(src, a, now = Date.now()) {
       } else user();
       const uid = a.alias === undefined ? id : s.people.length - 1;
       ensure(!s.queue.some((x) => x.id === uid), 'Ya hay una operación en curso para esta persona.');
-      s.queue.push({ id: uid, i, stage: 'wait', end: now + 300000, want: a.want === true && p.offer });
+      const want = a.want === true;
+      const n = a.n === undefined ? (want ? p.cost : 0) : a.n;
+      ensure(a.want === undefined || typeof a.want === 'boolean');
+      checkSelection(s, uid, p, n, want, maxPrice);
+      s.queue.push({ id: uid, i, stage: 'wait', end: now + 300000, want, n });
       delete s.responses[uid];
       break;
     }
@@ -145,31 +157,27 @@ export function change(src, a, now = Date.now()) {
       shop();
       user();
       ensure(q && q.i === i && q.stage === 'wait' && now < q.end);
-      const promo = a.promo === true,
-        n = promo ? p.cost : a.n,
-        price = promo ? n * S : a.price;
-      ensure(!promo || p.offer);
-      ensure(Number.isSafeInteger(price) && price > 0 && price <= 999999999, 'Ingresá un importe válido.');
-      ensure(
-        Number.isInteger(n) && n >= 0 && n * S <= price && n * S <= balance(s, id),
-        'Revisá los sellos disponibles y el total.',
-      );
+      const { n, want } = q;
+      ensure(a.n === n && (a.promo === undefined ? !want : a.promo === want), 'Revisá la elección del visitante.');
+      const price = a.price;
+      checkSelection(s, id, p, n, want, price);
+      ensure(!want || price === n * S, 'Revisá el importe de la promoción.');
       Object.assign(q, {
         price,
-        n,
-        promo: promo ? p.title : '',
+        promo: want ? p.title : '',
         earn: price > n * S && s.rate > 0,
         stage: 'approve',
         end: now + 300000,
       });
-      ensure(n || q.earn, 'Con el aporte en cero solo podés usar sellos.');
       break;
     }
     case 'approve':
       open();
       shop();
       user();
-      ensure(q && q.stage === 'approve' && q.i === i && now < q.end && q.n * S <= balance(s, id));
+      ensure(q && q.stage === 'approve' && q.i === i && now < q.end);
+      checkSelection(s, id, p, q.n, q.want, q.price);
+      ensure(q.want ? q.promo === p.title && q.price === q.n * S : !q.promo);
       book(s, q, now);
       remove('Confirmado. A pagar en el puesto ' + peso(q.price - q.n * S) + '.');
       break;

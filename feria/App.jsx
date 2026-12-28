@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { leerPesos } from '../shared/credito.mjs';
 import { initial, change, no, peso as $, S, balance, stats, monto } from './modelo.mjs';
 import { Panorama, Product } from './arte';
+import { SelectorSellos } from './SelectorSellos';
 const web = location.protocol.startsWith('http') && /\/feria-[a-f0-9]{20}\/$/.test(location.pathname),
   root = location.href.split('#')[0],
   key = 'feria-v1:' + root;
@@ -295,84 +296,48 @@ function Calc({ rate, amount, n, credito, promo, staff }) {
     </div>
   );
 }
-function Checkout({ s, i, q, send }) {
-  const [price, set] = useState(''),
-    [n, use] = useState(0),
-    [offer, choose] = useState(q.want);
-  let p = s.shops[i],
-    cash = leerPesos(price) || 0,
-    limit = Math.min(999999999, cash),
-    available = q.available ?? Math.floor(balance(s, q.id) / S),
-    max = Math.min(Math.floor(cash / S), available);
-  const onlyEarn = q.intent === 'earn',
-    spending = q.intent === 'redeem' || q.intent === 'promo';
-  let dis = offer ? p.cost > available : !cash || limit !== cash || n > max || (!n && (spending || !s.rate));
+function Checkout({ s, i, q, send, blocked = false }) {
+  const [price, set] = useState('');
+  const p = s.shops[i],
+    n = q.n ?? 0,
+    offer = !!q.want;
+  const discount = n * S,
+    cash = offer ? discount : leerPesos(price) || 0;
+  const available = q.available ?? Math.floor(balance(s, q.id) / S);
+  const invalid = !cash || cash > 999999999;
+  const exceeds = !invalid && cash < discount;
+  const dis = invalid || exceeds || n > available || (!n && !s.rate) || (offer && (!p.offer || n !== p.cost));
   return (
     <div className="stack">
-      {!onlyEarn && p.offer && (
-        <div className="seg">
-          <button aria-pressed={!offer} onClick={() => choose(false)}>
-            {spending ? 'Descuento' : 'Compra'}
-          </button>
-          <button aria-pressed={offer} onClick={() => choose(true)}>
-            Promoción
-          </button>
-        </div>
-      )}
-      {offer ? (
-        <div>
-          <h3>{p.title}</h3>
-          <p>
-            {fmt(p.cost)} · {available} disponibles
-          </p>
-          {dis && <p>No alcanza el saldo para esta promoción.</p>}
-        </div>
-      ) : (
+      <div className={'intent' + (n ? '' : ' earn')} role="status">
+        <I name={offer ? 'gift' : 'ticket'} size={22} />
+        <span>{offer ? 'Promoción · ' + p.title : n ? 'Usa ' + fmt(n) : 'Compra sin canje'}</span>
+        {n > 0 && <b>{offer ? fmt(n) : '−' + $(discount)}</b>}
+      </div>
+      {!offer && (
         <>
           <label>
-            {onlyEarn ? 'Importe de la compra' : 'Importe antes del descuento'}
+            {n ? 'Importe antes del descuento' : 'Importe de la compra'}
             <input
               placeholder={s.live ? '$ 0' : '$ 12.000'}
               inputMode="decimal"
               value={price}
-              onChange={(e) => {
-                set(e.target.value);
-                use(0);
-              }}
+              onChange={(e) => set(e.target.value)}
             />
           </label>
-          {price && (!cash || limit !== cash) && <small>Ingresá de $0,01 a $9.999.999,99.</small>}
-          {!onlyEarn && (
-            <div className="row">
-              <div>
-                Canjear sellos<small>{spending ? 'Elegí cuántos usar' : available + ' disponibles'}</small>
-              </div>
-              <div className="step">
-                <button aria-label="Quitar sello" disabled={!n} onClick={() => use(n - 1)}>
-                  −
-                </button>
-                {n}
-                <button aria-label="Agregar sello" disabled={n >= max} onClick={() => use(n + 1)}>
-                  +
-                </button>
-              </div>
-            </div>
+          {price && invalid && <small>Ingresá de $0,01 a $9.999.999,99.</small>}
+          {exceeds && (
+            <small className="warn" role="alert">
+              El descuento supera el importe. Pedile al cliente que elija menos sellos en su celular.
+            </small>
           )}
-          {spending && cash > 0 && !max && <small>El importe debe cubrir al menos un sello de {$(S)}.</small>}
           {!s.rate && <small>Aporte en 0%. Solo canjes.</small>}
         </>
       )}
-      {!dis && (
-        <Calc
-          staff
-          rate={s.rate}
-          amount={offer ? p.cost * S : cash}
-          n={offer ? p.cost : n}
-          promo={offer ? p.title : ''}
-        />
-      )}
+      {n > available && <small role="alert">No hay suficientes sellos disponibles.</small>}
+      {!dis && <Calc staff rate={s.rate} amount={cash} n={n} promo={offer ? p.title : ''} />}
       <button
-        disabled={dis}
+        disabled={dis || blocked}
         className="cta"
         onClick={() =>
           send({ kind: 'request', i, id: q.id, price: cash, n, promo: offer }, 'Enviado a la billetera')
@@ -544,6 +509,7 @@ function App() {
     [busy, lock] = useState(false),
     [ed, edition] = useState(0),
     [newUser, create] = useState(() => asId() != null && read('id', null) == null),
+    [n, setN] = useState(0),
     [picked, pick] = useState(null),
     [now, time] = useState(Date.now());
   const hide = () => {
@@ -564,6 +530,7 @@ function App() {
     show('detail');
   }
   const put = (t) => save((old) => (!old || t.v > old.v ? t : old));
+  useEffect(() => setN(0), [id, i, modal, newUser]);
   useEffect(() => {
     const refresh = async () => {
       try {
@@ -742,6 +709,8 @@ function App() {
       {q.stage === 'wait' ? (
         <>
           <p>Ya estás en la fila, {personName}. Esperá a que el puesto cargue tu compra.</p>
+          {q.n > 0 && row(q.want ? s.shops[q.i].title : fmt(q.n), '−' + $(q.n * S))}
+          <small>Para cambiar tu elección, cancelá este turno y volvé a avisar al puesto.</small>
           <button
             className="soft"
             onClick={() => {
@@ -882,7 +851,13 @@ function App() {
                     ) : (
                       <>
                         <p>Esperando confirmación del visitante.</p>
-                        <Calc amount={current.price} n={current.n} rate={s.rate} promo={current.promo} />
+                        <Calc
+                          staff
+                          amount={current.price}
+                          n={current.n}
+                          rate={s.rate}
+                          promo={current.promo}
+                        />
                         <button
                           className="cta"
                           onClick={() => {
@@ -905,13 +880,16 @@ function App() {
                     </div>
                     {visitors}
                     <button
-                      disabled={!!q}
+                      disabled={!!q || !s.rate}
                       className="cta"
-                      onClick={() => send({ kind: 'join', i, id: uid }, 'En la fila de ' + p.name)}
+                      onClick={() => send({ kind: 'join', i, id: uid, n: 0 }, 'En la fila de ' + p.name)}
                     >
                       Atender a {personName}
                     </button>
                     {q && <small>Ya tiene turno en {s.shops[q.i].name}.</small>}
+                    {!s.rate && (
+                      <small>Solo canjes. Elegí los sellos desde la billetera del visitante.</small>
+                    )}
                   </>
                 )}
                 {Object.entries(s.responses)
@@ -996,7 +974,10 @@ function App() {
                     <button
                       className="cta"
                       onClick={() =>
-                        send({ kind: 'join', id: uid, i, want: true }, 'Acercate al puesto para canjear')
+                        send(
+                          { kind: 'join', id: uid, i, want: true, n: p.cost },
+                          'Acercate al puesto para canjear',
+                        )
                       }
                     >
                       Pedir beneficio
@@ -1018,8 +999,8 @@ function App() {
                 e.preventDefault();
                 send(
                   newUser
-                    ? { kind: 'join', i, alias: new FormData(e.target).get('alias') }
-                    : { kind: 'join', i, id: uid },
+                    ? { kind: 'join', i, alias: new FormData(e.target).get('alias'), n: 0 }
+                    : { kind: 'join', i, id: uid, n },
                   'Turno registrado',
                 );
               }}
@@ -1040,12 +1021,25 @@ function App() {
                   <input placeholder="Ej. Cielo" name="alias" required minLength="2" maxLength="32" />
                 </label>
               ) : (
-                visitors
+                <>
+                  {visitors}
+                  {!q && credit >= S && (
+                    <SelectorSellos credit={credit} n={n} onChange={setN} disabled={busy || offline} />
+                  )}
+                </>
               )}
+              {!s.rate && <small>Solo podés continuar si usás sellos.</small>}
               <p>Tu alias aparecerá en la caja. Confirmá el importe en tu pantalla antes de pagar.</p>
               <button
                 className="cta"
-                disabled={!p.active || s.closed || busy || offline || (!newUser && !!q)}
+                disabled={
+                  !p.active ||
+                  s.closed ||
+                  busy ||
+                  offline ||
+                  (!newUser && (!!q || n * S > credit)) ||
+                  (!s.rate && (newUser || !n))
+                }
               >
                 Avisar a {p.name}
               </button>
@@ -1163,8 +1157,8 @@ function App() {
           {modal === 'info' && (
             <>
               <h2>Probá la feria</h2>
-              <p>1. Elegí un puesto y avisá que llegaste con un alias ficticio.</p>
-              <p>2. Pasá a «Puesto» para cargar el total y elegir cuántos sellos usar.</p>
+              <p>1. Elegí un puesto, indicá cuántos sellos querés usar y avisá con un alias ficticio.</p>
+              <p>2. Pasá a «Puesto» para cargar el total antes del descuento.</p>
               <p>3. Volvé a «Visitante» para aprobar. Cada sello descuenta $500.</p>
               <p>
                 En «Organización» podés cambiar el aporte de prueba y cerrar el fin de semana. El saldo se

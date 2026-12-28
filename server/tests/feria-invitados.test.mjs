@@ -89,9 +89,16 @@ test('Feria · billetera sin cuenta y registro posterior en el mismo celular', a
   assert.ok(renovada.setCookies.some((s) => s.startsWith('tc_feria_inv=') && /Max-Age=34560000\b/i.test(s)));
   assert.equal((await visita.estado()).credit, 54000);
   await segunda.entrar('p02c');
-  await visita.operar({ kind: 'join', i: 1 });
+  await visita.operar({ kind: 'join', i: 1, n: 1 });
   const turno = (await segunda.estado()).queue[0];
   assert.equal(turno.available, 1);
+  assert.equal(turno.n, 1);
+  const cambiar = { kind: 'select', i: 1, id: turno.id, n: 0, previous: 1 };
+  await otra.operar(cambiar, 403);
+  await visita.operar(cambiar);
+  assert.equal((await segunda.estado()).queue[0].n, 0);
+  await visita.operar({ ...cambiar, n: 1, previous: 0 });
+  assert.equal((await visita.estado()).credit, 54000);
   await segunda.operar({ kind: 'request', i: 1, id: turno.id, price: 600000, n: 1, earn: true });
   await visita.operar({ kind: 'approve', i: 1, id: turno.id });
   const antes = await visita.estado();

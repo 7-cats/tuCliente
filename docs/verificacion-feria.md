@@ -1,5 +1,11 @@
 # Verificación local de la entrega
 
+## Cantidad elegida en el celular · 28 de diciembre de 2026
+
+El piloto ahora ofrece una sola compra con descuento opcional. Pasaron 22 pruebas de interfaz y dominio, 52 de servidor y 9 del modelo. En Chrome se eligió un sello en el celular, se cambió a dos en el mismo turno, se bloqueó una compra de $900 frente a un descuento de $1.000 y se recuperó el turno al volver a abrir la pantalla. Al volver a un sello, caja mantuvo el importe cargado y el cliente pudo confirmar el detalle.
+
+En la API se probaron cantidades inválidas, saldo insuficiente, intento de cambiar la cantidad desde caja, cambio concurrente con un pedido de confirmación, promoción fija, vencimiento y aprobación duplicada. En Docker se validaron el contrato por HTTPS, la recuperación del respaldo y el cambio de cantidad en PostgreSQL 17. El ensayo de 15 puestos con 45 visitantes completó 270 operaciones sin errores. Las pruebas con teléfonos físicos siguen pendientes.
+
 ## Crédito automático en caja · 28 de diciembre de 2026
 
 Pasaron 22 pruebas de interfaz y dominio, 49 de servidor y 7 del modelo. En Chrome se comprobó que caja y responsable no tienen una casilla para decidir la acreditación. Para una compra de $1.000, al descontar un sello se ven $500 a cobrar y $22,50 de crédito con la tasa de ensayo. Con dos sellos, el importe y el crédito quedan en cero. El servidor ignora el antiguo indicador de acumulación y espera la aprobación del visitante antes de modificar el saldo.

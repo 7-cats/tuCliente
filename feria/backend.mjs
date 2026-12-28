@@ -15,6 +15,8 @@ import { base, no, S, monto, stats } from './modelo.mjs';
 
 const puesto = (i) => 'p' + no(i);
 const promoId = 'feria';
+const maxTicket = 999999999;
+const maxSellos = Math.floor(maxTicket / S);
 const rol = (a) =>
   a.admin ? 'Organización' : a.local_id ? (a.gestiona_promociones ? 'Responsable' : 'Caja') : 'Visitante';
 export function accesos() {
@@ -44,6 +46,22 @@ export async function instalar(db, usuarios) {
       'INSERT INTO piloto.feria_config DEFAULT VALUES ON CONFLICT DO NOTHING',
       "CREATE TABLE IF NOT EXISTS piloto.feria_turnos(numero int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, ed int NOT NULL,cliente_id text NOT NULL REFERENCES piloto.cuentas(id),local_id text NOT NULL REFERENCES piloto.locales(id),caja_id text REFERENCES piloto.cuentas(id),estado text NOT NULL CHECK(estado IN ('wait','approve','cancel','ok')),want boolean NOT NULL,creado timestamptz NOT NULL, vence timestamptz NOT NULL, fin timestamptz, detalle jsonb)",
       "ALTER TABLE piloto.feria_turnos ADD COLUMN IF NOT EXISTS intent text CHECK (intent IN ('earn','redeem','promo'))",
+      `ALTER TABLE piloto.feria_turnos ADD COLUMN IF NOT EXISTS sellos_elegidos int CHECK (sellos_elegidos BETWEEN 0 AND ${maxSellos})`,
+      // Antes se podía pedir un canje sin elegir cantidad. Esos turnos se vuelven a pedir desde el celular.
+      `UPDATE piloto.feria_turnos SET estado='cancel', fin=now()
+        WHERE estado='wait' AND sellos_elegidos IS NULL AND intent='redeem'`,
+      `UPDATE piloto.feria_turnos SET sellos_elegidos=0, intent='earn'
+        WHERE estado='wait' AND sellos_elegidos IS NULL AND NOT want`,
+      `UPDATE piloto.feria_turnos t SET sellos_elegidos=p.sellos, intent='promo',
+        detalle=jsonb_build_object('revision',p.revision)
+        FROM piloto.promociones p WHERE t.estado='wait' AND t.sellos_elegidos IS NULL AND t.want
+        AND t.local_id=p.local_id AND p.id='feria'`,
+      // La propuesta ya enviada sigue necesitando la aprobación de la misma persona.
+      `UPDATE piloto.feria_turnos SET sellos_elegidos=(detalle->>'n')::int,
+        want=(detalle->>'promo')<>'',
+        intent=CASE WHEN (detalle->>'promo')<>'' THEN 'promo'
+          WHEN (detalle->>'n')::int>0 THEN 'redeem' ELSE 'earn' END
+        WHERE estado='approve' AND sellos_elegidos IS NULL`,
       "CREATE UNIQUE INDEX IF NOT EXISTS feria_activo ON piloto.feria_turnos(cliente_id) WHERE estado IN ('wait','approve')",
       'CREATE INDEX IF NOT EXISTS feria_puesto ON piloto.feria_turnos(local_id,ed,numero)',
       'CREATE INDEX IF NOT EXISTS feria_persona ON piloto.feria_turnos(cliente_id,numero)',
@@ -102,6 +120,19 @@ async function saldoCliente(tx, id) {
 const permiso = (ok) => exigir(ok, 403, 'Tu cuenta no tiene permiso para esta operación.');
 const vigente = (ok) => exigir(ok, 409, 'La operación cambió o venció. Revisá los datos actuales.');
 const indice = (local) => Number(local.slice(1)) - 1;
+const intencion = (n, promo) => (promo ? 'promo' : n ? 'redeem' : 'earn');
+function validarCantidad(n) {
+  exigir(Number.isInteger(n) && n >= 0 && n <= maxSellos, 400, 'Revisá la cantidad de sellos.');
+}
+function validarSeleccion(n, saldo, rate) {
+  validarCantidad(n);
+  exigir(n || rate > 0, 409, 'En este momento solo podés usar sellos.');
+  exigir(n * S <= saldo, 409, 'Los sellos disponibles no alcanzan para este canje.');
+}
+function validarImporte(price, n) {
+  exigir(Number.isInteger(price) && price > 0 && price <= maxTicket, 400, 'Revisá el importe de la compra.');
+  exigir(n * S <= price, 400, 'El descuento supera la compra. Pedile al cliente que elija menos sellos.');
+}
 async function estado(tx, actor, c, fecha, ed) {
   const shops = (
     await tx.query(
@@ -183,11 +214,12 @@ async function estado(tx, actor, c, fecha, ed) {
     i: indice(t.local_id),
     name: t.nombre,
     stage: t.estado,
-    intent: t.intent ?? (t.want ? 'promo' : null),
+    intent: intencion(t.sellos_elegidos, t.want),
     want: t.want,
     end: +new Date(t.vence),
     available: Math.floor(Number(t.saldo) / S),
     ...t.detalle,
+    n: t.sellos_elegidos,
   }));
   const receipts = await tx.query(
     'SELECT t.numero,t.estado,t.vence,t.detalle,t.local_id FROM piloto.feria_turnos t WHERE ' +
@@ -331,25 +363,22 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       case 'join': {
         permiso(visitor);
         const p = await tienda();
-        // Los clientes anteriores solo indicaban si elegían la promoción (want).
-        const { intent } = a;
-        const want = intent === undefined ? a.want === true : intent === 'promo';
+        // Un cliente anterior puede pedir una promoción por su revisión o entrar sin canjear.
+        const want = a.intent === 'promo' || a.want === true;
+        const n = a.n === undefined ? (a.want === true ? p.sellos : 0) : a.n;
+        const intent = intencion(n, want);
         exigir(
-          (intent === undefined || ['earn', 'redeem', 'promo'].includes(intent)) &&
-            (a.want === undefined || a.want === want),
+          (a.intent === undefined || a.intent === intent) &&
+            (a.want === undefined || a.want === want) &&
+            (a.promo === undefined || a.promo === want),
           400,
-          'Elegí si querés sumar o usar sellos.',
+          'Revisá la cantidad de sellos y la opción elegida.',
         );
-        if (want) vigente(p.activa && a.revision === p.revision);
-        if (intent === 'earn') exigir(c.rate > 0, 409, 'En este momento solo podés usar sellos.');
-        if (intent === 'redeem' || intent === 'promo') {
-          const necesarios = want ? p.sellos : 1;
-          exigir(
-            (await saldoCliente(tx, actor.id)) >= necesarios * S,
-            409,
-            want ? 'No tenés suficientes sellos para esa promoción.' : 'Todavía no tenés un sello para usar.',
-          );
+        if (want) {
+          vigente(p.activa && a.revision === p.revision);
+          exigir(n === p.sellos, 400, 'Revisá la cantidad de sellos de la promoción.');
         }
+        validarSeleccion(n, n ? await saldoCliente(tx, actor.id) : 0, c.rate);
         exigir(
           !(await uno(tx, 'SELECT 1 FROM piloto.feria_turnos WHERE cliente_id=$1 AND ' + activos, [
             actor.id,
@@ -358,15 +387,27 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           'Ya tenés un turno en curso.',
         );
         await tx.query(
-          "INSERT INTO piloto.feria_turnos(ed,cliente_id,local_id,estado,want,creado,vence,intent) VALUES($1,$2,$3,'wait',$4,$5,$6,$7)",
-          [c.ed, actor.id, puesto(i), want, now, expires, intent ?? null],
+          `INSERT INTO piloto.feria_turnos(ed,cliente_id,local_id,estado,want,creado,vence,intent,sellos_elegidos,detalle)
+           VALUES($1,$2,$3,'wait',$4,$5,$6,$7,$8,$9)`,
+          [
+            c.ed,
+            actor.id,
+            puesto(i),
+            want,
+            now,
+            expires,
+            intent,
+            n,
+            want ? JSON.stringify({ revision: p.revision }) : null,
+          ],
         );
         break;
       }
+      case 'select':
       case 'request':
       case 'approve':
       case 'cancel': {
-        permiso(kind === 'request' ? local : kind === 'approve' ? visitor : visitor || local);
+        permiso(kind === 'request' ? local : kind === 'cancel' ? visitor || local : visitor);
         exigir(Number.isInteger(id) && id > 0 && id <= 2147483647, 400, 'Turno inválido.');
         const t = await uno(
           tx,
@@ -385,27 +426,34 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
         }
         vigente(i === indice(t.local_id));
         const p = await tienda();
+        const n = t.sellos_elegidos;
+        if (kind === 'select') {
+          vigente(t.estado === 'wait');
+          exigir(!t.want, 409, 'La promoción tiene una cantidad fija de sellos.');
+          validarCantidad(a.previous);
+          exigir(a.previous === n, 409, 'Ya cambió la cantidad de sellos. Revisá tu selección.');
+          validarSeleccion(a.n, Number(t.saldo), c.rate);
+          await tx.query('UPDATE piloto.feria_turnos SET sellos_elegidos=$2, intent=$3 WHERE numero=$1', [
+            id,
+            a.n,
+            intencion(a.n, false),
+          ]);
+          break;
+        }
+        validarSeleccion(n, Number(t.saldo), c.rate);
+        const promo = t.want;
+        if (promo) vigente(p.activa && p.sellos === n && t.detalle?.revision === p.revision);
         if (kind === 'request') {
           vigente(t.estado === 'wait');
-          const promo = a.promo === true;
-          if (promo) vigente(p.activa && a.revision === p.revision);
-          const n = promo ? p.sellos : a.n,
-            price = promo ? n * S : a.price;
-          // Para turnos de la nueva pantalla respetar el tipo de operación elegido.
-          if (t.intent === 'earn') exigir(!promo && n === 0, 400, 'El visitante eligió sumar sin canjear.');
-          if (t.intent === 'redeem' || t.intent === 'promo')
-            exigir(n > 0, 400, 'El visitante eligió usar sellos.');
+          validarCantidad(a.n);
           exigir(
-            Number.isInteger(price) &&
-              price > 0 &&
-              price <= 999999999 &&
-              Number.isInteger(n) &&
-              n >= 0 &&
-              n * S <= price &&
-              n * S <= Number(t.saldo),
-            400,
-            'Revisá el importe y los sellos disponibles.',
+            a.n === n && (a.promo === undefined ? !promo : a.promo === promo),
+            409,
+            'La selección del cliente cambió. Revisá los sellos antes de pedir confirmación.',
           );
+          if (promo) vigente(a.revision === p.revision && (a.price === undefined || a.price === n * S));
+          const price = promo ? n * S : a.price;
+          validarImporte(price, n);
           const paid = price - n * S;
           const amounts = monto(paid, c.rate);
           exigir(n || amounts.credito, 400, 'La operación debe sumar crédito o canjear sellos.');
@@ -428,6 +476,9 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           vigente(t.estado === 'approve');
           const d = t.detalle,
             staff = { id: t.caja_id, local_id: t.local_id, punto: i + 1 };
+          vigente(d.n === n && !!d.promo === promo && (a.n === undefined || a.n === n));
+          validarImporte(d.price, n);
+          vigente(d.used === n * S && d.paid === d.price - d.used && (!promo || d.price === d.used));
           const ticket = { tipo: 'Ticket', numero: id, punto: i + 1 };
           if (d.n)
             await confirmarCanjeQr(

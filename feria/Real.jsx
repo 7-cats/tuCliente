@@ -2,11 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Icon, Seal } from '../src/components/Icon';
 import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
+import { SelectorSellos } from './SelectorSellos';
 import { AlertaTurnos } from './AlertaTurnos';
 import { QRCodeSVG } from 'qrcode.react';
 import { Wallet, Offers, MapView, Checkout, Dialog, Stats, Calc, Rate, row, fmt, asId } from './App';
 import { Panorama } from './arte';
-import { no, peso as $ } from './modelo.mjs';
+import { no, peso as $, S } from './modelo.mjs';
 
 const url = (i) => location.origin + '/#p' + no(i);
 function readKey() {
@@ -207,11 +208,44 @@ function Recibo({ s, retry }) {
 }
 function intencion(q) {
   if (q.want) return 'Promoción';
-  if (q.intent === 'earn') return 'Sumar sellos';
-  if (q.intent === 'redeem') return 'Usar sellos';
-  return 'Compra';
+  return q.n ? fmt(q.n) : 'Sin canje';
 }
-function Turno({ s, q, send }) {
+function SeleccionEnEspera({ s, q, send, blocked }) {
+  const [draft, edit] = useState(null);
+  if (draft !== null)
+    return (
+      <div className="changeStamps">
+        <SelectorSellos credit={s.credit} n={draft} onChange={edit} disabled={blocked} />
+        <button
+          className="cta"
+          disabled={blocked || (!draft && !s.rate) || draft === q.n}
+          onClick={() => send({ kind: 'select', i: q.i, id: q.id, n: draft, previous: q.n })}
+        >
+          Actualizar en caja
+        </button>
+        <button disabled={blocked} onClick={() => edit(null)}>
+          Volver sin cambios
+        </button>
+      </div>
+    );
+  return (
+    <div className="chosenStamps">
+      <span role="status">
+        {q.want
+          ? s.shops[q.i].title + ' · ' + fmt(q.n)
+          : q.n
+            ? fmt(q.n) + ' · −' + $(q.n * S)
+            : 'Compra sin canje'}
+      </span>
+      {!q.want && s.credit >= S && (
+        <button disabled={blocked} onClick={() => edit(q.n)}>
+          <Icon name="edit" size={16} /> Cambiar cantidad
+        </button>
+      )}
+    </div>
+  );
+}
+function Turno({ s, q, send, blocked }) {
   const visitor = s.role === 'Visitante';
   const seconds = Math.max(0, Math.ceil((q.end - s.now) / 1000));
   return (
@@ -233,47 +267,40 @@ function Turno({ s, q, send }) {
       </header>
       {q.stage === 'wait' ? (
         visitor ? (
-          <div className="waiting" role="status">
-            <b>{intencion(q)} · Tu turno</b>
-            <strong>#{q.id}</strong>
-            <h2>Mostrá este número en caja</h2>
-            <p>
-              {q.intent === 'redeem'
-                ? 'Decí cuántos sellos querés usar. '
-                : q.want
-                  ? 'Pediste ' + s.shops[q.i].title + '. '
-                  : ''}
-              Cuando el puesto cargue la compra, vas a poder revisarla acá.
-            </p>
-          </div>
-        ) : (
           <>
-            <div className={'intent ' + (q.intent || '')}>
-              <Icon name={q.intent === 'earn' ? 'plus' : q.want ? 'gift' : 'ticket'} size={20} />
-              <span>{intencion(q)}</span>
-              <small>{fmt(q.available)} en la billetera</small>
+            <div className="waiting" role="status">
+              <b>Tu turno</b>
+              <strong>#{q.id}</strong>
+              <h2>Mostrá este número en caja</h2>
+              <p>Cuando el puesto cargue la compra, revisala y confirmá acá.</p>
             </div>
-            <Checkout key={q.id} s={s} i={s.i} q={q} send={send} />
+            <SeleccionEnEspera key={q.id + '/' + q.n} s={s} q={q} send={send} blocked={blocked} />
           </>
+        ) : (
+          <Checkout key={q.id} s={s} i={s.i} q={q} send={send} blocked={blocked} />
         )
       ) : (
         <>
           <h3 role="status">{visitor ? 'Revisá la operación' : 'Esperando confirmación del visitante'}</h3>
           <Calc staff={!visitor} amount={q.price} n={q.n} credito={q.credito} promo={q.promo} rate={q.rate} />
           {visitor && (
-            <button className="cta" onClick={() => send({ kind: 'approve', i: q.i, id: q.id })}>
+            <button
+              className="cta"
+              disabled={blocked}
+              onClick={() => send({ kind: 'approve', i: q.i, id: q.id, n: q.n })}
+            >
               {q.n ? 'Aprobar canje' : 'Confirmar compra'}
             </button>
           )}
         </>
       )}
-      <button className="cancel" onClick={() => send({ kind: 'cancel', id: q.id })}>
+      <button className="cancel" disabled={blocked} onClick={() => send({ kind: 'cancel', id: q.id })}>
         {visitor && q.stage === 'approve' ? 'Rechazar' : 'Cancelar turno'}
       </button>
     </section>
   );
 }
-function Puesto({ s, send, show, offline }) {
+function Puesto({ s, send, show, offline, busy }) {
   const [picked, pick] = useState(null);
   const q = s.queue.find((t) => t.id === picked) || s.queue[0],
     m = s.mine,
@@ -300,7 +327,7 @@ function Puesto({ s, send, show, offline }) {
                   ))}
                 </div>
               )}
-              <Turno s={s} q={q} send={send} />
+              <Turno s={s} q={q} send={send} blocked={offline || busy} />
             </>
           ) : (
             <div className="card stack">
@@ -309,7 +336,10 @@ function Puesto({ s, send, show, offline }) {
               </h2>
               {!s.closed && p.active && (
                 <>
-                  <p>Mostrá el QR. Cuando alguien elija sumar o usar sellos, vas a ver su turno acá.</p>
+                  <p>
+                    Mostrá el QR. Cuando el cliente envíe su compra, vas a ver el turno y los sellos que
+                    eligió.
+                  </p>
                   <QRCodeSVG className="qr" value={url(s.i)} size={228} marginSize={4} />
                 </>
               )}
@@ -498,7 +528,7 @@ function App() {
         ed: modal ? snapshot.current.ed : s.ed,
         active: a.kind === 'active' ? !s.shops[a.i].active : undefined,
         revision: a.kind === 'offer' ? snapshot.current.rev : s.shops[a.i]?.revision,
-        previous: snapshot.current.rate,
+        previous: a.kind === 'rate' ? snapshot.current.rate : a.previous,
       });
       hide();
       edition.current = null;
@@ -600,7 +630,11 @@ function App() {
               />
             ) : visitor ? (
               <>
-                {q ? <Turno s={s} q={q} send={send} /> : <Recibo s={s} retry={open} />}
+                {q ? (
+                  <Turno s={s} q={q} send={send} blocked={busy || offline} />
+                ) : (
+                  <Recibo s={s} retry={open} />
+                )}
                 {!q && !s.receipts.length && <Hero s={s} />}
                 <div className="profile">
                   <button onClick={() => show('history')}>
@@ -655,7 +689,7 @@ function App() {
                 modal={show}
               />
             ) : (
-              <Puesto s={s} send={send} show={show} offline={offline} />
+              <Puesto s={s} send={send} show={show} offline={offline} busy={busy} />
             )}
             <small className="note">Demo de feria · Datos ficticios · Sin valor real</small>
           </>
@@ -691,15 +725,21 @@ function App() {
                   </option>
                 ))}
               </select>
-              <Acciones s={s} i={i} send={send} blocked={busy || offline} />
+              <Acciones
+                key={i + '/' + s.credit + '/' + s.ed}
+                s={s}
+                i={i}
+                send={send}
+                blocked={busy || offline}
+              />
             </>
           )}
           {modal === 'info' && (
             <>
               <h2>Cómo sumar y canjear</h2>
               <p>
-                Escaneá el QR o elegí el puesto en el plano. Elegí si querés sumar o usar sellos. Mostrá el
-                turno en caja y revisá el importe antes de confirmar.
+                Escaneá el QR o elegí el puesto en el plano. Elegí cuántos sellos usar o dejá la cantidad en
+                cero. Tocá «Enviar a caja». Podés cambiar la cantidad hasta que el puesto te pida confirmar.
               </p>
               <p>
                 Cada sello descuenta $500.{' '}

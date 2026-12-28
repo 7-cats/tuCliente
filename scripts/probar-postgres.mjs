@@ -117,9 +117,14 @@ try {
   ]);
 
   async function venta(i, caja, price, n) {
-    await cliente.operar({ kind: 'join', i });
+    await cliente.operar({ kind: 'join', i, n: 0 });
+    if (n) {
+      const [{ id }] = (await cliente.consultar()).queue;
+      await cliente.operar({ kind: 'select', i, id, previous: 0, n });
+    }
     const { queue } = await caja.consultar();
     assert.equal(queue.length, 1);
+    assert.equal(queue[0].n, n);
     const { id } = queue[0];
     await caja.operar({ kind: 'request', i, id, price, n });
     const aprobar = () => cliente.operar({ kind: 'approve', i, id }, [200, 409]);
