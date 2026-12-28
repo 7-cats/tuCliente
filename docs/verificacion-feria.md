@@ -1,5 +1,9 @@
 # Verificación local de la entrega
 
+## Crédito automático en caja · 28 de diciembre de 2026
+
+Pasaron 22 pruebas de interfaz y dominio, 49 de servidor y 7 del modelo. En Chrome se comprobó que caja y responsable no tienen una casilla para decidir la acreditación. Para una compra de $1.000, al descontar un sello se ven $500 a cobrar y $22,50 de crédito con la tasa de ensayo. Con dos sellos, el importe y el crédito quedan en cero. El servidor ignora el antiguo indicador de acumulación y espera la aprobación del visitante antes de modificar el saldo.
+
 ## Elección por QR y aviso de caja · 28 de diciembre de 2026
 
 Se verificó la nueva pantalla de entrada en Chrome con datos ficticios. Abrir el QR o consultar el saldo dejó vacía la fila. Tras la elección se compararon ambas pantallas, un turno de compra y otro de descuento. La prueba instrumentó la creación de las dos notas del timbre en Web Audio y comprobó que los sondeos posteriores no volvieran a generarlas. La caja silenciada recibió el aviso visual. También se probaron el reingreso, dos clientes en fila, una promoción rechazada, la cancelación y la compatibilidad de los turnos anteriores.

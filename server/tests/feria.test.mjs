@@ -90,6 +90,27 @@ test('Feria · la elección del visitante llega a caja y solo su aprobación afe
   assert.equal((await api(v)).queue[0].stage, 'wait');
 });
 
+test('Feria · la caja no puede desactivar el crédito y solo suma la parte pagada en dinero', async (t) => {
+  const { api, v, c, d, o } = await entornoFeria(t);
+  async function operar(i, price, n, opciones = {}) {
+    const caja = i === 0 ? c : d;
+    await api(v, { kind: 'join', i, intent: n ? 'redeem' : 'earn' });
+    const [{ id }] = (await api(caja)).queue;
+    await api(caja, { kind: 'request', i, id, price, n, ...opciones });
+    const [propuesta] = (await api(v)).queue;
+    await api(v, { kind: 'approve', i, id });
+    const { paid, credito, aporte, comision } = propuesta;
+    return [paid, credito, aporte, comision, (await api(v)).credit];
+  }
+  // Todos los importes están en centavos. La compra inicial genera dos sellos y $350 de avance.
+  assert.deepEqual(await operar(0, 3000000, 0), [3000000, 135000, 150000, 15000, 135000]);
+  assert.deepEqual(await operar(1, 100000, 1, { earn: false }), [50000, 2250, 2500, 250, 87250]);
+  assert.deepEqual(await operar(1, 50000, 1, { earn: true }), [0, 0, 0, 0, 37250]);
+  const { summary } = await api(o);
+  assert.equal(summary.rows[1].neto, -97500);
+  assert.equal(summary.fee, 15250);
+});
+
 test('Feria · la actualización conserva turnos anteriores y permite clientes sin elección explícita', async (t) => {
   const { db, cuentas, api, v, b, c } = await entornoFeria(t);
   await api(v, { kind: 'join', i: 0, want: true, revision: 1 });

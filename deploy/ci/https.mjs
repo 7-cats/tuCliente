@@ -81,7 +81,7 @@ for (const [i, caja, price, n] of [
   assert.equal(queue.length, 1);
   assert.equal(queue[0].intent, intent);
   const id = queue[0].id;
-  await caja('/api/feria', { kind: 'request', ed: 1, i, id, price, n, earn: true });
+  await caja('/api/feria', { kind: 'request', ed: 1, i, id, price, n });
   await v('/api/feria', { kind: 'approve', ed: 1, i, id });
   await v('/api/feria', { kind: 'approve', ed: 1, i, id }, 409);
 }

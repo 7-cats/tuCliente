@@ -164,7 +164,7 @@ async function operar(visita, caja, i, canje) {
   const n = canje ? 1 : 0,
     price = canje ? 600000 : 1200000;
   await pausa(pausaMs / 2);
-  await caja.operar('request', { i, id, n, price, earn: true });
+  await caja.operar('request', { i, id, n, price });
   const pendiente = (await visita.estado()).queue[0];
   assert.equal(pendiente.id, id);
   assert.equal(pendiente.stage, 'approve');

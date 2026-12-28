@@ -32,18 +32,19 @@ try:
   def cafe():
    c.get_by_placeholder('$ 12.000').fill('6.000')
    click(c,'Agregar sello')
-   c.locator('input[type=checkbox]').uncheck()
+   assert not c.locator('input[type=checkbox]').count()
+   see(c,'+$247,50')
    click(c,'Pedir confirmación');see(v,'Aprobar canje')
   cafe();click(v,'Rechazar');see(c,'Sin visitantes en fila');assert v.locator('.stamp').count()==1
   click(v,'Estoy en un puesto');click(v,'Avisar a Café del Río');cafe()
   shot(v,'canje');click(v,'Aprobar canje');see(c,'Sin visitantes en fila')
-  assert v.locator('.stamp').count()==0
+  see(v,'$287,50 de $500');assert v.locator('.stamp').count()==0
   click(c,'Organización');c.set_viewport_size(dict(width=1200,height=850));shot(c,'organizacion')
   assert c.locator('tbody tr').count()==15
   with c.expect_download() as info:click(c,'Descargar liquidación CSV')
   assert len(info.value.path().read_text('utf-8-sig').splitlines())==16
   click(c,'Cerrar esta edición');click(c,'Confirmar');click(c,'Abrir otra edición');click(c,'Confirmar')
-  see(v,'Fin de semana 2 · 15 puestos');see(v,'$40 de $500')
+  see(v,'Fin de semana 2 · 15 puestos');see(v,'$287,50 de $500')
   click(c,'Aporte de prueba · 5%');c.get_by_role('slider').focus();c.keyboard.press('ArrowLeft');click(c,'Aplicar al ensayo');see(c,'Aporte de prueba · 4%')
   print('Registro, aviso, compra, rechazo, canje, CSV, cierre, saldo y cambio de tasa OK')
   d=page(320);d.goto((out/'tuCliente-feria.html').as_uri())

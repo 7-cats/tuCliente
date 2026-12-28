@@ -1641,9 +1641,6 @@ input.privateKey {
   gap: 7px;
   padding: 14px;
 }
-.cashTurn .check {
-  font-size: 14px;
-}
 .cashTurn .cancel {
   font-size: 14px;
 }

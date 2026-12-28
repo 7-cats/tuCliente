@@ -283,9 +283,9 @@ function Offers({ s, credit, open }) {
     </section>
   );
 }
-function Calc({ rate, amount, n, earn, promo, staff }) {
-  let paid = amount - S * n,
-    credit = monto(earn ? paid : 0, rate).credito;
+function Calc({ rate, amount, n, credito, promo, staff }) {
+  const paid = amount - S * n,
+    credit = credito ?? monto(paid, rate).credito;
   return (
     <div className="calc">
       {row(promo || 'Compra', $(amount))}
@@ -298,7 +298,6 @@ function Calc({ rate, amount, n, earn, promo, staff }) {
 function Checkout({ s, i, q, send }) {
   const [price, set] = useState(''),
     [n, use] = useState(0),
-    [earn, tog] = useState(s.rate > 0),
     [offer, choose] = useState(q.want);
   let p = s.shops[i],
     cash = leerPesos(price) || 0,
@@ -307,9 +306,7 @@ function Checkout({ s, i, q, send }) {
     max = Math.min(Math.floor(cash / S), available);
   const onlyEarn = q.intent === 'earn',
     spending = q.intent === 'redeem' || q.intent === 'promo';
-  let dis = offer
-    ? p.cost > available
-    : !cash || limit !== cash || n > max || (!n && (spending || !earn || !s.rate));
+  let dis = offer ? p.cost > available : !cash || limit !== cash || n > max || (!n && (spending || !s.rate));
   return (
     <div className="stack">
       {!onlyEarn && p.offer && (
@@ -362,17 +359,7 @@ function Checkout({ s, i, q, send }) {
             </div>
           )}
           {spending && cash > 0 && !max && <small>El importe debe cubrir al menos un sello de {$(S)}.</small>}
-          {!onlyEarn && (
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={earn && s.rate > 0}
-                disabled={!s.rate}
-                onChange={(e) => tog(e.target.checked)}
-              />
-              {s.rate ? 'Sumar crédito por el dinero que paga' : 'Aporte en 0%. Solo canjes.'}
-            </label>
-          )}
+          {!s.rate && <small>Aporte en 0%. Solo canjes.</small>}
         </>
       )}
       {!dis && (
@@ -381,7 +368,6 @@ function Checkout({ s, i, q, send }) {
           rate={s.rate}
           amount={offer ? p.cost * S : cash}
           n={offer ? p.cost : n}
-          earn={!offer && earn}
           promo={offer ? p.title : ''}
         />
       )}
@@ -389,10 +375,7 @@ function Checkout({ s, i, q, send }) {
         disabled={dis}
         className="cta"
         onClick={() =>
-          send(
-            { kind: 'request', i, id: q.id, price: cash, n, earn: earn && s.rate > 0, promo: offer },
-            'Enviado a la billetera',
-          )
+          send({ kind: 'request', i, id: q.id, price: cash, n, promo: offer }, 'Enviado a la billetera')
         }
       >
         Pedir confirmación
@@ -773,7 +756,7 @@ function App() {
       ) : (
         <>
           <h3>Confirmá la operación</h3>
-          <Calc amount={q.price} n={q.n} earn={q.earn} promo={q.promo} rate={s.rate} />
+          <Calc amount={q.price} n={q.n} promo={q.promo} rate={s.rate} />
           <button
             className="cta"
             disabled={offline || busy || q.end < now}
@@ -899,13 +882,7 @@ function App() {
                     ) : (
                       <>
                         <p>Esperando confirmación del visitante.</p>
-                        <Calc
-                          amount={current.price}
-                          n={current.n}
-                          earn={current.earn}
-                          rate={s.rate}
-                          promo={current.promo}
-                        />
+                        <Calc amount={current.price} n={current.n} rate={s.rate} promo={current.promo} />
                         <button
                           className="cta"
                           onClick={() => {
@@ -1243,7 +1220,7 @@ function Rate({ s, send }) {
   return (
     <>
       <h2>Aporte de prueba</h2>
-      <p>Porcentaje todavía sin acordar. Se aplica solo a las próximas compras que pidan sumar.</p>
+      <p>El aporte se calcula sobre el dinero que se paga después de descontar los sellos.</p>
       <label>
         Aporte del puesto · {r}%
         <input type="range" min="0" max="10" value={r} onChange={(e) => set(+e.target.value)} />

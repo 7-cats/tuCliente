@@ -121,7 +121,7 @@ try {
     const { queue } = await caja.consultar();
     assert.equal(queue.length, 1);
     const { id } = queue[0];
-    await caja.operar({ kind: 'request', i, id, price, n, earn: true });
+    await caja.operar({ kind: 'request', i, id, price, n });
     const aprobar = () => cliente.operar({ kind: 'approve', i, id }, [200, 409]);
     const resultados = await Promise.all([aprobar(), aprobar()]);
     assert.deepEqual(resultados.sort(), [200, 409], 'Cada turno debe acreditarse una sola vez.');

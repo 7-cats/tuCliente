@@ -406,16 +406,15 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
             400,
             'Revisá el importe y los sellos disponibles.',
           );
-          const paid = price - n * S,
-            earn = !!(paid && a.earn === true && c.rate);
-          const amounts = monto(earn ? paid : 0, c.rate);
+          const paid = price - n * S;
+          const amounts = monto(paid, c.rate);
           exigir(n || amounts.credito, 400, 'La operación debe sumar crédito o canjear sellos.');
           const detalle = {
             price,
             n,
             paid,
             used: n * S,
-            earn,
+            earn: amounts.credito > 0,
             rate: c.rate,
             ...amounts,
             promo: promo ? p.titulo : '',

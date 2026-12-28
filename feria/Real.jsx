@@ -259,7 +259,7 @@ function Turno({ s, q, send }) {
       ) : (
         <>
           <h3 role="status">{visitor ? 'Revisá la operación' : 'Esperando confirmación del visitante'}</h3>
-          <Calc staff={!visitor} amount={q.price} n={q.n} earn={q.earn} promo={q.promo} rate={q.rate} />
+          <Calc staff={!visitor} amount={q.price} n={q.n} credito={q.credito} promo={q.promo} rate={q.rate} />
           {visitor && (
             <button className="cta" onClick={() => send({ kind: 'approve', i: q.i, id: q.id })}>
               {q.n ? 'Aprobar canje' : 'Confirmar compra'}
@@ -702,9 +702,13 @@ function App() {
                 turno en caja y revisá el importe antes de confirmar.
               </p>
               <p>
-                Cada sello descuenta $500. Si pedís sumar, recibís el{' '}
-                {String((s.rate * 9) / 10).replace('.', ',')}% de lo que pagás en dinero. El saldo se conserva
-                entre ediciones.
+                Cada sello descuenta $500.{' '}
+                {s.rate
+                  ? 'Sumás automáticamente el ' +
+                    String((s.rate * 9) / 10).replace('.', ',') +
+                    '% de lo que pagás después del descuento.'
+                  : 'La acumulación está en pausa.'}{' '}
+                El saldo se conserva entre ediciones.
               </p>
               <button className="cta" onClick={hide}>
                 Entendido

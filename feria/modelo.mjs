@@ -55,7 +55,7 @@ export function stats(s, ed = s.ed) {
   };
 }
 function book(s, z, time) {
-  const { id, i, price, n, earn, promo } = z;
+  const { id, i, price, n, promo } = z;
   const used = n * S,
     paid = price - used;
   s.tx.push({
@@ -65,11 +65,11 @@ function book(s, z, time) {
     paid,
     used,
     price,
-    earn,
+    earn: paid > 0 && s.rate > 0,
     promo,
     at: time,
     rate: s.rate,
-    ...monto(earn ? paid : 0, s.rate),
+    ...monto(paid, s.rate),
   });
 }
 export function initial() {
@@ -84,7 +84,7 @@ export function initial() {
     queue: [],
     responses: {},
   };
-  const buy = (id, i, p, n = 0) => book(s, { id, i, price: p * 100, n, earn: true, promo: '' }, 0);
+  const buy = (id, i, p, n = 0) => book(s, { id, i, price: p * 100, n, promo: '' }, 0);
   for (let i = 1; i < 12; i++) buy(i, (i * 7) % 15, 12000 + i * 1500);
   for (let i = 1; i < 7; i++) buy(i, (i + 1) % 15, 4500 + 800 * i, 1);
   buy(0, 11, 12000);
@@ -158,11 +158,11 @@ export function change(src, a, now = Date.now()) {
         price,
         n,
         promo: promo ? p.title : '',
-        earn: !promo && a.earn === true && price > n * S,
+        earn: price > n * S && s.rate > 0,
         stage: 'approve',
         end: now + 300000,
       });
-      ensure(n || (q.earn && s.rate > 0), 'Elegí sumar o usar sellos.');
+      ensure(n || q.earn, 'Con el aporte en cero solo podés usar sellos.');
       break;
     }
     case 'approve':
