@@ -15,6 +15,10 @@ Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde l
 
 ## Billetera sin registro
 
+Si ya estás en tu billetera, tocá **Estoy en un puesto**, permití el acceso a la cámara y apuntá al QR del cartel o de la pantalla de caja. El lector reconoce el puesto y abre **Tu compra** en esa misma billetera. El precio lo carga el comercio. La cámara se apaga al detectar el cartel, cerrar el lector, cambiar de pestaña o elegir la lista. Las imágenes se procesan en el dispositivo.
+
+Usá la dirección HTTPS de la feria para probar la cámara desde el celular. Si abriste una IP local por HTTP, no hay cámara disponible o preferís evitar el permiso, tocá **Elegir puesto manualmente**. También podés elegir el puesto en el plano. Antes de enviar, comprobá el nombre del puesto.
+
 El cartel público abre **Tu compra**. El visitante puede dejar la cantidad de sellos en cero o elegir cuántos usar y ver el descuento. Si todavía no tiene sellos, puede enviar su compra igual. La opción **Enviar a caja** abre el turno. Consultar la billetera o cerrar la pantalla antes de enviar deja la fila intacta. Desde la portada también se puede elegir **Continuar sin cuenta** y seleccionar el puesto en el plano.
 
 El mismo número de turno aparece en ambos celulares. Caja ve «Invitado» o el nombre registrado, la cantidad elegida y el descuento. Solo ingresa el importe original. Si el descuento supera la compra, el visitante puede tocar **Cambiar cantidad** y luego **Actualizar en caja**. El turno conserva su número, su vencimiento y el importe ingresado en la pantalla de caja. Los cambios no vuelven a disparar el timbre. Si la persona prefiere una promoción, puede pedirla directamente desde la pantalla inicial con el selector en cero. La promoción usa la cantidad fija publicada por el puesto.
@@ -62,4 +66,5 @@ La base PGlite persistente, las tarjetas y las claves iniciales viven en `.tucli
 - `npm test` incluye permisos, intentos simultáneos, 15 puestos y persistencia al reabrir una base temporal.
 - `node --test feria/modelo.test.mjs` verifica las reglas de la maqueta.
 - `python feria/ensayo.py` usa Playwright con Chrome y navegadores independientes en una base efímera. Para guardar capturas de las dos pantallas, indicá un directorio de salida en la variable de entorno `FERIA_VISTAS`.
+- `python feria/escaner.test.py` prueba la lectura de carteles con video simulado en Chrome, sin encender la cámara física. En el predio, repetí la prueba con los QR definitivos en Android y iPhone.
 - `python feria/carteles.py http://192.168.1.21:4186/ --piloto` requiere el servidor en esa dirección. Verifica los 15 QR, produce un PDF en outputs del espacio de trabajo y cierra la sesión de prueba.

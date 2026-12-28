@@ -30,6 +30,7 @@ export async function armar(entry = 'demo.jsx') {
       '../node_modules/react/LICENSE',
       '../node_modules/react-dom/LICENSE',
       '../node_modules/qrcode.react/LICENSE',
+      '../node_modules/jsqr/LICENSE',
     ].map((f) => readFile(path.resolve(dir, f), 'utf8')),
   );
   return (

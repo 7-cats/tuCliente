@@ -4,6 +4,7 @@ import { Icon, Seal } from '../src/components/Icon';
 import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
 import { SelectorSellos } from './SelectorSellos';
 import { AlertaTurnos } from './AlertaTurnos';
+import { EscanerPuesto } from './EscanerPuesto';
 import { QRCodeSVG } from 'qrcode.react';
 import { Wallet, Offers, MapView, Checkout, Dialog, Stats, Calc, Rate, row, fmt, asId } from './App';
 import { Panorama } from './arte';
@@ -572,6 +573,13 @@ function App() {
     pick(j);
     show('join');
   }
+  function elegirCartel(j) {
+    hide();
+    pick(j);
+    history.replaceState(null, '', url(j));
+    scan(j);
+    window.scrollTo(0, 0);
+  }
   return (
     <>
       <div className="bar">
@@ -656,7 +664,7 @@ function App() {
                       history={() => show('history')}
                       closed={s.closed}
                       select={() =>
-                        q ? document.querySelector('.turn')?.scrollIntoView({ block: 'center' }) : open(i)
+                        q ? document.querySelector('.turn')?.scrollIntoView({ block: 'center' }) : show('scanner')
                       }
                     />
                     {s.guest && (
@@ -715,6 +723,17 @@ function App() {
               )}
             </>
           )}
+          {modal === 'scanner' && visitor && !q &&
+            (s.closed ? (
+              <p>La edición está cerrada.</p>
+            ) : (
+              <EscanerPuesto
+                cantidad={s.shops.length}
+                cartel={url}
+                elegir={elegirCartel}
+                manual={() => open(i)}
+              />
+            ))}
           {modal === 'join' && (
             <>
               <h2>Estoy en un puesto</h2>
