@@ -83,3 +83,13 @@ class Rotacion(unittest.TestCase):
     def test_rechaza_destino_distinto(self):
         with self.assertRaises(ValueError):
             rotar.validar_destino(self.dir, 'tcp://otro:2376', [])
+
+    def test_exige_base_estandar_en_archivo_y_api(self):
+        normal = 'PGDATABASE=tucliente'
+        otra = 'PGDATABASE=tc_restore_ensayo'
+        rotar.validar_base([normal], lambda *args: 'ok')
+        for config in ([], [otra], [normal, otra]):
+            with self.assertRaises(ValueError):
+                rotar.validar_base(config, lambda *args: 'ok')
+        with self.assertRaises(ValueError):
+            rotar.validar_base([normal], lambda *args: '')

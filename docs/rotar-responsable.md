@@ -5,6 +5,11 @@ un endpoint ni delegar Docker. Requiere Linux, Python 3.10+, el contexto Docker
 `rootless` local y la instalación estándar en `~/feria` con `Accesos.html` privado.
 No modifica permisos de operadores ni envía credenciales.
 
+Publicar esta herramienta deja los accesos intactos. La rotación requiere que
+`feria.env` y el contenedor de la API indiquen `PGDATABASE=tucliente`. Si se
+activó una base restaurada, la herramienta se detiene antes de escribir.
+Conservar la base activa y consultar al operador responsable de la restauración.
+
 Antes de habilitar: probar en una instalación descartable con PostgreSQL 17 y
 configuración propia. Verificar el puesto en el plano. Respaldar juntos base y
 configuración en almacenamiento privado. No solapar con copias, restauración,

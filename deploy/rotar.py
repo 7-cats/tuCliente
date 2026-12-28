@@ -149,6 +149,13 @@ def docker(*args):
                           capture_output=True, check=True, timeout=10).stdout.strip()
 
 
+def validar_base(config, ejecutar=docker):
+    # psql usa la base estándar. Una restauración puede haber activado otra.
+    exigir([linea for linea in config if linea.startswith('PGDATABASE=')] == ['PGDATABASE=tucliente'])
+    formato = '{{range .Config.Env}}{{if eq . "PGDATABASE=tucliente"}}ok{{end}}{{end}}'
+    exigir(ejecutar('inspect', '--format', formato, 'tucliente-feria-api-1') == 'ok')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('puesto', choices=[f'{i:02}' for i in range(1, 16)])
@@ -160,11 +167,13 @@ def main():
     with (root / 'publicar.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         exigir(not (root / 'pendiente').exists())
-        exigir('FERIA_SECRETS_DIR=' + str(d) in (d / 'feria.env').read_text().splitlines())
+        config = (d / 'feria.env').read_text().splitlines()
+        exigir('FERIA_SECRETS_DIR=' + str(d) in config)
         endpoint = docker('context', 'inspect', 'rootless', '--format', '{{.Endpoints.docker.Host}}')
         exigir(endpoint == f'unix:///run/user/{os.getuid()}/docker.sock')
         mounts = docker('inspect', '--format', '{{json .Mounts}}', 'tucliente-feria-db-1')
         validar_destino(d, endpoint, json.loads(mounts))
+        validar_base(config)
         rotar(d, args.puesto, leer, actualizar, args.reanudar)
     print('Acceso actualizado. Consultá solo la tarjeta Responsable ' + args.puesto + ' en Accesos.html.')
 

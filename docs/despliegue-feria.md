@@ -61,6 +61,8 @@ npm run feria:preparar -- tucliente.sevencats.com.ar "$FERIA_ROOT/config" 8184
 
 El directorio privado `config` contiene `feria.env`, tres contraseñas de PostgreSQL, `staff_hashes` y `Accesos.html` con 31 tarjetas (15 cajas, 15 responsables y Organización). Mantener permisos 0700 en el directorio y los permisos generados en los archivos que leen los contenedores. Guardar copia cifrada fuera del host. Entregar únicamente la tarjeta individual a su titular. El archivo completo y las claves quedan fuera de Git, los carteles públicos y los informes.
 
+Si se pierde o se expone el acceso de un responsable, seguir la [guía de rotación individual](rotar-responsable.md). Cuando existe `config/.rotacion.json`, completar la recuperación antes de publicar o volver a una versión anterior. Nunca borrar ese archivo para desbloquear un despliegue.
+
 ### Validar la entrada HTTPS y coordinar el cambio
 
 - Verificar que `feria.env` use `FERIA_DOMAIN=tucliente.sevencats.com.ar`, `FERIA_PORT=8184` y `FERIA_TLS=proxy`. Ejecutar `bash deploy/operar.sh validar` para revisar Compose sin iniciar los servicios.
@@ -147,6 +149,7 @@ npm run typecheck
 npm test
 node --test feria/modelo.test.mjs
 python3 -m unittest discover -s deploy/automatico -p 'test_*.py'
+python3 -B -m unittest discover -s deploy -p test_rotar.py
 npm run build:feria
 python3 -m pip install playwright==1.52.0
 python3 -B feria/escaner.test.py
