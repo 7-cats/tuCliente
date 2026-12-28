@@ -1,0 +1,33 @@
+# Ensayo aislado. Sin puertos de PostgreSQL expuestos ni ACME público.
+services:
+  tls-test:
+    image: caddy:2-alpine
+    networks: [frontend]
+    depends_on:
+      web: { condition: service_healthy }
+    ports: ["127.0.0.1:${FERIA_TEST_PORT:-24443}:443"]
+    volumes:
+      - ./deploy/ci/Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs: [/data, /config]
+  db-test:
+    image: postgres:17-alpine
+    networks: [pruebas]
+    tmpfs: [/var/lib/postgresql/data]
+    environment:
+      POSTGRES_DB: feria_test_integracion
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -q -h 127.0.0.1 -U postgres -d feria_test_integracion"]
+      interval: 3s
+      retries: 15
+      timeout: 3s
+  pruebas:
+    profiles: [pruebas]
+    build: {context: ., target: pruebas}
+    networks: [pruebas]
+    depends_on:
+      db-test: {condition: service_healthy}
+    secrets: [postgres_password]
+networks:
+  pruebas: {internal: true}

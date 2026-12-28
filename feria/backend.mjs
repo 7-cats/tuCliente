@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { digest, nuevaClave } from '../server/accesos.mjs';
-import { normalizarDni } from '../server/dni.mjs';
+import {
+  esquemaInvitados,
+  datosVisitante,
+  iniciar,
+  identificar,
+  registrar,
+  duracion,
+  comprobarInvitado,
+} from './invitados.mjs';
 import { exigir } from '../server/error-api.mjs';
 import { confirmarCanjeQr } from '../server/canjes.mjs';
 import { base, no, S, monto, stats } from './modelo.mjs';
@@ -31,6 +39,7 @@ export function accesos() {
 export async function instalar(db, usuarios) {
   await db.transaction(async (tx) => {
     for (const sql of [
+      esquemaInvitados,
       'CREATE TABLE IF NOT EXISTS piloto.feria_config(unica boolean PRIMARY KEY DEFAULT true CHECK(unica),ed int NOT NULL DEFAULT 1,rate int NOT NULL DEFAULT 5 CHECK(rate BETWEEN 0 AND 10), closed boolean NOT NULL DEFAULT false)',
       'INSERT INTO piloto.feria_config DEFAULT VALUES ON CONFLICT DO NOTHING',
       "CREATE TABLE IF NOT EXISTS piloto.feria_turnos(numero int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, ed int NOT NULL,cliente_id text NOT NULL REFERENCES piloto.cuentas(id),local_id text NOT NULL REFERENCES piloto.locales(id),caja_id text REFERENCES piloto.cuentas(id),estado text NOT NULL CHECK(estado IN ('wait','approve','cancel','ok')),want boolean NOT NULL,creado timestamptz NOT NULL, vence timestamptz NOT NULL, fin timestamptz, detalle jsonb)",
@@ -57,7 +66,7 @@ export async function instalar(db, usuarios) {
         [
           a.id,
           a.nombre,
-          digest(a.clave),
+          a.clave_hash ?? digest(a.clave),
           a.dni ?? null,
           a.local_id ?? null,
           !!a.gestiona_promociones,
@@ -68,13 +77,7 @@ export async function instalar(db, usuarios) {
   });
 }
 async function alta(db, a) {
-  const dni = normalizarDni(a.dni),
-    nombre = typeof a.nombre === 'string' ? a.nombre.trim() : '';
-  exigir(
-    dni && /^[\p{L}][\p{L} .'-]{1,39}$/u.test(nombre),
-    400,
-    'Ingresá un nombre y un DNI de prueba válidos.',
-  );
+  const { dni, nombre } = datosVisitante(a);
   const clave = nuevaClave();
   const r = await db.query(
     'INSERT INTO piloto.cuentas(id,nombre,dni,clave_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id',
@@ -97,7 +100,16 @@ async function estado(tx, actor, c, fecha, ed) {
       [promoId],
     )
   ).rows;
-  const s = { ...c, shops, live: true, role: rol(actor), name: actor.nombre, now: +fecha, queue: [] };
+  const s = {
+    ...c,
+    shops,
+    live: true,
+    guest: !!actor.guest,
+    role: rol(actor),
+    name: actor.nombre,
+    now: +fecha,
+    queue: [],
+  };
   if (actor.admin) {
     const n = ed ? Number(ed) : c.ed;
     exigir(Number.isInteger(n) && n >= 1 && n <= c.ed, 400, 'Edición inválida.');
@@ -219,9 +231,10 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
   return db.transaction(async (tx) => {
     const c = await uno(tx, 'SELECT ed,rate,closed FROM piloto.feria_config FOR ' + (a ? 'UPDATE' : 'SHARE'));
     const now = reloj();
+    await comprobarInvitado(tx, actor, now);
     if (!a) return estado(tx, actor, c, now, ed);
     const local = actor.local_id,
-      visitor = !!actor.dni && !local && !actor.admin;
+      visitor = (actor.guest || !!actor.dni) && !local && !actor.admin;
     const { kind, i, id } = a;
     const expires = new Date(+now + 300000);
     await tx.query(
@@ -422,6 +435,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
               now,
               now,
               (paid) => monto(paid, d.rate),
+              actor.guest,
             );
           await tx.query("UPDATE piloto.feria_turnos SET estado='ok',fin=$2 WHERE numero=$1", [id, now]);
         }
@@ -433,4 +447,4 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     return { ok: true };
   });
 }
-export const feria = { alta, atender };
+export const feria = { alta, atender, iniciar, identificar, registrar, duracion };

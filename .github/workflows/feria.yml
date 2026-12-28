@@ -1,0 +1,60 @@
+name: Feria - validar o publicar manualmente
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        type: choice
+        description: Acción de la persona responsable
+        required: true
+        default: validar
+        options: [validar, publicar]
+      revision:
+        description: SHA completo revisado, obligatorio para publicar desde main
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: tucliente-feria
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Validar la selección de despliegue
+        if: inputs.accion == 'publicar'
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$REVISION"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: node --test feria/modelo.test.mjs
+      - run: npm run build:feria
+      - run: bash deploy/ci/ensayo.sh
+
+  publicar:
+    if: inputs.accion == 'publicar' && github.ref == 'refs/heads/main' && inputs.revision == github.sha
+    needs: verificar
+    environment: feria-produccion
+    runs-on: [self-hosted, Linux, ARM64, tucliente-production]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Activar la revisión aprobada y verificar HTTPS
+        env:
+          FERIA_ROOT: ${{ vars.FERIA_ROOT }}
+        run: bash deploy/operar.sh publicar

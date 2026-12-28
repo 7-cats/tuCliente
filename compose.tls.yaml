@@ -1,0 +1,21 @@
+# Solo para un host sin proxy en 80/443. No usar junto con el proxy compartido.
+services:
+  tls:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      FERIA_DOMAIN: ${FERIA_DOMAIN:?Falta dominio}
+    networks: [frontend]
+    depends_on:
+      web: { condition: service_healthy }
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+      - caddyconfig:/config
+    logging:
+      driver: local
+      options: { max-size: 10m, max-file: "3" }
+volumes:
+  certificados:
+  caddyconfig:

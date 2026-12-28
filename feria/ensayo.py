@@ -1,5 +1,6 @@
 """Recorrido local con cuentas separadas y base efímera. Desde el repo, python feria/ensayo.py."""
 import json, os, subprocess as sp
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -18,12 +19,12 @@ server = sp.Popen(['node','--input-type=module','-e',entry],cwd=root,stdout=sp.P
 try:
     port, keys = json.loads(server.stdout.readline())
     url = 'http://127.0.0.1:%s/' % port
-    with sync_playwright() as pw:
+    with TemporaryDirectory(prefix='tucliente-invitado-') as perfil, sync_playwright() as pw:
         chrome = Path('C:/Program Files/Google/Chrome/Application/chrome.exe')
         browser = pw.chromium.launch(executable_path=str(chrome) if chrome.exists() else None)
         errors = []
         def page(user=None,w=390):
-            p=browser.new_page(viewport=dict(width=w,height=825),is_mobile=True,has_touch=True)
+            p=browser.new_context(viewport=dict(width=w,height=825),is_mobile=True,has_touch=True).new_page()
             p.set_default_timeout(8500)
             p.on('pageerror',lambda e:errors.append(str(e)))
             p.goto(url+('#acceso='+keys[user] if user else ''))
@@ -40,15 +41,25 @@ try:
             if os.getenv('FERIA_PREVIEW'):
                 p.evaluate('document.fonts.ready')
                 p.screenshot(path=os.path.join(os.environ['FERIA_PREVIEW'],'piloto-'+file+'.png'),full_page=True)
-        v=page()
+        def invitado():
+            ctx=pw.chromium.launch_persistent_context(perfil,executable_path=str(chrome) if chrome.exists() else None,
+                                                      viewport=dict(width=390,height=825),is_mobile=True,has_touch=True)
+            p=ctx.pages[0]
+            p.set_default_timeout(8500)
+            p.on('pageerror',lambda e:errors.append(str(e)))
+            p.goto(url)
+            return p
+        v=invitado()
         see(v,'Entrá a la feria')
         shot(v,'ingreso')
         v.goto(url+'#p01')
-        v.locator('[name=nombre]').fill('Luna')
-        v.locator('[name=dni]').fill('12345678')
-        click(v,'Crear billetera')
-        click(v,'Ya la guardé')
-        click(v,'Avisar a Tierra Roja')
+        see(v,'Invitado')
+        v.locator('.turn h3').filter(has_text='Tierra Roja · #1').wait_for()
+        assert not v.locator('input[name=dni]').count()
+        assert v.url==url
+        v.reload()
+        v.locator('.turn h3').filter(has_text='Tierra Roja · #1').wait_for()
+        shot(v,'turno-invitado')
         c=page('p01c',360)
         c.locator('[inputmode=decimal]').fill('30.000')
         see(c,'+$1.350')
@@ -58,7 +69,9 @@ try:
         click(v,'Confirmar compra')
         see(v,'$350 de $500')
         c.get_by_text('Confirmado.',exact=False).wait_for()
-        v.reload()
+        # Cerrar el proceso y volver a abrir el perfil, sin inyectar cookies.
+        v.context.close()
+        v=invitado()
         see(v,'$350 de $500')
         shot(v,'billetera')
         r=page('p02r')
@@ -68,7 +81,7 @@ try:
         assert link==url+'#p02'
         click(r,'Cerrar')
         v.goto(link)
-        click(v,'Avisar a Nudo Sur')
+        v.locator('.turn h3').filter(has_text='Nudo Sur · #2').wait_for()
         r.locator('[inputmode=decimal]').fill('1.000')
         click(r,'Agregar sello')
         click(r,'Pedir confirmación')
@@ -87,10 +100,37 @@ try:
         see(org,'Cerrar esta edición')
         v.reload()
         see(v,'$372,50 de $500')
+        click(v,'Guardar mi billetera')
+        v.locator('[name=nombre]').fill('Luna')
+        v.locator('[name=dni]').fill('11111111')
+        recovery=v.locator('.privateKey').input_value()
+        v.locator('dialog input[type=checkbox]').check()
+        click(v,'Crear mi cuenta')
+        v.get_by_text('Ese DNI o esa clave',exact=False).wait_for()
+        assert recovery==v.locator('.privateKey').input_value()
+        v.locator('[name=dni]').fill('12345678')
+        click(v,'Crear mi cuenta')
+        see(v,'Visitante')
+        see(v,'$372,50 de $500')
         click(v,'Salir')
         see(v,'Entrá a la feria')
+        v.context.close()
+        other=page(w=320)
+        click(other,'Continuar sin cuenta')
+        see(other,'Invitado')
+        see(other,'$0 de $500')
+        ctx2=other.context
+        ctx2.clear_cookies()
+        other.reload()
+        see(other,'Entrá a la feria')
+        other.locator('[name=clave]').fill(recovery)
+        click(other,'Ingresar')
+        see(other,'$372,50 de $500')
+        click(other,'Movimientos')
+        other.get_by_text('#1 · Tierra Roja',exact=False).wait_for()
+        other.get_by_text('#2 · Nudo Sur',exact=False).wait_for()
         assert not errors,errors
-        print('OK - alta, QR, compra, canje cruzado, cierre, saldo y salida en cuatro navegadores')
+        print('OK - QR sin registro, compra, canje, cierre, cookies, alta y acceso desde otro navegador')
         browser.close()
 finally:
     server.terminate()

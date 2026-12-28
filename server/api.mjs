@@ -91,7 +91,7 @@ async function guardarPromo(db, local, data, actor, ahora) {
   return actual;
 }
 
-async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = calcularCredito) {
+async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = calcularCredito, invitado = false) {
   const { clienteId, tipo, numero, pagado, emitido } = data;
   exigir(typeof clienteId === 'string' && clienteId.length > 0 && clienteId.length <= 100 && tipos.includes(tipo)
     && Number.isInteger(numero) && numero > 0 && numero <= 99999999, 400, 'Revisá el cliente y la referencia del ticket.');
@@ -101,7 +101,11 @@ async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = 
   let importes;
   try { importes = calcular(pagado); } catch (e) { throw new ErrorApi(400, e.message); }
   exigir(importes.credito > 0, 400, 'El importe debe generar al menos un centavo de crédito.');
-  const cliente = (await db.query('SELECT id FROM piloto.cuentas WHERE id=$1 AND dni IS NOT NULL', [clienteId])).rows[0];
+  // Solo el flujo autenticado de feria puede indicar que el cliente es invitado.
+  const buscarCliente = invitado
+    ? 'SELECT a.id FROM piloto.cuentas a JOIN piloto.feria_invitados i ON i.cuenta_id=a.id WHERE a.id=$1 AND a.habilitada AND a.dni IS NULL AND a.local_id IS NULL AND NOT a.admin AND i.vence>$2'
+    : 'SELECT id FROM piloto.cuentas WHERE id=$1 AND dni IS NOT NULL';
+  const cliente = (await db.query(buscarCliente, invitado ? [clienteId,ahora] : [clienteId])).rows[0];
   exigir(cliente, 404, 'No encontramos al cliente.');
   const ref = [actor.local_id, tipo, actor.punto, numero];
   // Comparte el bloqueo del local con los canjes para validar el pago en dinero del mismo ticket.
@@ -140,7 +144,8 @@ async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = 
 
 export function crearApi(db, { reloj = () => new Date(), secure = false, feria = null } = {}) {
   const prefijo = feria ? 'tc_feria=' : 'tc_sesion=';
-  const cookie = (valor, ttl) => prefijo + valor + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + ttl + (secure ? '; Secure' : '');
+  const prefijoInvitado = 'tc_feria_inv=';
+  const cookie = (valor, ttl, nombre = prefijo) => nombre + valor + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + ttl + (secure ? '; Secure' : '');
   return async function api(req, res, url) {
     const send = (status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
     try {
@@ -148,7 +153,8 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
       if (req.method === 'POST' && req.headers.origin) {
         exigir(new URL(req.headers.origin).host === req.headers.host, 403, 'El origen de la solicitud no coincide.');
       }
-      const token = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith(prefijo))?.slice(prefijo.length);
+      const leerCookie = nombre => (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith(nombre))?.slice(nombre.length);
+      const token = leerCookie(prefijo);
       if (feria && url.pathname === '/api/feria/alta' && req.method === 'POST') {
         return send(201, await feria.alta(db, await json(req)));
       }
@@ -173,8 +179,27 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
         if (token) await db.query('DELETE FROM piloto.sesiones WHERE hash=$1', [digest(token)]);
         res.setHeader('Set-Cookie', cookie('', 0)); return send(200, {});
       }
-      const actor = token && (await db.query(camposCuenta + ' JOIN piloto.sesiones se ON se.cuenta_id=a.id WHERE se.hash=$1 AND se.vence>$2' + habilitada,
+      let actor = token && (await db.query(camposCuenta + ' JOIN piloto.sesiones se ON se.cuenta_id=a.id WHERE se.hash=$1 AND se.vence>$2' + habilitada,
         [digest(token), ahora.toISOString()])).rows[0];
+      if (feria) {
+        const invitado = leerCookie(prefijoInvitado);
+        if (!actor) actor = await feria.identificar(db, invitado, ahora);
+        if (actor?.renovar) res.setHeader('Set-Cookie', cookie(invitado, feria.duracion, prefijoInvitado));
+        if (url.pathname === '/api/feria/invitado' && req.method === 'POST') {
+          await json(req);
+          if (!actor) {
+            const nueva = await feria.iniciar(db, ahora);
+            res.setHeader('Set-Cookie', cookie(nueva, feria.duracion, prefijoInvitado));
+          }
+          return send(200, { ok: true });
+        }
+        if (url.pathname === '/api/feria/registrar' && req.method === 'POST') {
+          exigir(actor, 401, 'Volvé a abrir tu billetera.');
+          const sesion = await feria.registrar(db, actor, await json(req), ahora);
+          res.setHeader('Set-Cookie', [cookie('', 0, prefijoInvitado), cookie(sesion, 86400)]);
+          return send(200, { ok: true });
+        }
+      }
       exigir(actor, 401, 'Ingresá con tu clave para continuar.');
       if (req.method === 'GET' && url.pathname === '/api/sesion') return send(200, cuenta(actor));
       const ruta = url.pathname, metodo = req.method;

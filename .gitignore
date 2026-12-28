@@ -7,3 +7,14 @@ debug.log
 .DS_Store
 .env*
 !.env.example
+dist-feria/
+.feria-*/
+feria.env
+Accesos.html
+staff_hashes
+postgres_password
+db_password
+api_password
+*.dump
+*.pem
+*.key

@@ -12,7 +12,9 @@ export const dataDir = resolve(process.env.PILOTO_DIRECTORIO || '.tucliente-pilo
 export async function abrirBase({ url = process.env.PILOT_DATABASE_URL, directorio = dataDir, memoria = false } = {}) {
   let db;
   if (url && !memoria) {
-    const pool = new pg.Pool({ connectionString: url });
+    const pool = new pg.Pool({ connectionString: url, connectionTimeoutMillis: 5000, statement_timeout: 15000 });
+    // Los errores de clientes inactivos no deben tumbar el proceso ni exponer la URL.
+    pool.on('error', e => console.error('PostgreSQL perdió una conexión inactiva', e.code || e.name));
     db = {
       query: (sql, params) => pool.query(sql, params), close: () => pool.end(),
       async transaction(fn) {

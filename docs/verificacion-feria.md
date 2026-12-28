@@ -1,0 +1,35 @@
+# Verificación local de la entrega
+
+El 27 de diciembre de 2026 se probó la aplicación en una PC de desarrollo con Docker Desktop, contenedores Linux, Docker Engine 27.4, Compose 2.31, Node 22 en la imagen y PostgreSQL 17. Los resultados de carga sirven para comparar ensayos. No garantizan el rendimiento en el predio ni en el host ARM64.
+
+## Qué se comprobó
+
+- 22 pruebas de la interfaz y dominio, 46 de servidor y 6 de reglas de la feria. TypeScript, build web de la feria y recorrido con Chrome automatizado correctos.
+- Web Nginx, API sin privilegios de administrador, PostgreSQL y servicio de copias saludables. La API no tiene montado el secreto del superusuario.
+- HTTPS en `feria.test` con CA interna temporal. Se verificó el certificado, el rechazo de un origen distinto, las cookies Secure y HttpOnly y que los archivos privados no estén servidos. Las tarjetas de administración y de puestos se generaron para la prueba.
+- Un invitado compró por $12.000 en A y usó un sello en una compra de $6.000 en B. Se rechazó una confirmación duplicada. Saldo final $287,50, neto a pagar en A $600, neto a cobrar en B $225 y comisión bruta $87,50.
+- Se tomó una copia con los movimientos, se restauró en una base diferente y se comparó el informe de control con la misma instantánea. Después de reiniciar la API siguieron registradas las dos operaciones. Se comprobó por separado que el procedimiento rechaza una copia dañada y un destino existente.
+- Se validaron la configuración de Compose con proxy externo y con Caddy, la sintaxis de Bash y el workflow de feria con actionlint. El ensayo local de `deploy/ci/ensayo.sh` terminó con código cero y eliminó su entorno efímero.
+
+## Carga de la API sobre PostgreSQL 17
+
+| Medida | Serie 1 | Serie 2 |
+|---|---:|---:|
+| Cajas | 15 | 15 |
+| Visitantes simultáneos | 45 | 90 |
+| Tiempo medido | 72,54 s | 153,98 s |
+| Solicitudes | 7.165 | 18.393 |
+| Promedio por segundo | 98,77 | 119,45 |
+| Latencia p50 | 44 ms | 66 ms |
+| Latencia p95 | 152 ms | 239 ms |
+| Latencia p99 | 249 ms | 401 ms |
+| Operaciones confirmadas | 810 | 1.620 |
+| Canjes entre puestos | 405 | 810 |
+| Errores | 0 | 0 |
+| Saldos y cierre | Verificados | Verificados |
+
+La segunda serie incluye 810 canjes dentro de las 1.620 operaciones. Las solicitudes incluyen el sondeo de pantallas activas. Se usaron cuentas y bases temporales, sin tráfico contra la aplicación pública. La prueba de carga usa la API de Node en el mismo entorno de prueba que PostgreSQL y no atraviesa el proxy HTTPS.
+
+## Qué debe confirmar el responsable
+
+No se ejecutó el workflow en GitHub ni se desplegó en el host real. Quedan pendientes las comprobaciones de DNS, certificados públicos, permisos del runner y systemd, capacidad en ARM64, restauración desde una réplica fuera del servidor y uso en celulares físicos con la señal de la feria. Ver la [guía del operador](despliegue-feria.md).

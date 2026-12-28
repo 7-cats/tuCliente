@@ -30,6 +30,8 @@ with sync_playwright() as pw:
   qr=t.locator('.posters section').nth(i).locator('svg').last.screenshot()
   target=checker.evaluate("""async data=>{let img=new Image();img.src='data:image/png;base64,'+data;await img.decode();const c=document.createElement('canvas');c.width=img.width;c.height=img.height;let ctx=c.getContext('2d');ctx.drawImage(img,0,0);return jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height)?.data}""",base64.b64encode(qr).decode())
   assert target==url+'#p%02d'%(i+1),target
+  if pilot and i<2:
+   (out/('tuCliente-puesto-%02d.png'%(i+1))).write_bytes(qr)
  print('15/15 QR correctos')
  t.pdf(path=str(out/('tuCliente-carteles-piloto.pdf' if pilot else 'tuCliente-carteles-ensayo.pdf')),format='A4',print_background=True,margin={'top':'14mm','left':'12mm','bottom':'14mm','right':'12mm'})
  if pilot:

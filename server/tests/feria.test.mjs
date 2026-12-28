@@ -160,8 +160,12 @@ test('Feria · quince puestos simultáneos y reapertura de la base en disco', as
       .map(async (a, i) => {
         const v = dispositivo(),
           c = dispositivo();
-        const { clave } = await v({ nombre: 'Tilo', dni: String(33000000 + i) }, 'feria/alta');
-        await v({ clave }, 'ingresar');
+        if (i % 2 === 0) {
+          await v({}, 'feria/invitado');
+        } else {
+          const { clave } = await v({ nombre: 'Tilo', dni: String(33000000 + i) }, 'feria/alta');
+          await v({ clave }, 'ingresar');
+        }
         await c({ clave: a.clave }, 'ingresar');
         await v({ kind: 'join', i });
         const { queue } = await c();
@@ -179,6 +183,7 @@ test('Feria · quince puestos simultáneos y reapertura de la base en disco', as
   await Promise.all(
     visitantes.map(async (v, i) => {
       const s = await v();
+      assert.equal(s.guest, i % 2 === 0);
       assert.equal(s.credit, (i + 1) * 45000);
       assert.equal(s.history.length, 1);
       assert.equal(s.history[0].i, i);

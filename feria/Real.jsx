@@ -48,62 +48,115 @@ function Hero({ s }) {
     </section>
   );
 }
-function Entry({ busy, enter }) {
-  const [register, change] = useState(asId() !== null);
+function Login({ busy, enter }) {
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        enter(new FormData(e.currentTarget).get('clave').trim());
+      }}
+    >
+      <label>
+        Clave privada
+        <input
+          name="clave"
+          type="password"
+          required
+          placeholder="Pegá tu clave o escaneá tu QR"
+          autoComplete="current-password"
+        />
+      </label>
+      <button disabled={busy} className="outline">
+        Ingresar
+      </button>
+    </form>
+  );
+}
+function Entry({ busy, enter, visit }) {
   return (
     <>
       <Hero />
-      <form
-        className="card stack entryForm"
-        onSubmit={(e) => {
-          e.preventDefault();
-          enter(Object.fromEntries(new FormData(e.target)), register);
-        }}
-      >
-        <h2>{asId() !== null ? 'Estás en el puesto ' + no(asId()) : 'Entrá a la feria'}</h2>
-        <div className="seg">
-          {['Tengo clave', 'Primera visita'].map((label, k) => (
-            <button key={k} type="button" aria-pressed={register === !!k} onClick={() => change(!!k)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {register ? (
-          <>
-            <label>
-              Nombre de prueba
-              <input
-                name="nombre"
-                autoComplete="off"
-                maxLength={40}
-                minLength={2}
-                placeholder="Ej. Luna"
-                required
-              />
-            </label>
-            <label>
-              DNI ficticio
-              <input
-                name="dni"
-                inputMode="numeric"
-                maxLength={10}
-                placeholder="Usá un número inventado"
-                required
-              />
-            </label>
-          </>
-        ) : (
-          <label>
-            Clave privada
-            <input name="clave" type="password" required placeholder="Pegá tu clave o escaneá tu QR" />
-          </label>
-        )}
-        <button disabled={busy} className="cta">
-          {register ? 'Crear billetera' : 'Ingresar'}
+      <div className="card stack entryForm">
+        <h2>Entrá a la feria</h2>
+        <button className="cta" disabled={busy} onClick={() => visit(null)}>
+          Continuar sin cuenta
         </button>
-        <small>Prueba en red local. Usá solo datos inventados. Los sellos no tienen valor real.</small>
-      </form>
+        <small>
+          Podés sumar y canjear con este navegador. Si borrás las cookies o se vencen, perdés el acceso sin
+          una cuenta.
+        </small>
+        <Login busy={busy} enter={enter} />
+        <small>Ensayo con datos ficticios. Los sellos no tienen valor real.</small>
+      </div>
     </>
+  );
+}
+function nuevaClave() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
+}
+function Guardar({ busy, register, credit, login }) {
+  const [clave] = useState(nuevaClave);
+  const [copied, mark] = useState(false);
+  const ref = useRef(null);
+  async function copy() {
+    ref.current.select();
+    try {
+      await navigator.clipboard.writeText(clave);
+      mark(true);
+    } catch {
+      ref.current.focus();
+      ref.current.setSelectionRange(0, clave.length);
+    }
+  }
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        register({ ...Object.fromEntries(new FormData(e.currentTarget)), clave });
+      }}
+    >
+      <h2>Guardá tu billetera</h2>
+      <p>Con una cuenta podés recuperar tus {$(credit)} de crédito y tus movimientos desde otro celular.</p>
+      <label>
+        Nombre de prueba
+        <input
+          name="nombre"
+          autoComplete="off"
+          maxLength={40}
+          minLength={2}
+          placeholder="Ej. Luna"
+          required
+        />
+      </label>
+      <label>
+        DNI ficticio
+        <input name="dni" inputMode="numeric" maxLength={10} placeholder="Usá un número inventado" required />
+      </label>
+      <label>
+        Tu nueva clave privada
+        <input className="privateKey" ref={ref} value={clave} readOnly onClick={(e) => e.target.select()} />
+      </label>
+      <button className="soft" type="button" onClick={copy}>
+        {copied ? 'Clave copiada' : 'Copiar clave'}
+      </button>
+      <small>
+        Guardala antes de continuar. Vas a necesitar esta clave para volver a entrar. No la compartas.
+      </small>
+      <label className="check">
+        <input type="checkbox" required />
+        Ya guardé mi clave
+      </label>
+      <button className="cta" disabled={busy}>
+        Crear mi cuenta
+      </button>
+      <button type="button" onClick={login}>
+        Ya tengo cuenta
+      </button>
+    </form>
   );
 }
 function Recibo({ s }) {
@@ -136,13 +189,15 @@ function Turno({ s, q, send }) {
     <section className="card stack turn">
       <header>
         <h3>
-          {visitor ? s.shops[q.i].name : q.name} · #{q.id}
+          {visitor ? s.shops[q.i].name : q.name} · <span className="ticketNumber">#{q.id}</span>
         </h3>
         <small>Vence en {Math.max(0, Math.ceil((q.end - s.now) / 1000))} s</small>
       </header>
       {q.stage === 'wait' ? (
         visitor ? (
-          <p>Ya estás en la fila. Esperá a que el puesto cargue tu compra.</p>
+          <p>
+            Decile al puesto tu número de turno. Cuando cargue la compra, revisá el importe y confirmá acá.
+          </p>
         ) : (
           <Checkout key={q.id} s={s} i={s.i} q={q} send={send} />
         )
@@ -232,8 +287,7 @@ function App() {
     [offline, disconnect] = useState(false),
     [busy, loading] = useState(false),
     [modal, display] = useState(''),
-    [i, pick] = useState(asId() ?? 0),
-    [key, save] = useState(null);
+    [i, pick] = useState(asId() ?? 0);
   const revision = useRef(0),
     blocked = useRef(false),
     edition = useRef(null),
@@ -253,20 +307,24 @@ function App() {
       disconnect(true);
       return;
     }
-    if (e.status === 401) {
+    if (e.status === 401 && (!s || !s.guest)) {
       set(null);
       display('');
       edition.current = null;
     }
     error(e.message);
   }
-  async function refresh() {
+  async function refresh(changing = false) {
     const seq = ++revision.current;
     reading.current = true;
     try {
       const data = await api('feria' + (edition.current ? '?ed=' + edition.current : ''));
       if (seq !== revision.current) return;
-      if (s && (s.role !== data.role || s.i !== data.i || s.name !== data.name)) {
+      if (
+        !changing &&
+        s &&
+        (s.role !== data.role || s.i !== data.i || s.name !== data.name || s.guest !== data.guest)
+      ) {
         location.reload();
         return;
       }
@@ -284,7 +342,7 @@ function App() {
       if (seq === revision.current) reading.current = false;
     }
   }
-  async function run(fn) {
+  async function run(fn, changing = false) {
     if (blocked.current) return;
     blocked.current = true;
     revision.current++;
@@ -294,10 +352,11 @@ function App() {
     try {
       await fn();
       disconnect(false);
-      await refresh();
+      await refresh(changing);
     } catch (e) {
       failure(e);
-      if (e.status === 409 && s) {
+      if (!s && e.status && e.status !== 401) await refresh();
+      if (e.status === 409 && s && !changing) {
         display('');
         await refresh();
       }
@@ -306,16 +365,49 @@ function App() {
       loading(false);
     }
   }
-  function enter(data, register = false) {
+  function enter(clave) {
     run(async () => {
-      const clave = register ? (await api('feria/alta', data)).clave : data.clave.trim();
-      if (register) save(clave);
       await api('ingresar', { clave });
       edition.current = null;
-    });
+      hide();
+    }, true);
+  }
+  function register(data) {
+    run(async () => {
+      await api('feria/registrar', data);
+      hide();
+    }, true);
+  }
+  function visit(index) {
+    run(async () => {
+      const open = async () => {
+        await api('feria/invitado', {});
+        const wallet = await api('feria');
+        if (index === null) return;
+        // Consumir el enlace una vez. Actualizar la página no crea otro turno.
+        history.replaceState(null, '', '/');
+        if (wallet.role !== 'Visitante') {
+          error('Este QR es para visitantes. Abrilo en el celular del cliente.');
+          return;
+        }
+        if (wallet.queue.length) {
+          if (wallet.queue[0].i !== index)
+            error('Tenés otro turno en curso. Terminalo antes de cambiar de puesto.');
+          return;
+        }
+        if (wallet.closed || !wallet.shops[index]?.active) {
+          error('Este puesto no está atendiendo en este momento.');
+          return;
+        }
+        await api('feria', { kind: 'join', i: index, ed: wallet.ed });
+      };
+      if (navigator.locks) await navigator.locks.request('tucliente-feria-visita', open);
+      else await open();
+    }, true);
   }
   useEffect(() => {
-    if (login) enter({ clave: login });
+    if (login) enter(login);
+    else if (asId() !== null) visit(asId());
     else refresh();
     const onHash = () => {
       if (location.hash) location.reload();
@@ -339,14 +431,11 @@ function App() {
     org = s?.role === 'Organización',
     q = s?.queue[0];
   useEffect(() => {
-    if (visitor && asId() !== null && !q && !key) show('join');
-  }, [visitor, key]);
-  useEffect(() => {
-    if (visitor && q && !key) {
+    if (visitor && q) {
       display('');
       document.querySelector('.turn')?.scrollIntoView({ block: 'nearest' });
     }
-  }, [visitor, q?.stage, key]);
+  }, [visitor, q?.stage]);
   function send(a) {
     if (offline) return;
     run(async () => {
@@ -391,7 +480,7 @@ function App() {
             <QRCodeSVG value={url(j)} size={300} marginSize={4} />
             <h2>Escaneá para sumar sellos</h2>
             <p>Usalos en cualquiera de los 15 puestos.</p>
-            <strong>PRUEBA EN RED LOCAL · SIN VALOR REAL</strong>
+            <strong>DEMO DE FERIA · SIN VALOR REAL</strong>
           </section>
         ))}
       </div>
@@ -412,21 +501,26 @@ function App() {
           </div>
           {s && (
             <>
-              <small>{s.role}</small>
-              <button
-                className="tag"
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await api('salir', {});
-                    save(null);
-                    hide();
-                    set(null);
-                  })
-                }
-              >
-                Salir
-              </button>
+              <small>{s.guest ? 'Invitado' : s.role}</small>
+              {s.guest ? (
+                <button className="tag" onClick={() => show('save')}>
+                  Crear cuenta
+                </button>
+              ) : (
+                <button
+                  className="tag"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await api('salir', {});
+                      hide();
+                      set(null);
+                    }, true)
+                  }
+                >
+                  Salir
+                </button>
+              )}
             </>
           )}
         </div>
@@ -436,7 +530,7 @@ function App() {
         {s === undefined ? (
           <p>Cargando la feria…</p>
         ) : !s ? (
-          <Entry busy={busy} enter={enter} />
+          <Entry busy={busy} enter={enter} visit={visit} />
         ) : (
           <>
             {visitor ? (
@@ -444,20 +538,41 @@ function App() {
                 <Hero s={s} />
                 <div className="profile">
                   <button onClick={() => show('history')}>
-                    <strong>{s.name[0]}</strong>Hola, {s.name}
+                    {s.guest ? (
+                      'Mi billetera'
+                    ) : (
+                      <>
+                        <strong>{s.name[0]}</strong>Hola, {s.name}
+                      </>
+                    )}
                   </button>
                   <button onClick={() => show('info')}>¿Cómo funciona?</button>
                 </div>
                 {q ? <Turno s={s} q={q} send={send} /> : <Recibo s={s} />}
                 <div className="grid">
-                  <Wallet
-                    credit={s.credit}
-                    history={() => show('history')}
-                    closed={s.closed}
-                    select={() =>
-                      q ? document.querySelector('.turn')?.scrollIntoView({ block: 'center' }) : open(i)
-                    }
-                  />
+                  <div className="walletColumn">
+                    <Wallet
+                      credit={s.credit}
+                      history={() => show('history')}
+                      closed={s.closed}
+                      select={() =>
+                        q ? document.querySelector('.turn')?.scrollIntoView({ block: 'center' }) : open(i)
+                      }
+                    />
+                    {s.guest && (
+                      <div className="guestSave">
+                        <b>Tu saldo queda en este navegador</b>
+                        <p>
+                          Creá una cuenta antes de borrar las cookies o cambiar de navegador. Si la cookie
+                          vence, también perdés el acceso como invitado.
+                        </p>
+                        <div>
+                          <button onClick={() => show('save')}>Guardar mi billetera</button>
+                          <button onClick={() => show('login')}>Ya tengo cuenta</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <MapView s={s} open={open} />
                 </div>
                 <Offers s={s} credit={s.credit} open={open} />
@@ -476,24 +591,30 @@ function App() {
             ) : (
               <Puesto s={s} send={send} show={show} />
             )}
-            <small className="note">Ensayo local · Datos ficticios · Sin valor real</small>
+            <small className="note">Demo de feria · Datos ficticios · Sin valor real</small>
           </>
         )}
       </main>
 
-      {key && (
-        <Dialog close={() => save(null)}>
-          <h2>Guardá tu clave privada</h2>
-          <p>La vas a necesitar para volver a entrar a tu billetera. Guardala antes de continuar.</p>
-          <code style={{ overflowWrap: 'anywhere' }}>{key}</code>
-          <button className="cta" onClick={() => save(null)}>
-            Ya la guardé
-          </button>
-        </Dialog>
-      )}
-      {s && modal && !key && (
+      {s && modal && (
         <Dialog close={hide}>
           {status}
+          {modal === 'save' && s.guest && (
+            <Guardar busy={busy} credit={s.credit} register={register} login={() => show('login')} />
+          )}
+          {modal === 'login' && s.guest && (
+            <>
+              <h2>Entrar con mi cuenta</h2>
+              <p>
+                Tu saldo de invitado queda separado. Para volver a él en este navegador, salí de la cuenta.
+              </p>
+              {q ? (
+                <p>Terminá o cancelá tu turno antes de cambiar de billetera.</p>
+              ) : (
+                <Login busy={busy} enter={enter} />
+              )}
+            </>
+          )}
           {modal === 'join' && (
             <>
               <h2>Estoy en un puesto</h2>
@@ -504,9 +625,7 @@ function App() {
                   </option>
                 ))}
               </select>
-              <p>
-                Tu nombre aparece en la caja cuando avisás. Revisá el importe y los sellos antes de confirmar.
-              </p>
+              <p>Decile tu número de turno a la caja. Revisá el importe y los sellos antes de confirmar.</p>
               {p.offer && row(p.title, fmt(p.cost))}
               {s.closed || !p.active || q ? (
                 <p>{q ? 'Ya tenés un turno pendiente.' : 'El puesto no está atendiendo.'}</p>

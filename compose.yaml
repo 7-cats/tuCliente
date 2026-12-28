@@ -1,0 +1,114 @@
+name: tucliente-feria
+x-service: &defaults
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  db:
+    <<: *defaults
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_DB: tucliente
+    secrets: [postgres_password, db_password, api_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d tucliente"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+    stop_grace_period: 60s
+
+  api:
+    <<: *defaults
+    image: "${COMPOSE_PROJECT_NAME}-api:${FERIA_RELEASE:-latest}"
+    build: { context: ., target: api }
+    environment:
+      FERIA_DOMAIN: ${FERIA_DOMAIN:?Falta FERIA_DOMAIN}
+      PGDATABASE: ${PGDATABASE:-tucliente}
+    secrets: [api_password, staff_hashes]
+    networks: [private,frontend]
+    depends_on:
+      db: { condition: service_healthy }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 4
+      start_interval: 2s
+      start_period: 20s
+
+  web:
+    <<: *defaults
+    image: "${COMPOSE_PROJECT_NAME}-web:${FERIA_RELEASE:-latest}"
+    build: { context: ., target: web }
+    environment:
+      FERIA_DOMAIN: ${FERIA_DOMAIN:?Falta FERIA_DOMAIN}
+      NGINX_ENVSUBST_FILTER: "^FERIA_DOMAIN$$"
+    ports: ["127.0.0.1:${FERIA_PORT:-4188}:8080"]
+    networks: [frontend]
+    depends_on:
+      api: { condition: service_healthy }
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","wget","-qO-","http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 4
+      start_interval: 2s
+      start_period: 15s
+
+  backup:
+    <<: *defaults
+    image: "${COMPOSE_PROJECT_NAME}-backup:${FERIA_RELEASE:-latest}"
+    build: { context: ., target: backup }
+    environment:
+      PGHOST: db
+      PGUSER: tucliente
+      PGDATABASE: ${PGDATABASE:-tucliente}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    depends_on:
+      api: { condition: service_healthy }
+    secrets: [db_password]
+    networks: [private]
+    volumes: [backups:/backups]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","sh","/ops/health.sh"]
+      interval: 1m
+      timeout: 20s
+      retries: 2
+      start_interval: 4s
+      start_period: 60s
+
+networks:
+  private: { internal: true }
+  frontend:
+volumes:
+  pgdata:
+  backups:
+secrets:
+  postgres_password:
+    file: ${FERIA_SECRETS_DIR:?Generá la configuración de la feria}/postgres_password
+  db_password:
+    file: ${FERIA_SECRETS_DIR:?Generá la configuración de la feria}/db_password
+  api_password:
+    file: ${FERIA_SECRETS_DIR:?Generá la configuración de la feria}/api_password
+  staff_hashes:
+    file: ${FERIA_SECRETS_DIR:?Generá la configuración de la feria}/staff_hashes

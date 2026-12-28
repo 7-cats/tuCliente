@@ -9,6 +9,10 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run && node --test server/tests/*.test.mjs",
+    "test:carga": "node scripts/carga-feria.mjs",
+    "test:postgres": "node scripts/probar-postgres.mjs",
+    "feria:preparar": "node deploy/preparar.mjs",
+    "build:feria": "node deploy/build-web.mjs",
     "feria": "node feria/piloto.mjs",
     "piloto:preparar": "node server/accesos.mjs",
     "piloto:admin": "node server/accesos.mjs --admin",
@@ -43,6 +47,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "0.25.12",
     "typescript": "~5.6.3",
     "vite": "^6.0.3",
     "vitest": "^2.1.8"

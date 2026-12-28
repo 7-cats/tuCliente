@@ -1,5 +1,7 @@
 # tuCliente · by Seven Cats
 
+**Entrega de la feria** · [Guía de despliegue con Docker y PostgreSQL](docs/despliegue-feria.md) · [Prueba de carga](docs/carga-feria.md) · [Respaldo y restauración](deploy/backup/README.md)
+
 Plataforma de **fidelización de clientes para cualquier comercio**. Los clientes juntan **sellos** según las reglas de cada comercio, los canjean por premios y, gracias a la **red de intercambio**, pueden usar los sellos de un comercio en otro de un rubro distinto.
 
 El **piloto multicomercio** tiene sesiones de cliente, caja, responsable de local y administración de Seven Cats. Las cuatro usan los mismos movimientos en el servidor. Hay versiones web, [Android e iOS](docs/app-movil.md). La demo v0.1 funciona aparte con datos en el navegador.

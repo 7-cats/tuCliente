@@ -1276,3 +1276,65 @@ dialog::backdrop {
     font-size: 13px;
   }
 }
+
+.walletColumn {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.walletColumn .wallet {
+  flex: 1;
+}
+.guestSave {
+  background: #ffecd5;
+  padding: 16px 20px 10px;
+  border-radius: 20px;
+  line-height: 1.4;
+}
+.guestSave p {
+  margin: 5px 0 2px;
+  font-size: 14px;
+}
+.guestSave div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+.guestSave button {
+  color: #9a382f;
+  font-size: 14px;
+  text-align: left;
+}
+input.privateKey {
+  font-family: monospace;
+  letter-spacing: 0;
+  font-size: clamp(11px, 3.25vw, 16px);
+  padding: 8px;
+  min-width: 0;
+}
+@media (max-width: 375px) {
+  .liveBrand b {
+    display: none;
+  }
+  .top:has(.liveBrand) {
+    gap: 6px;
+  }
+}
+
+.turn .ticketNumber {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 10px;
+  background: #dff2e5;
+  color: #134b3d;
+  border-radius: 10px;
+  font-size: 1.2em;
+}
+.turn header {
+  flex-wrap: wrap;
+}
+.turn h3 {
+  overflow-wrap: anywhere;
+}

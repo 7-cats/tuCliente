@@ -4,7 +4,7 @@ Usá una Wi-Fi de confianza, sin aislamiento entre equipos. La PC que corre el s
 
 ## Preparar los teléfonos
 
-Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde la raíz del repo. Escaneá una tarjeta por teléfono con la cámara. Podés usar distintos perfiles de navegador para separar cuentas. Las pestañas normales de un mismo navegador comparten sesión. Para cambiar de cuenta, tocá Salir y escaneá el nuevo acceso. Las sesiones duran 24 horas. Conservá las claves en privado, incluso después de salir.
+Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde la raíz del repo. Escaneá las tarjetas privadas de caja, responsable y organización en sus teléfonos. Para probar como visitante alcanza con escanear el cartel público. Podés usar distintos perfiles de navegador para separar cuentas. Las pestañas normales de un mismo navegador comparten sesión. Para cambiar de cuenta, tocá Salir y escaneá el nuevo acceso. Las sesiones iniciadas con clave duran 24 horas. Conservá las claves en privado, incluso después de salir.
 
 | Cuenta | Qué puede hacer |
 | --- | --- |
@@ -13,13 +13,19 @@ Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde l
 | Responsable | Operar su caja, editar su promoción y ver los totales de su puesto para la edición actual. |
 | Organización | Ver datos agregados, imprimir los QR públicos, ajustar el aporte, pausar puestos, cerrar y abrir ediciones y descargar el CSV. |
 
-El QR de cada cartel público solo indica el puesto. También se puede elegir desde el plano. Para registrar otra billetera, elegí Primera visita y guardá la clave privada que se muestra una vez. El DNI ficticio identifica la cuenta y por sí solo no habilita el acceso. No hay recuperación automática de claves.
+## Billetera sin registro
+
+El cartel público abre un turno en el puesto. La caja ve «Invitado» y el número que muestra la persona en su pantalla. No hace falta completar datos. El QR por sí solo no acredita ni gasta sellos. La persona confirma el monto en su celular. Si ya hay un turno activo, volver a escanear no genera otro. Desde la portada también se puede elegir **Continuar sin cuenta** y seleccionar el puesto en el plano.
+
+Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
+
+Para conservar los sellos al cambiar de equipo, elegí **Guardar mi billetera**, ingresá nombre y DNI ficticios, guardá tu clave y confirmá. Se mantiene la misma billetera, incluido el crédito que todavía no completó un sello. La cookie anterior deja de ser válida. Podés ingresar con la clave desde otro navegador. El DNI solo no habilita el acceso. Si ya tenés otra cuenta, iniciar sesión en ella no fusiona los saldos. Al salir volvés al invitado de ese navegador si sigue disponible.
 
 ## Recorrido de cinco minutos
 
-1. Abrí Mora en un celular, Caja 01 en otro y Responsable 02 en un tercero. Con dos celulares, cambiá de cuenta en el segundo cuando termine la primera compra. Abrí Organización en la PC haciendo clic en su tarjeta.
-2. Desde Mora, tocá Estoy en un puesto y avisá a Tierra Roja. También podés escanear su QR público con el mismo navegador. Cotejá el número de turno. La caja carga $30.000 con acumulación, pide confirmación y Mora confirma. Con el aporte de ensayo del 5% y la comisión del 10% del aporte, quedan dos sellos completos y $350 de avance.
-3. En Nudo Sur repetí el aviso. Cargá $1.000, elegí un sello y dejá activada la acumulación. Mora revisa y aprueba. La caja debe ver el turno confirmado por $500. La billetera conserva un sello y $372,50 de avance. El dinero se cobra por fuera de la aplicación.
+1. Abrí Caja 01 y Responsable 02 en dos celulares. Usá otro celular con un navegador limpio para el visitante. Con dos celulares, cambiá de cuenta en el segundo cuando termine la primera compra. Abrí Organización en la PC haciendo clic en su tarjeta.
+2. Con el teléfono de visitante, escaneá el QR público de Tierra Roja. Verificá que el turno aparezca sin pedir datos. Cotejá el número de turno. La caja carga $30.000 con acumulación, pide confirmación y el visitante confirma. Con el aporte de ensayo del 5% y la comisión del 10% del aporte, quedan dos sellos completos y $350 de avance.
+3. Cerrá la pestaña y escaneá el QR de Nudo Sur con el mismo navegador. Cargá $1.000, elegí un sello y dejá activada la acumulación. El visitante revisa y aprueba. La caja debe ver el turno confirmado por $500. La billetera conserva un sello y $372,50 de avance. El dinero se cobra por fuera de la aplicación.
 4. En una edición inicialmente vacía, Organización verá $1.500 a pagar por Tierra Roja, $475 a cobrar por Nudo Sur y $152,50 de comisión bruta de Seven Cats. La variación de billeteras es $872,50. El cierre de edición es operativo y no ejecuta la liquidación bancaria mensual.
 5. Probá rechazar una operación y comprobar que no cambia el saldo. Cada etapa del turno dura cinco minutos. Una vez vacías las filas, cerrá y abrí otra edición. El saldo continúa. El porcentaje es provisorio y se cambia desde Organización con los turnos resueltos.
 
@@ -43,5 +49,5 @@ La base PGlite persistente, las tarjetas y las claves iniciales viven en `.tucli
 
 - `npm test` incluye permisos, intentos simultáneos, 15 puestos y persistencia al reabrir una base temporal.
 - `node --test feria/modelo.test.mjs` verifica las reglas de la maqueta.
-- `python feria/ensayo.py` usa Playwright con Chrome y cuatro contextos independientes en una base efímera.
+- `python feria/ensayo.py` usa Playwright con Chrome y cinco contextos independientes en una base efímera.
 - `python feria/carteles.py http://192.168.1.21:4186/ --piloto` requiere el servidor en esa dirección. Verifica los 15 QR, produce un PDF en outputs del espacio de trabajo y cierra la sesión de prueba.

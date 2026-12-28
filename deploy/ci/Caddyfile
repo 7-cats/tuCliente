@@ -1,0 +1,10 @@
+{
+  auto_https disable_redirects
+}
+feria.test {
+  tls internal
+  header Strict-Transport-Security "max-age=86400"
+  reverse_proxy web:8080 {
+    header_up X-Real-IP {remote_host}
+  }
+}
