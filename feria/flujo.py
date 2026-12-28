@@ -8,7 +8,7 @@ server=sp.Popen(['node','servidor.mjs'],cwd=root,env=dict(os.environ,FERIA_HOST=
 try:
  url=server.stdout.readline().strip()
  with sync_playwright() as pw:
-  b=pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe',headless=True)
+  b=pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe',headless=True,args=['--use-fake-device-for-media-stream'])
   def page(width):
    p=b.new_page(viewport=dict(width=width,height=826));p.set_default_timeout(6500)
    p.on('pageerror',lambda e:print('Error:',e));return p
@@ -43,7 +43,7 @@ try:
    see(c,'+$247,50')
    click(c,'Pedir confirmación');see(v,'Aprobar canje')
   cafe();click(v,'Rechazar');see(c,'Sin visitantes en fila');assert v.locator('.stamp').count()==1
-  click(v,'Estoy en un puesto');cafe()
+  click(v,'Estoy en un puesto');click(v,'Elegir puesto manualmente');cafe()
   shot(v,'canje');click(v,'Aprobar canje');see(c,'Sin visitantes en fila')
   see(v,'$287,50 de $500');assert v.locator('.stamp').count()==0
   click(c,'Organización');c.set_viewport_size(dict(width=1200,height=850));shot(c,'organizacion')

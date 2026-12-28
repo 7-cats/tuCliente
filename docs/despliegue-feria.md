@@ -149,6 +149,7 @@ node --test feria/modelo.test.mjs
 python3 -m unittest discover -s deploy/automatico -p 'test_*.py'
 npm run build:feria
 python3 -m pip install playwright==1.52.0
+python3 -B feria/escaner.test.py
 FERIA_PROBAR_CHROME=1 bash deploy/ci/ensayo.sh
 ```
 

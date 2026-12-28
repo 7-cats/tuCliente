@@ -6,6 +6,7 @@ import { leerPesos } from '../shared/credito.mjs';
 import { initial, change, no, peso as $, S, balance, stats, monto } from './modelo.mjs';
 import { Panorama, Product } from './arte';
 import { SelectorSellos } from './SelectorSellos';
+import { EscanerPuesto } from './EscanerPuesto';
 const web = location.protocol.startsWith('http') && /\/feria-[a-f0-9]{20}\/$/.test(location.pathname),
   root = location.href.split('#')[0],
   key = 'feria-v1:' + root;
@@ -800,7 +801,7 @@ function App() {
                     document.querySelector('.turn')?.scrollIntoView({ block: 'center' });
                   } else {
                     create(false);
-                    show('join');
+                    show('scanner');
                   }
                 }}
               />
@@ -992,6 +993,20 @@ function App() {
               )}
             </>
           )}
+          {modal === 'scanner' &&
+            (s.closed || q ? (
+              <p>{q ? 'Tenés un turno en curso.' : 'Edición cerrada'}</p>
+            ) : (
+              <EscanerPuesto
+                cantidad={s.shops.length}
+                cartel={url}
+                elegir={(j) => {
+                  shop(j);
+                  show('join');
+                }}
+                manual={() => show('join')}
+              />
+            ))}
           {modal === 'join' && (
             <form
               className="stack"
