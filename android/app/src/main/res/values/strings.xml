@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">tuCliente</string>
+    <string name="title_activity_main">tuCliente</string>
+    <string name="package_name">ar.com.sevencats.tucliente</string>
+    <string name="custom_url_scheme">ar.com.sevencats.tucliente</string>
+</resources>

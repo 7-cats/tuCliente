@@ -5,7 +5,7 @@ import { balance, byId, customersOf, nextReward } from '../../domain/queries';
 import { calculateStamps } from '../../domain/rules';
 import { enrollCustomer, findCustomer, recordPurchase, type CustomerInput } from '../../domain/services';
 import type { Customer, Purchase } from '../../domain/types';
-import { initials, money, plural, toDateInput } from '../../lib/format';
+import { dniSinPuntos, initials, money, nombreParaBusqueda, plural, toDateInput } from '../../lib/format';
 import { Icon } from '../../components/Icon';
 import { Field, Modal, NumberInput, PageHead } from '../../components/ui';
 import { StampCard } from '../../components/StampCard';
@@ -31,13 +31,14 @@ export function NewPurchase() {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const nombre = nombreParaBusqueda(q);
     if (!q) return [];
     const digits = q.replace(/\D/g, '');
     return members
       .filter(
         (c) =>
-          c.name.toLowerCase().includes(q) ||
-          (digits.length >= 3 && (c.phone?.replace(/\D/g, '').includes(digits) || c.dni?.includes(digits))) ||
+          (nombre && nombreParaBusqueda(c.name).includes(nombre)) ||
+          (digits.length >= 3 && (c.phone?.replace(/\D/g, '').includes(digits) || dniSinPuntos(c.dni).includes(digits))) ||
           c.email?.toLowerCase().includes(q),
       )
       .slice(0, 6);

@@ -46,6 +46,13 @@ describe('clientes', () => {
   it('exige un dato de contacto', () => {
     expect(() => enrollCustomer(s.db, s.cafe, { name: 'X' })).toThrow(DomainError);
   });
+
+  it('encuentra sin puntos un DNI guardado con puntos, incluso en otro comercio', () => {
+    s.db.customers[0].dni = '32.123.456';
+    const r = enrollCustomer(s.db, s.libro, { name: 'Ana', dni: '32123456' }, now);
+    expect(r.value.id).toBe(s.ana);
+    expect(r.db.customers).toHaveLength(1);
+  });
 });
 
 describe('compras', () => {

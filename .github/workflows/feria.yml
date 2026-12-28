@@ -1,0 +1,79 @@
+name: TuCliente - Feria en producción
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      accion:
+        type: choice
+        description: Acción de la persona responsable
+        required: true
+        default: validar
+        options: [validar, publicar]
+      revision:
+        description: SHA completo revisado, obligatorio para publicar desde main
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'push' && 'tucliente-feria' || inputs.accion == 'publicar' && 'tucliente-feria' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Validar la selección de despliegue
+        if: inputs.accion == 'publicar'
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$REVISION"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: node --test feria/modelo.test.mjs
+      - run: python3 -m unittest discover -s deploy/automatico -p 'test_*.py'
+      - run: npm run build:feria
+      - run: bash deploy/ci/ensayo.sh
+
+  publicar:
+    if: >-
+      github.repository == '7-cats/tuCliente' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (inputs.accion == 'publicar' && inputs.revision == github.sha))
+    needs: verificar
+    environment:
+      name: feria-produccion
+      url: https://tucliente.sevencats.com.ar/
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # El VPS solo acepta el SHA de main con verificar en verde y este job en curso.
+      - name: Esperar la revisión en producción y comprobar HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=https://tucliente.sevencats.com.ar
+          get() { curl -fsS --connect-timeout 5 --max-time 15 --max-filesize 10000000 "$url$1"; }
+          for intento in {1..100}; do
+            if [[ "$(get "/deploy-revision.txt?release=$GITHUB_SHA")" == "$GITHUB_SHA" ]] &&
+               get /health/ready | grep -q '"ok":true' &&
+               get / | grep -F '/feria.js' >/dev/null &&
+               get /feria.js | grep -F 'feria/invitado' >/dev/null; then
+              echo "Versión $GITHUB_SHA disponible en $url"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo '::error::El VPS no confirmó la revisión. Revisar tucliente-deploy.service y el marcador pendiente.'
+          exit 1

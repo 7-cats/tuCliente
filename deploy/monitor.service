@@ -1,0 +1,10 @@
+[Unit]
+Description=Verificar web, API, PostgreSQL, backup y HTTPS de la feria
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=tomas
+Environment=FERIA_ROOT=/home/tomas/dockers/tucliente-feria
+ExecStart=:/bin/bash -ec 'exec bash "$FERIA_ROOT/releases/$(cat "$FERIA_ROOT/actual")/deploy/operar.sh" comprobar'
+TimeoutStartSec=120

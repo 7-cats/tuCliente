@@ -1,0 +1,11 @@
+# Para un proxy que ya corre en una red Docker del host.
+services:
+  web:
+    networks:
+      frontend:
+      proxy:
+        aliases: [tucliente-feria-web]
+networks:
+  proxy:
+    name: ${FERIA_PROXY_NETWORK:?Indicá el nombre de la red externa del proxy}
+    external: true

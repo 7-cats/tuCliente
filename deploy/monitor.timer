@@ -1,0 +1,10 @@
+[Unit]
+Description=Comprobar tuCliente cada dos minutos
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+Unit=tucliente-feria.service
+
+[Install]
+WantedBy=timers.target

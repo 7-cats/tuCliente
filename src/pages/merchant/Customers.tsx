@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBusiness, useStore } from '../../data/store';
 import { customerStats, customersOf } from '../../domain/queries';
-import { initials, money, relativeDays } from '../../lib/format';
+import { dniSinPuntos, initials, money, nombreParaBusqueda, relativeDays } from '../../lib/format';
 import { Icon } from '../../components/Icon';
 import { Empty, PageHead } from '../../components/ui';
 import { NewCustomerModal } from './NewPurchase';
@@ -19,13 +19,14 @@ export function Customers() {
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
+    const nombre = nombreParaBusqueda(term);
     const digits = term.replace(/\D/g, '');
     const list = customersOf(db, business.id)
       .filter(
         (c) =>
           !term ||
-          c.name.toLowerCase().includes(term) ||
-          (digits && (c.phone?.replace(/\D/g, '').includes(digits) || c.dni?.includes(digits))) ||
+          (nombre && nombreParaBusqueda(c.name).includes(nombre)) ||
+          (digits && (c.phone?.replace(/\D/g, '').includes(digits) || dniSinPuntos(c.dni).includes(digits))) ||
           c.email?.toLowerCase().includes(term),
       )
       .map((c) => customerStats(db, business.id, c));
