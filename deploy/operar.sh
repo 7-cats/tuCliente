@@ -71,6 +71,7 @@ case "${1:-}" in
   publicar|volver)
     exec 9>"$root/publicar.lock"
     flock -n 9 || { echo 'Ya hay una publicación en curso.' >&2; exit 1; }
+    [[ ! -e "$root/config/.rotacion.json" ]] || { echo 'Completá la rotación pendiente.' >&2; exit 1; }
     umask 077
     mkdir -p "$root/releases"
     if [[ "$1" == publicar ]]; then
