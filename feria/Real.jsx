@@ -678,17 +678,19 @@ function App() {
                       }
                     />
                     {s.guest && (
-                      <div className="guestSave">
-                        <b>Tu saldo queda en este navegador</b>
+                      <aside className="guestSave">
+                        <h3>No pierdas tus sellos</h3>
                         <p>
-                          Creá una cuenta antes de borrar las cookies o cambiar de navegador. Si la cookie
-                          vence, también perdés el acceso como invitado.
+                          Tus sellos están vinculados a este navegador. Si borrás las cookies, perdés el
+                          acceso. Creá una cuenta para conservarlos.
                         </p>
                         <div>
-                          <button onClick={() => show('save')}>Guardar mi billetera</button>
+                          <button className="cta" onClick={() => show('save')}>
+                            Crear una cuenta
+                          </button>
                           <button onClick={() => show('login')}>Ya tengo cuenta</button>
                         </div>
-                      </div>
+                      </aside>
                     )}
                   </div>
                   <MapView s={s} open={open} />

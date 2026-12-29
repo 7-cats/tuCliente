@@ -53,8 +53,6 @@ function Stamp({ j }) {
     <svg
       viewBox="0 0 84 84"
       className="stamp"
-      role="img"
-      aria-label="Sello de $500"
       style={{ transform: 'rotate(' + [-9, 6, -4, 9][j % 4] + 'deg)' }}
     >
       <circle cx="42" cy="42" r="37" fill="#ffdd9e" />
@@ -209,9 +207,7 @@ function MapView({ s, open }) {
   );
 }
 function Wallet({ credit, select, history, closed, turn }) {
-  const n = Math.floor(credit / S),
-    [page, go] = useState(0),
-    p = Math.min(page, Math.max(0, Math.ceil(n / 4) - 1));
+  const n = Math.floor(credit / S);
   return (
     <section className="wallet">
       <header>
@@ -226,9 +222,9 @@ function Wallet({ credit, select, history, closed, turn }) {
           <I name="clock" size={16} /> Movimientos
         </button>
       </header>
-      <div className="stamps">
-        {Array.from({ length: 4 }, (_, j) =>
-          j + p * 4 < n ? (
+      <div className={n > 5 ? 'stamps stacked' : 'stamps'} aria-hidden="true">
+        {Array.from({ length: 5 }, (_, j) =>
+          j < n ? (
             <Stamp key={j} j={j} />
           ) : (
             <div key={j} className="future">
@@ -237,17 +233,6 @@ function Wallet({ credit, select, history, closed, turn }) {
           ),
         )}
       </div>
-      {n > 4 && (
-        <div className="pager">
-          <button aria-label="Página anterior" disabled={!p} onClick={() => go(p - 1)}>
-            ←
-          </button>
-          Página {p + 1} de {Math.ceil(n / 4)}
-          <button aria-label="Más sellos" disabled={(p + 1) * 4 >= n} onClick={() => go(p + 1)}>
-            →
-          </button>
-        </div>
-      )}
       <div className="row">
         <span>Para el próximo sello</span>
         <b>

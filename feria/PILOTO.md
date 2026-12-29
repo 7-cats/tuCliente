@@ -23,7 +23,7 @@ El visitante puede tocar el beneficio en el catálogo o elegirlo desde el puesto
 
 ## Billetera sin registro
 
-**Mis sellos** muestra el total disponible en todas las páginas. La barra indica cuánto crédito parcial llevás para el próximo sello. Por ejemplo, con $2.700 tenés 5 sellos y $200 de avance.
+**Mis sellos** muestra el total disponible junto al título, sin paginación. La ilustración muestra hasta cinco sellos y la barra indica cuánto crédito parcial llevás para el próximo. Por ejemplo, con $2.700 tenés 5 sellos y $200 de avance.
 
 Si ya estás en tu billetera, tocá **Estoy en un puesto**, permití el acceso a la cámara y apuntá al QR del cartel o de la pantalla de caja. El lector reconoce el puesto y abre **Tu compra** en esa misma billetera. El precio lo carga el comercio. La cámara se apaga al detectar el cartel, cerrar el lector, cambiar de pestaña o elegir la lista. Las imágenes se procesan en el dispositivo.
 
@@ -43,7 +43,7 @@ Se muestra un aviso visual y, si se activó el sonido, se emite un timbre por ta
 
 Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
 
-Para conservar los sellos al cambiar de equipo, elegí **Guardar mi billetera**, ingresá nombre y DNI ficticios, guardá tu clave y confirmá. Se mantiene la misma billetera, incluido el crédito que todavía no completó un sello. La cookie anterior deja de ser válida. Podés ingresar con la clave desde otro navegador. El DNI solo no habilita el acceso. Si ya tenés otra cuenta, iniciar sesión en ella no fusiona los saldos. Al salir volvés al invitado de ese navegador si sigue disponible.
+Para conservar los sellos al cambiar de equipo, tocá **Crear una cuenta** en el aviso **No pierdas tus sellos**, ingresá nombre y DNI ficticios, guardá tu clave y confirmá. Se mantiene la misma billetera, incluido el crédito que todavía no completó un sello. La cookie anterior deja de ser válida. Podés ingresar con la clave desde otro navegador. El DNI solo no habilita el acceso. Si ya tenés otra cuenta, iniciar sesión en ella no fusiona los saldos. Al salir volvés al invitado de ese navegador si sigue disponible.
 
 ## Recorrido de cinco minutos
 

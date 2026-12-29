@@ -323,8 +323,9 @@ h3 {
 }
 .stamps {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3%;
+  padding-inline: 2%;
   margin: 24px 0 26px;
   align-items: center;
 }
@@ -336,6 +337,9 @@ h3 {
 .stamp {
   filter: drop-shadow(0 3px 1px #10392b55);
   font: 700 11px Space;
+}
+.stamps.stacked .stamp:last-child {
+  filter: drop-shadow(-3px 3px 0 #c28c52) drop-shadow(-3px 3px 0 #ffdd9e);
 }
 .future {
   display: grid;
@@ -383,17 +387,6 @@ h3 {
 .cut:after {
   right: -42px;
   left: auto;
-}
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  font-size: 14px;
-  margin: -12px 0 10px;
-}
-.pager button {
-  width: 40px;
 }
 .cta,
 .outline,
@@ -1411,24 +1404,30 @@ dialog::backdrop {
 }
 .guestSave {
   background: #ffecd5;
-  padding: 16px 20px 10px;
+  padding: 18px 20px;
   border-radius: 20px;
   line-height: 1.4;
 }
 .guestSave p {
-  margin: 5px 0 2px;
+  margin: 8px 0 12px;
   font-size: 14px;
 }
 .guestSave div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 10px;
+  gap: 4px 10px;
 }
 .guestSave button {
-  color: #9a382f;
   font-size: 14px;
-  text-align: left;
+  min-height: 44px;
+}
+.guestSave .cta {
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.guestSave button:not(.cta) {
+  color: #9a382f;
 }
 input.privateKey {
   font-family: monospace;
@@ -1438,6 +1437,12 @@ input.privateKey {
   min-width: 0;
 }
 @media (max-width: 375px) {
+  .guestSave {
+    padding: 16px;
+  }
+  .guestSave button {
+    font-size: 13px;
+  }
   .liveBrand b {
     display: none;
   }

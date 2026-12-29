@@ -176,12 +176,13 @@ def probar_beneficios(browser, datos, visitante, caja, errores):
     ver(visitante, '$200 de $500')
     contador = visitante.locator('.stampCount')
     assert contador.text_content() == '5 sellos disponibles'
-    assert visitante.locator('.stamp').count() == 4
+    assert visitante.locator('.stamp').count() == 5
+    assert not visitante.locator('.pager').count()
+    assert not visitante.get_by_role('button', name='Más sellos').count()
+    assert not visitante.get_by_role('button', name='Página anterior').count()
+    ver(visitante, 'No pierdas tus sellos')
     visitante.evaluate('window.scrollTo(0,0)')
     verificar(visitante, 'billetera-5-sellos')
-    click(visitante, 'Más sellos')
-    assert visitante.locator('.stamp').count() == 1
-    assert contador.text_content() == '5 sellos disponibles'
     assert not caja.get_by_role('button', name='Agregar beneficio').count()
 
     puesto = browser.new_page(viewport={'width': 320, 'height': 800}, is_mobile=True, has_touch=True)
@@ -252,7 +253,7 @@ def probar_beneficios(browser, datos, visitante, caja, errores):
     ver(visitante, 'Llavero tejido')
     assert not tarjeta.count()
     assert not errores, errores
-    print('OK - saldo entre páginas, catálogo con foto, caja, canje exacto, pausa y persistencia')
+    print('OK - saldo sin paginación, aviso de invitado, catálogo con foto, caja, canje, pausa y persistencia')
 
 
 if __name__ == '__main__':
