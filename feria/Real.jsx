@@ -4,6 +4,7 @@ import { Icon, Seal } from '../src/components/Icon';
 import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
 import { SelectorSellos } from './SelectorSellos';
 import { AlertaTurnos } from './AlertaTurnos';
+import { BeneficiosPuesto, DetalleBeneficio, EditorBeneficio } from './Beneficios';
 import { EscanerPuesto } from './EscanerPuesto';
 import { QRCodeSVG } from 'qrcode.react';
 import { Wallet, Offers, MapView, Checkout, Dialog, Stats, Calc, Rate, row, fmt, asId } from './App';
@@ -180,6 +181,7 @@ function Recibo({ s, retry }) {
               <Icon name="check" size={20} /> Confirmado.{' '}
               {t.paid ? (visitor ? 'Pagá ' : 'Cobrá ') + $(t.paid) + ' en el puesto.' : 'Canje completo.'}
             </strong>
+            {t.promo && <span>{t.promo}</span>}
             {detalle && detalle.used > 0 && <span>Usaste {$(detalle.used)} en sellos.</span>}
             {detalle && detalle.credito > 0 && <span>Sumaste {$(detalle.credito)} de crédito.</span>}
           </>
@@ -233,7 +235,7 @@ function SeleccionEnEspera({ s, q, send, blocked }) {
     <div className="chosenStamps">
       <span role="status">
         {q.want
-          ? s.shops[q.i].title + ' · ' + fmt(q.n)
+          ? (q.promo || s.shops[q.i].title) + ' · ' + fmt(q.n)
           : q.n
             ? fmt(q.n) + ' · −' + $(q.n * S)
             : 'Compra sin canje'}
@@ -288,7 +290,15 @@ function Turno({ s, q, send, blocked }) {
             <button
               className="cta"
               disabled={blocked}
-              onClick={() => send({ kind: 'approve', i: q.i, id: q.id, n: q.n })}
+              onClick={() =>
+                send({
+                  kind: 'approve',
+                  i: q.i,
+                  id: q.id,
+                  n: q.n,
+                  ...(q.want && { offerId: q.offerId, revision: q.revision }),
+                })
+              }
             >
               {q.n ? 'Aprobar canje' : 'Confirmar compra'}
             </button>
@@ -359,13 +369,13 @@ function Puesto({ s, send, show, offline, busy }) {
               <div className="calc">{row(m.neto < 0 ? 'A cobrar' : 'A pagar', $(Math.abs(m.neto)))}</div>
             </>
           )}
-          <h3>Beneficio del puesto</h3>
-          {row(p.title, p.offer ? fmt(p.cost) : 'En pausa')}
-          {m && (
-            <button className="outline" disabled={s.closed} onClick={() => show('offer')}>
-              Editar beneficio
-            </button>
-          )}
+          <BeneficiosPuesto
+            p={p}
+            i={s.i}
+            cerrado={s.closed || offline || busy}
+            ocupado={!!s.queue.length}
+            editar={m && ((b) => show('offer', b))}
+          />
           <small>Pedí el pago en el puesto solo cuando veas la confirmación del turno correcto.</small>
         </section>
       </div>
@@ -385,8 +395,8 @@ function App() {
     edition = useRef(null),
     snapshot = useRef({}),
     reading = useRef(false);
-  function show(name) {
-    snapshot.current = { ed: s?.ed, rate: s?.rate, rev: s?.shops[s.i]?.revision };
+  function show(name, beneficio) {
+    snapshot.current = { ed: s?.ed, rate: s?.rate, beneficio };
     display(name);
   }
   function hide() {
@@ -528,7 +538,6 @@ function App() {
         ...a,
         ed: modal ? snapshot.current.ed : s.ed,
         active: a.kind === 'active' ? !s.shops[a.i].active : undefined,
-        revision: a.kind === 'offer' ? snapshot.current.rev : s.shops[a.i]?.revision,
         previous: a.kind === 'rate' ? snapshot.current.rate : a.previous,
       });
       hide();
@@ -549,7 +558,6 @@ function App() {
       )}
     </>
   );
-  const m = s?.shops[s.i];
   if (org && location.hash === '#carteles')
     return (
       <div className="posters">
@@ -569,9 +577,9 @@ function App() {
         ))}
       </div>
     );
-  function open(j) {
+  function open(j, beneficio) {
     pick(j);
-    show('join');
+    show(beneficio ? 'benefit' : 'join', beneficio);
   }
   function elegirCartel(j) {
     hide();
@@ -664,7 +672,9 @@ function App() {
                       history={() => show('history')}
                       closed={s.closed}
                       select={() =>
-                        q ? document.querySelector('.turn')?.scrollIntoView({ block: 'center' }) : show('scanner')
+                        q
+                          ? document.querySelector('.turn')?.scrollIntoView({ block: 'center' })
+                          : show('scanner')
                       }
                     />
                     {s.guest && (
@@ -705,7 +715,7 @@ function App() {
       </main>
 
       {s && modal && (
-        <Dialog close={hide}>
+        <Dialog key={modal} close={hide}>
           {status}
           {modal === 'save' && s.guest && (
             <Guardar busy={busy} credit={s.credit} register={register} login={() => show('login')} />
@@ -723,7 +733,9 @@ function App() {
               )}
             </>
           )}
-          {modal === 'scanner' && visitor && !q &&
+          {modal === 'scanner' &&
+            visitor &&
+            !q &&
             (s.closed ? (
               <p>La edición está cerrada.</p>
             ) : (
@@ -734,6 +746,19 @@ function App() {
                 manual={() => open(i)}
               />
             ))}
+          {modal === 'benefit' && (
+            <DetalleBeneficio
+              i={i}
+              p={s.shops[i]}
+              elegido={snapshot.current.beneficio}
+              credit={s.credit}
+              volver={() => open(i)}
+              bloqueado={busy || offline || s.closed || !!q}
+              pedir={(b) =>
+                send({ kind: 'join', i, intent: 'promo', n: b.cost, offerId: b.id, revision: b.revision })
+              }
+            />
+          )}
           {modal === 'join' && (
             <>
               <h2>Estoy en un puesto</h2>
@@ -782,6 +807,7 @@ function App() {
                 <div className="row" key={t.numero}>
                   <div>
                     #{t.numero} · {s.shops[t.i].name}
+                    {t.promo && <small>{t.promo}</small>}
                     <small>
                       Edición {t.ed} · {$(t.paid)} en dinero
                     </small>
@@ -807,36 +833,14 @@ function App() {
               <a href={url(s.i)}>{url(s.i)}</a>
             </>
           )}
-          {modal === 'offer' && (
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const d = new FormData(e.target);
-                send({
-                  kind: 'offer',
-                  i: s.i,
-                  title: d.get('title'),
-                  cost: Number(d.get('cost')),
-                  offer: d.has('offer'),
-                });
-              }}
-            >
-              <h2>Beneficio del puesto</h2>
-              <label>
-                Nombre
-                <input name="title" defaultValue={m.title} required minLength="2" maxLength="32" />
-              </label>
-              <label>
-                Precio en sellos
-                <input type="number" defaultValue={m.cost} required min="1" max="50" name="cost" />
-              </label>
-              <label className="check">
-                <input type="checkbox" name="offer" defaultChecked={m.offer} />
-                Publicado en el catálogo
-              </label>
-              <button className="cta">Guardar cambios</button>
-            </form>
+          {modal === 'offer' && s.mine && (
+            <EditorBeneficio
+              i={s.i}
+              actual={snapshot.current.beneficio}
+              guardar={send}
+              ocupado={!!s.queue.length}
+              bloqueado={busy || offline || s.closed || !s.shops[s.i].active}
+            />
           )}
           {modal === 'rate' && <Rate s={s} send={send} />}
           {['close', 'next'].includes(modal) && (

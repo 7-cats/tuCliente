@@ -10,10 +10,20 @@ Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde l
 | --- | --- |
 | Visitante | Anunciarse en un puesto, ver su billetera y movimientos, aprobar o rechazar sus operaciones. |
 | Caja | Ver la fila de su puesto y el descuento elegido por el visitante, cargar el importe, pedir confirmación, cancelar y consultar resultados recientes. |
-| Responsable | Operar su caja, editar su promoción y ver los totales de su puesto para la edición actual. |
+| Responsable | Operar su caja, administrar los beneficios y fotos de su puesto y ver los totales de la edición actual. |
 | Organización | Ver datos agregados, imprimir los QR públicos, ajustar el aporte, pausar puestos, cerrar y abrir ediciones y descargar el CSV. |
 
+## Beneficios de cada puesto
+
+En **Beneficios del puesto**, el responsable puede tocar **Agregar beneficio**, escribir el nombre, elegir el precio de 1 a 50 sellos y subir una foto opcional. **Guardar beneficio** lo publica si está marcado **Publicado en el catálogo**. Puede editarlo para pausarlo, volver a ofrecerlo, cambiar la foto o quitarla. Hay espacio para 20 beneficios por puesto contando los pausados. Antes de modificar el catálogo hay que terminar los turnos del puesto.
+
+El teléfono prepara una copia de la imagen con hasta 800 píxeles de lado y 180 KiB. Si el navegador no puede abrirla, probá con JPG, PNG o WebP de hasta 16 MB. La feria guarda la copia procesada en la base, sin los metadatos de la foto original.
+
+El visitante puede tocar el beneficio en el catálogo o elegirlo desde el puesto con el selector de sellos en cero. Cada turno admite un beneficio. Caja recibe su nombre y precio, y el visitante confirma el canje. Al editar un beneficio, los canjes ya realizados conservan el nombre y el precio de ese momento.
+
 ## Billetera sin registro
+
+**Mis sellos** muestra el total disponible en todas las páginas. La barra indica cuánto crédito parcial llevás para el próximo sello. Por ejemplo, con $2.700 tenés 5 sellos y $200 de avance.
 
 Si ya estás en tu billetera, tocá **Estoy en un puesto**, permití el acceso a la cámara y apuntá al QR del cartel o de la pantalla de caja. El lector reconoce el puesto y abre **Tu compra** en esa misma billetera. El precio lo carga el comercio. La cámara se apaga al detectar el cartel, cerrar el lector, cambiar de pestaña o elegir la lista. Las imágenes se procesan en el dispositivo.
 

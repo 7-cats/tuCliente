@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Icon } from '../src/components/Icon';
 import { SelectorSellos } from './SelectorSellos';
 import { Product } from './arte';
-import { fmt } from './App';
+import { ElegirBeneficios } from './Beneficios';
 import { no, S } from './modelo.mjs';
 
 export function EncabezadoPuesto({ s, i, children }) {
@@ -52,22 +52,16 @@ export function Acciones({ s, i, send, blocked }) {
         Enviar a caja <Icon name="arrowRight" size={22} />
       </button>
       <p className="choiceHint">Vas a revisar el importe antes de confirmar.</p>
-      {p.offer && !n && (
-        <button
-          className="reward"
-          disabled={blocked || s.credit < p.cost * S}
-          onClick={() => send({ kind: 'join', i, intent: 'promo', n: p.cost })}
-        >
-          <Icon name="gift" size={24} />
-          <span>
-            <small>Promoción del puesto</small>
-            <strong>{p.title}</strong>
-          </span>
-          <b>
-            {s.credit >= p.cost * S ? 'Pedir por ' : ''}
-            {fmt(p.cost)}
-          </b>
-        </button>
+      {!n && (
+        <ElegirBeneficios
+          p={p}
+          i={i}
+          credit={s.credit}
+          bloqueado={blocked}
+          pedir={(b) =>
+            send({ kind: 'join', i, intent: 'promo', n: b.cost, offerId: b.id, revision: b.revision })
+          }
+        />
       )}
     </section>
   );

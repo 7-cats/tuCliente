@@ -28,20 +28,24 @@ function cuenta(a) {
   return { nombre: a.nombre, dni: a.dni, local: a.local, punto: a.punto, gestionaPromociones: a.gestiona_promociones,
     rol: a.admin ? 'admin' : a.local_id ? 'caja' : 'cliente' };
 }
-async function json(req) {
+async function json(req, permiteFoto = false) {
   exigir(req.headers['content-type']?.split(';')[0] === 'application/json', 415, 'Enviá la solicitud como JSON.');
   const partes = [];
   let longitud = 0;
   for await (const chunk of req) {
     longitud += chunk.length;
-    exigir(longitud <= 8192, 413, 'La solicitud es demasiado grande.');
+    exigir(longitud <= (permiteFoto ? 248 * 1024 : 8192), 413, 'La solicitud es demasiado grande.');
     partes.push(chunk);
   }
+  let value;
   try {
-    const value = JSON.parse(Buffer.concat(partes).toString('utf8'));
-    if (value && typeof value === 'object' && !Array.isArray(value)) return value;
-  } catch { /* Se informa como error de validación. */ }
-  throw new ErrorApi(400, 'Revisá los datos enviados.');
+    value = JSON.parse(Buffer.concat(partes).toString('utf8'));
+  } catch { throw new ErrorApi(400, 'Revisá los datos enviados.'); }
+  exigir(value && typeof value === 'object' && !Array.isArray(value), 400, 'Revisá los datos enviados.');
+  // Solo se amplía el espacio correspondiente al JPEG en base64 de un beneficio.
+  const foto = permiteFoto && value.kind === 'offer' && typeof value.photo === 'string' ? value.photo.length : 0;
+  exigir(longitud - foto <= 8192, 413, 'La solicitud es demasiado grande.');
+  return value;
 }
 
 const camposSocio = 'id AS "clienteId", nombre, right(dni,4) AS "terminacionDni"';
@@ -204,8 +208,15 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
       if (req.method === 'GET' && url.pathname === '/api/sesion') return send(200, cuenta(actor));
       const ruta = url.pathname, metodo = req.method;
       if (feria) {
+        if (ruta === '/api/feria/foto' && metodo === 'GET') {
+          const { datos, etag } = await feria.foto(db, actor, url.searchParams, req.headers['if-none-match']);
+          res.writeHead(datos ? 200 : 304, {
+            'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache', ETag: etag,
+          });
+          return res.end(datos);
+        }
         exigir(ruta === '/api/feria' && ['GET','POST'].includes(metodo), 404, 'Operación fuera de la feria.');
-        const datos = metodo === 'POST' ? await json(req) : null;
+        const datos = metodo === 'POST' ? await json(req, !!actor.local_id && actor.gestiona_promociones) : null;
         return send(200, await feria.atender({ db, actor, datos, reloj, acreditar, ed: url.searchParams.get('ed') }));
       }
       const parametros = Object.fromEntries(url.searchParams);

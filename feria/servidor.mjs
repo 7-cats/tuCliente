@@ -14,7 +14,7 @@ const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; frame-ancestors 'none'",
+    "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'unsafe-inline'; frame-ancestors 'none'",
   );
   if (req.method === 'GET' && req.url === path) {
     res.setHeader('Content-Type', 'text/html;charset=utf-8');
@@ -36,12 +36,17 @@ const server = createServer(async (req, res) => {
     return res.end('{}');
   }
   try {
-    let body = '';
+    // El editor de beneficios puede adjuntar una foto de hasta 180 KiB en base64.
+    const chunks = [];
+    let bytes = 0;
     for await (const chunk of req) {
-      body += chunk;
-      if (body.length > 1024) throw Error('Solicitud demasiado larga.');
+      bytes += chunk.length;
+      if (bytes > 241 * 1024) throw Error('Solicitud demasiado larga.');
+      chunks.push(chunk);
     }
-    s = change(s, JSON.parse(body));
+    const action = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (bytes > 1024 && action.kind !== 'offer') throw Error('Solicitud demasiado larga.');
+    s = change(s, action);
     res.end(JSON.stringify({ state: s }));
   } catch (e) {
     res.writeHead(409);

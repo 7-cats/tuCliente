@@ -46,7 +46,7 @@ export function servidor(db, html, { reloj, host, secure = false } = {}) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; font-src data:; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; font-src data:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     );
     let url;
     try {
@@ -61,6 +61,7 @@ export function servidor(db, html, { reloj, host, secure = false } = {}) {
         '/api/salir',
         '/api/sesion',
         '/api/feria',
+        '/api/feria/foto',
         '/api/feria/invitado',
         '/api/feria/registrar',
       ].includes(url.pathname)

@@ -4,9 +4,18 @@ import { Icon as I, Seal } from '../src/components/Icon';
 import { QRCodeSVG } from 'qrcode.react';
 import { leerPesos } from '../shared/credito.mjs';
 import { initial, change, no, peso as $, S, balance, stats, monto } from './modelo.mjs';
-import { Panorama, Product } from './arte';
+import { Panorama } from './arte';
 import { SelectorSellos } from './SelectorSellos';
 import { EscanerPuesto } from './EscanerPuesto';
+import {
+  fmt,
+  beneficios,
+  EditorBeneficio,
+  BeneficiosPuesto,
+  ElegirBeneficios,
+  Foto,
+  DetalleBeneficio,
+} from './Beneficios';
 const web = location.protocol.startsWith('http') && /\/feria-[a-f0-9]{20}\/$/.test(location.pathname),
   root = location.href.split('#')[0],
   key = 'feria-v1:' + root;
@@ -20,12 +29,14 @@ const read = (k, f) => {
 const write = (k, obj) => {
   try {
     localStorage.setItem(key + k, JSON.stringify(obj));
-  } catch {}
+  } catch {
+    if (k === 'data')
+      throw Error('No hay espacio para guardar el ensayo en este navegador. Probá con una foto más chica.');
+  }
 };
 const url = (i) => (web ? root + '#p' + no(i) : 'tuCliente · DEMO · Puesto ' + no(i));
 const asId = () => (/^#p(0[1-9]|1[0-5])$/.test(location.hash) ? Number(location.hash.slice(2)) - 1 : null);
 const colors = ['#f6d7be', '#cee3dc', '#f6e3ac', '#d9e1ec', '#ffe4af', '#dde4bf'];
-const fmt = (n) => n + ' sello' + (n === 1 ? '' : 's');
 const clean = (t) =>
   t
     .toLowerCase()
@@ -204,7 +215,13 @@ function Wallet({ credit, select, history, closed, turn }) {
   return (
     <section className="wallet">
       <header>
-        <h2>Mis sellos</h2>
+        <div className="walletHeading">
+          <h2>Mis sellos</h2>
+          <span className="stampCount" role="status" aria-atomic="true">
+            {n.toLocaleString('es-AR')}
+            <span className="readerOnly">{n === 1 ? ' sello disponible' : ' sellos disponibles'}</span>
+          </span>
+        </div>
         <button onClick={history}>
           <I name="clock" size={16} /> Movimientos
         </button>
@@ -225,7 +242,7 @@ function Wallet({ credit, select, history, closed, turn }) {
           <button aria-label="Página anterior" disabled={!p} onClick={() => go(p - 1)}>
             ←
           </button>
-          {p + 1} / {Math.ceil(n / 4)}
+          Página {p + 1} de {Math.ceil(n / 4)}
           <button aria-label="Más sellos" disabled={(p + 1) * 4 >= n} onClick={() => go(p + 1)}>
             →
           </button>
@@ -233,7 +250,9 @@ function Wallet({ credit, select, history, closed, turn }) {
       )}
       <div className="row">
         <span>Para el próximo sello</span>
-        <b>{$(credit % S)} de $500</b>
+        <b>
+          {$(credit % S)} de {$(S)}
+        </b>
       </div>
       <div className="track">
         <div style={{ width: ((credit % S) / S) * 100 + '%' }} />
@@ -248,7 +267,13 @@ function Wallet({ credit, select, history, closed, turn }) {
 }
 function Offers({ s, credit, open }) {
   const [all, toggle] = useState(false),
-    live = s.shops.map((x, i) => ({ ...x, i })).filter((x) => x.active && x.offer);
+    live = s.shops.flatMap((shop, i) =>
+      shop.active
+        ? beneficios(shop)
+            .filter((b) => b.offer)
+            .map((b) => ({ i, shop, b }))
+        : [],
+    );
   return (
     <section className="deals">
       <header>
@@ -260,22 +285,22 @@ function Offers({ s, credit, open }) {
         )}
       </header>
       <div className="dealsGrid">
-        {live.slice(0, all ? 15 : 4).map(({ i, title, cost, name }) => (
-          <button key={i} className="deal" onClick={() => open(i)}>
+        {live.slice(0, all ? live.length : 4).map(({ i, shop, b }) => (
+          <button key={i + '/' + b.id} className="deal" onClick={() => open(i, b)}>
             <div className="drawing" style={{ background: colors[i % 6] }}>
-              <Product i={i} />
-              <b>{fmt(cost)}</b>
+              <Foto src={b.photo} i={i} />
+              <b>{fmt(b.cost)}</b>
             </div>
             <div className="desc">
               <small>
-                {no(i)} · {name}
+                {no(i)} · {shop.name}
               </small>
-              <h3>{title}</h3>
-              <span className={credit >= cost * S ? 'yes' : ''}>
-                {credit >= cost * S
+              <h3>{b.title}</h3>
+              <span className={credit >= b.cost * S ? 'yes' : ''}>
+                {credit >= b.cost * S
                   ? 'Podés canjear'
-                  : (cost - Math.floor(credit / S) === 1 ? 'Te falta ' : 'Te faltan ') +
-                    fmt(cost - Math.floor(credit / S))}
+                  : (b.cost - Math.floor(credit / S) === 1 ? 'Te falta ' : 'Te faltan ') +
+                    fmt(b.cost - Math.floor(credit / S))}
               </span>
             </div>
           </button>
@@ -301,18 +326,23 @@ function Checkout({ s, i, q, send, blocked = false }) {
   const [price, set] = useState('');
   const p = s.shops[i],
     n = q.n ?? 0,
-    offer = !!q.want;
+    offer = !!q.want,
+    selected = offer && beneficios(p).find((b) => b.id === (q.offerId ?? 'feria')),
+    title = q.promo || selected?.title;
   const discount = n * S,
     cash = offer ? discount : leerPesos(price) || 0;
   const available = q.available ?? Math.floor(balance(s, q.id) / S);
   const invalid = !cash || cash > 999999999;
   const exceeds = !invalid && cash < discount;
-  const dis = invalid || exceeds || n > available || (!n && !s.rate) || (offer && (!p.offer || n !== p.cost));
+  const changed =
+    offer &&
+    (!selected?.offer || n !== selected.cost || (q.revision != null && q.revision !== selected.revision));
+  const dis = invalid || exceeds || n > available || (!n && !s.rate) || changed;
   return (
     <div className="stack">
       <div className={'intent' + (n ? '' : ' earn')} role="status">
         <I name={offer ? 'gift' : 'ticket'} size={22} />
-        <span>{offer ? 'Promoción · ' + p.title : n ? 'Usa ' + fmt(n) : 'Compra sin canje'}</span>
+        <span>{offer ? 'Promoción · ' + title : n ? 'Usa ' + fmt(n) : 'Compra sin canje'}</span>
         {n > 0 && <b>{offer ? fmt(n) : '−' + $(discount)}</b>}
       </div>
       {!offer && (
@@ -336,12 +366,26 @@ function Checkout({ s, i, q, send, blocked = false }) {
         </>
       )}
       {n > available && <small role="alert">No hay suficientes sellos disponibles.</small>}
-      {!dis && <Calc staff rate={s.rate} amount={cash} n={n} promo={offer ? p.title : ''} />}
+      {changed && (
+        <small role="alert">El beneficio cambió. Cancelá el turno y pedí que lo elijan de nuevo.</small>
+      )}
+      {!dis && <Calc staff rate={s.rate} amount={cash} n={n} promo={offer ? title : ''} />}
       <button
         disabled={dis || blocked}
         className="cta"
         onClick={() =>
-          send({ kind: 'request', i, id: q.id, price: cash, n, promo: offer }, 'Enviado a la billetera')
+          send(
+            {
+              kind: 'request',
+              i,
+              id: q.id,
+              price: cash,
+              n,
+              promo: offer,
+              ...(offer && { offerId: selected.id, revision: selected.revision }),
+            },
+            'Enviado a la billetera',
+          )
         }
       >
         Pedir confirmación
@@ -512,6 +556,7 @@ function App() {
     [newUser, create] = useState(() => asId() != null && read('id', null) == null),
     [n, setN] = useState(0),
     [picked, pick] = useState(null),
+    [seleccion, elegir] = useState(null),
     [now, time] = useState(Date.now());
   const hide = () => {
     show(null);
@@ -525,10 +570,11 @@ function App() {
     edition(0);
     window.scrollTo(0, 0);
   }
-  function open(j) {
+  function open(j, beneficio) {
     shop(j);
     create(false);
-    show('detail');
+    elegir(beneficio);
+    show(beneficio ? 'benefit' : 'detail');
   }
   const put = (t) => save((old) => (!old || t.v > old.v ? t : old));
   useEffect(() => setN(0), [id, i, modal, newUser]);
@@ -662,6 +708,11 @@ function App() {
     write('id', u);
     create(false);
   };
+  const pedir = (b) =>
+    send(
+      { kind: 'join', id: uid, i, want: true, n: b.cost, offerId: b.id, revision: b.revision },
+      'Acercate al puesto para canjear',
+    );
   const stop = (z) => (
     <button className="cancel" onClick={() => send({ kind: 'cancel', id: z.id }, 'Operación cancelada')}>
       {z.stage === 'approve' && role === 0 ? 'Rechazar' : 'Cancelar turno'}
@@ -710,7 +761,7 @@ function App() {
       {q.stage === 'wait' ? (
         <>
           <p>Ya estás en la fila, {personName}. Esperá a que el puesto cargue tu compra.</p>
-          {q.n > 0 && row(q.want ? s.shops[q.i].title : fmt(q.n), '−' + $(q.n * S))}
+          {q.n > 0 && row(q.want ? q.promo || s.shops[q.i].title : fmt(q.n), '−' + $(q.n * S))}
           <small>Para cambiar tu elección, cancelá este turno y volvé a avisar al puesto.</small>
           <button
             className="soft"
@@ -912,9 +963,16 @@ function App() {
                 <div className="calc">
                   {row(mine.neto < 0 ? 'A cobrar' : 'A pagar', $(Math.abs(mine.neto)))}
                 </div>
-                <button className="outline" disabled={!p.active || s.closed} onClick={() => show('offer')}>
-                  <I name="gift" /> {p.offer ? 'Editar beneficio' : 'Publicar beneficio'}
-                </button>
+                <BeneficiosPuesto
+                  p={p}
+                  i={i}
+                  cerrado={s.closed || busy || offline}
+                  ocupado={!!queue.length}
+                  editar={(b) => {
+                    elegir(b);
+                    show('offer');
+                  }}
+                />
               </section>
             </div>
             <section className="card stack">
@@ -950,40 +1008,26 @@ function App() {
       )}
       {modal && (
         <Dialog close={hide} key={modal}>
+          {modal === 'benefit' && (
+            <DetalleBeneficio
+              i={i}
+              p={p}
+              elegido={seleccion}
+              credit={credit}
+              pedir={pedir}
+              volver={() => open(i)}
+              bloqueado={s.closed || !!q || busy || offline}
+            />
+          )}
           {modal === 'detail' && (
             <>
-              <div className="drawing" style={{ background: colors[i % 6] }}>
-                <Product i={i} />
-              </div>
               <small>
                 Puesto {no(i)} · {p.type}
               </small>
               <h2>{p.name}</h2>
-              {p.offer && (
-                <>
-                  {row(p.title, fmt(p.cost))}
-                  <small>
-                    {p.cost * S <= credit
-                      ? 'Te alcanza con tu saldo.'
-                      : 'Te faltan ' + fmt(p.cost - Math.floor(credit / S)) + '.'}
-                  </small>
-                </>
-              )}
               {p.active && !s.closed && !q ? (
                 <>
-                  {p.offer && p.cost * S <= credit && (
-                    <button
-                      className="cta"
-                      onClick={() =>
-                        send(
-                          { kind: 'join', id: uid, i, want: true, n: p.cost },
-                          'Acercate al puesto para canjear',
-                        )
-                      }
-                    >
-                      Pedir beneficio
-                    </button>
-                  )}
+                  <ElegirBeneficios p={p} i={i} credit={credit} pedir={pedir} bloqueado={busy || offline} />
                   <button className="outline" onClick={() => show('join')}>
                     Estoy en este puesto
                   </button>
@@ -1136,38 +1180,13 @@ function App() {
             </>
           )}
           {modal === 'offer' && (
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const d = new FormData(e.target);
-                send(
-                  {
-                    kind: 'offer',
-                    i,
-                    title: d.get('title'),
-                    cost: Number(d.get('cost')),
-                    offer: !!d.get('offer'),
-                  },
-                  'Beneficio actualizado',
-                );
-              }}
-            >
-              <h2>Beneficio del puesto</h2>
-              <label>
-                Nombre
-                <input name="title" defaultValue={p.title} required maxLength="32" />
-              </label>
-              <label>
-                Precio en sellos
-                <input type="number" defaultValue={p.cost} required min="1" max="50" name="cost" />
-              </label>
-              <label className="check">
-                <input type="checkbox" name="offer" defaultChecked={p.offer} />
-                Publicado en el catálogo
-              </label>
-              <button className="cta">Guardar cambios</button>
-            </form>
+            <EditorBeneficio
+              i={i}
+              actual={seleccion}
+              guardar={(a) => send(a, 'Beneficio guardado')}
+              ocupado={!!queue.length}
+              bloqueado={busy || offline || s.closed || !p.active}
+            />
           )}
           {modal === 'info' && (
             <>
