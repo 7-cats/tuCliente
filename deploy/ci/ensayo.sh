@@ -6,6 +6,7 @@ tmp=$(mktemp -d "$PWD/.feria-ci-XXXXXXXX")
 project="tc-check-$(date +%s)-$$"
 config="$tmp/config"
 export FERIA_RELEASE=dev
+export FERIA_GOOGLE_CLIENT_ID=''
 export FERIA_DOMAIN=feria.test PGDATABASE=tucliente
 if command -v cygpath >/dev/null; then
   export FERIA_SECRETS_DIR=$(cygpath -m "$config")

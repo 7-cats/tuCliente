@@ -10,10 +10,20 @@ Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde l
 | --- | --- |
 | Visitante | Anunciarse en un puesto, ver su billetera y movimientos, aprobar o rechazar sus operaciones. |
 | Caja | Ver la fila de su puesto y el descuento elegido por el visitante, cargar el importe, pedir confirmación, cancelar y consultar resultados recientes. |
-| Responsable | Operar su caja, editar su promoción y ver los totales de su puesto para la edición actual. |
+| Responsable | Operar su caja, administrar los beneficios y fotos de su puesto y ver los totales de la edición actual. |
 | Organización | Ver datos agregados, imprimir los QR públicos, ajustar el aporte, pausar puestos, cerrar y abrir ediciones y descargar el CSV. |
 
+## Beneficios de cada puesto
+
+En **Beneficios del puesto**, el responsable puede tocar **Agregar beneficio**, escribir el nombre, elegir el precio de 1 a 50 sellos y subir una foto opcional. **Guardar beneficio** lo publica si está marcado **Publicado en el catálogo**. Puede editarlo para pausarlo, volver a ofrecerlo, cambiar la foto o quitarla. Hay espacio para 20 beneficios por puesto contando los pausados. Antes de modificar el catálogo hay que terminar los turnos del puesto.
+
+El teléfono prepara una copia de la imagen con hasta 800 píxeles de lado y 180 KiB. Si el navegador no puede abrirla, probá con JPG, PNG o WebP de hasta 16 MB. La feria guarda la copia procesada en la base, sin los metadatos de la foto original.
+
+El visitante puede tocar el beneficio en el catálogo o elegirlo desde el puesto con el selector de sellos en cero. Cada turno admite un beneficio. Caja recibe su nombre y precio, y el visitante confirma el canje. Al editar un beneficio, los canjes ya realizados conservan el nombre y el precio de ese momento.
+
 ## Billetera sin registro
+
+**Mis sellos** muestra el total disponible junto al título, sin paginación. La ilustración muestra hasta cinco sellos y la barra indica cuánto crédito parcial llevás para el próximo. Por ejemplo, con $2.700 tenés 5 sellos y $200 de avance.
 
 Si ya estás en tu billetera, tocá **Estoy en un puesto**, permití el acceso a la cámara y apuntá al QR del cartel o de la pantalla de caja. El lector reconoce el puesto y abre **Tu compra** en esa misma billetera. El precio lo carga el comercio. La cámara se apaga al detectar el cartel, cerrar el lector, cambiar de pestaña o elegir la lista. Las imágenes se procesan en el dispositivo.
 
@@ -31,9 +41,19 @@ En Caja o Responsable, tocá **Activar sonido** y comprobá que se escuchen dos 
 
 Se muestra un aviso visual y, si se activó el sonido, se emite un timbre por tanda de turnos nuevos y una vibración breve en equipos compatibles. Una actualización de pantalla, los turnos anteriores y las aprobaciones no repiten el aviso. La fila sigue disponible si el audio falla. Al reconectar, revisala antes de seguir cobrando. La app no envía notificaciones en segundo plano.
 
-Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
+## Guardar los sellos y volver a entrar
 
-Para conservar los sellos al cambiar de equipo, elegí **Guardar mi billetera**, ingresá nombre y DNI ficticios, guardá tu clave y confirmá. Se mantiene la misma billetera, incluido el crédito que todavía no completó un sello. La cookie anterior deja de ser válida. Podés ingresar con la clave desde otro navegador. El DNI solo no habilita el acceso. Si ya tenés otra cuenta, iniciar sesión en ella no fusiona los saldos. Al salir volvés al invitado de ese navegador si sigue disponible.
+Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera de invitado. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
+
+1. En **No pierdas tus sellos**, tocá **Crear una cuenta**. Ingresá un correo de prueba y una contraseña de 10 a 128 caracteres. Tocá **Crear mi cuenta**. También podés usar Google si está habilitado en el sitio.
+2. Conservás los sellos, el avance del próximo sello, los movimientos y el turno en curso. La cookie de invitado anterior deja de funcionar. No hace falta ingresar nombre ni DNI, ni copiar ningún código.
+3. Abrí la feria en otro navegador y entrá con el mismo método. Las sesiones duran 24 horas. En el piloto todavía no se envían correos de confirmación ni se pueden restablecer contraseñas. Usá solo datos de prueba y una contraseña que no uses en otro sitio.
+
+Si ya tenés otra cuenta, **Ya tengo cuenta** abre esa billetera por separado. Al salir, volvés al invitado del navegador si todavía está disponible. La aplicación evita cambiar de billetera mientras haya un turno pendiente.
+
+Si creaste la cuenta con contraseña y querés usar Google, ingresá con tu contraseña y elegí **Vincular mi cuenta de Google**. Seleccioná el mismo correo. A partir de ahí funcionan ambos métodos. La coincidencia de correo por sí sola no vincula cuentas.
+
+Si antes recibiste un código de visitante, entrá por **Puestos y accesos anteriores** y elegí **Actualizar acceso** en tu billetera. Al terminar, el código anterior deja de funcionar. Los puestos y Organización siguen usando sus tarjetas privadas.
 
 ## Recorrido de cinco minutos
 

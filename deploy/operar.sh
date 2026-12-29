@@ -11,7 +11,7 @@ domain=$(var FERIA_DOMAIN)
 port=$(var FERIA_PORT)
 [[ "$domain" =~ ^[a-z0-9.-]+\.[a-z]+$ && "$port" =~ ^[0-9]+$ && "$(var FERIA_SECRETS_DIR)" == "$root/config" ]] ||
   { echo 'Dominio, puerto o ruta de secretos inválidos.' >&2; exit 1; }
-unset FERIA_PROXY_NETWORK FERIA_DOMAIN FERIA_PORT FERIA_SECRETS_DIR PGDATABASE BACKUP_RETENTION_DAYS COMPOSE_FILE COMPOSE_PROFILES
+unset FERIA_PROXY_NETWORK FERIA_DOMAIN FERIA_PORT FERIA_SECRETS_DIR FERIA_GOOGLE_CLIENT_ID PGDATABASE BACKUP_RETENTION_DAYS COMPOSE_FILE COMPOSE_PROFILES
 tls=$(var FERIA_TLS)
 case "$tls" in
   proxy|red|caddy) ;;

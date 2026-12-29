@@ -285,6 +285,35 @@ h1 {
   font-size: 14px;
   color: #ecf6e8;
 }
+.wallet header,
+.walletHeading {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.walletHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stampCount {
+  display: inline-grid;
+  place-items: center;
+  background: #ffdd9e;
+  color: #203d38;
+  padding: 3px 9px;
+  min-width: 1.5em;
+  border-radius: 24px;
+  font: 620 22px/1.2 Fredoka;
+  font-variant-numeric: tabular-nums;
+}
+.readerOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .wallet h2,
 h2 {
   font-size: 29px;
@@ -294,8 +323,9 @@ h3 {
 }
 .stamps {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3%;
+  padding-inline: 2%;
   margin: 24px 0 26px;
   align-items: center;
 }
@@ -307,6 +337,9 @@ h3 {
 .stamp {
   filter: drop-shadow(0 3px 1px #10392b55);
   font: 700 11px Space;
+}
+.stamps.stacked .stamp:last-child {
+  filter: drop-shadow(-3px 3px 0 #c28c52) drop-shadow(-3px 3px 0 #ffdd9e);
 }
 .future {
   display: grid;
@@ -354,15 +387,6 @@ h3 {
 .cut:after {
   right: -42px;
   left: auto;
-}
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-}
-.pager button {
-  width: 40px;
 }
 .cta,
 .outline,
@@ -521,6 +545,80 @@ h3 {
   height: 100%;
   width: 100%;
   position: absolute;
+}
+.drawing img,
+.offerThumb img,
+.offerThumb svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.drawing img {
+  position: absolute;
+}
+.drawing.offerDetail {
+  background: #f9eedb;
+  height: clamp(140px, 30vh, 270px);
+  flex-shrink: 0;
+}
+.offerDetail img {
+  object-fit: contain;
+}
+.offerDetail ~ h2,
+.shopOffer strong {
+  overflow-wrap: anywhere;
+}
+.shopOffers {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.shopOffer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 10px;
+}
+.shopOffer .soft {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.shopOffer small {
+  font-size: 13px;
+}
+.offerThumb {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  background: #f8edda;
+  border-radius: 14px;
+}
+.photoEditor {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.photoEditor .offerThumb {
+  width: clamp(84px, 26vw, 116px);
+  height: auto;
+  aspect-ratio: 1;
+  flex: none;
+}
+.photoEditor > div:last-child {
+  display: grid;
+  gap: 6px;
+}
+.photoEditor small {
+  font-size: 12px;
+}
+.photoEditor button {
+  font-size: 15px;
+  padding-inline: 10px;
+  min-height: 42px;
 }
 .drawing b {
   position: absolute;
@@ -1282,6 +1380,77 @@ dialog::backdrop {
   max-width: 480px;
   margin: 24px auto;
 }
+.authFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.authFields h2 {
+  margin-bottom: 3px;
+}
+.authFields small {
+  margin: 0;
+  line-height: 1.4;
+}
+.authFields .warn {
+  margin: 0;
+  font-size: 14px;
+}
+.authOr {
+  color: var(--gray);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.authOr::before, .authOr::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.authLinks {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.authLinks button, .authRetry button {
+  font-size: 14px;
+  color: var(--teal);
+  min-height: 44px;
+}
+.authLinks button:first-child {
+  color: #a23e34;
+}
+.passwordField {
+  position: relative;
+  margin-top: 8px;
+}
+.passwordField input {
+  padding-right: 85px;
+}
+.passwordField button {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--teal);
+  padding-inline: 8px;
+}
+.authFields #ayudaClave {
+  margin-top: 5px;
+}
+.googleButton:empty {
+  display: none;
+}
+.googleButton {
+  display: flex;
+  justify-content: center;
+  min-height: 40px;
+}
 .liveBrand + small {
   font-weight: 600;
 }
@@ -1306,33 +1475,38 @@ dialog::backdrop {
 }
 .guestSave {
   background: #ffecd5;
-  padding: 16px 20px 10px;
+  padding: 18px 20px;
   border-radius: 20px;
   line-height: 1.4;
 }
 .guestSave p {
-  margin: 5px 0 2px;
+  margin: 8px 0 12px;
   font-size: 14px;
 }
 .guestSave div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 10px;
+  gap: 4px 10px;
 }
 .guestSave button {
-  color: #9a382f;
   font-size: 14px;
-  text-align: left;
+  min-height: 44px;
 }
-input.privateKey {
-  font-family: monospace;
-  letter-spacing: 0;
-  font-size: clamp(11px, 3.25vw, 16px);
-  padding: 8px;
-  min-width: 0;
+.guestSave .cta {
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.guestSave button:not(.cta) {
+  color: #9a382f;
 }
 @media (max-width: 375px) {
+  .guestSave {
+    padding: 16px;
+  }
+  .guestSave button {
+    font-size: 13px;
+  }
   .liveBrand b {
     display: none;
   }
@@ -1559,6 +1733,8 @@ input.privateKey {
   color: var(--ink);
   gap: 10px;
   overflow-wrap: anywhere;
+  width: 100%;
+  min-width: 0;
 }
 .reward:disabled {
   opacity: 1;
@@ -1570,7 +1746,7 @@ input.privateKey {
 .reward small {
   color: var(--gray);
   font-size: 12px;
-  margin: 0 0 3px;
+  margin: 4px 0 0;
 }
 .reward strong {
   font: 590 18px/1.12 Fredoka;
@@ -1764,6 +1940,33 @@ input.privateKey {
   }
 }
 @media (max-width: 375px) {
+  .wallet header {
+    column-gap: 6px;
+  }
+  .stampCount {
+    font-size: 19px;
+    padding-inline: 7px;
+  }
+  .shopOffer .soft,
+  .reward {
+    padding: 8px;
+    gap: 7px;
+  }
+  .shopOffer .soft svg {
+    display: none;
+  }
+  .shopOffer .soft {
+    max-width: 85px;
+  }
+  .reward b {
+    max-width: 76px;
+    padding-inline: 6px;
+  }
+  .reward .offerThumb,
+  .shopOffer .offerThumb {
+    width: 44px;
+    height: 44px;
+  }
   .stampPicker {
     padding: 14px 12px;
   }

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import sharp from 'sharp'
 import {initial,change,balance,stats,S,monto} from './modelo.mjs'
 function feria(){
  let s=initial()
@@ -113,4 +114,60 @@ test('un beneficio requiere la cantidad publicada y el saldo correspondiente',()
  act('request',{price:2*S,i:1,n:2,promo:true})
  act('approve',{i:1})
  assert.equal(balance(get(),0),80000)
+})
+test('dos beneficios del mismo precio conservan su identidad en el turno y en el historial',()=>{
+ const {act,get}=feria()
+ const principal=get().shops[1].offers[0]
+ act('offer',{i:1,create:true,title:'Pulsera x2',cost:2,offer:true})
+ const [primero,segundo]=get().shops[1].offers
+ assert.deepEqual(primero,principal)
+ const seleccion={i:1,offerId:segundo.id,revision:1,n:2}
+ assert.throws(()=>act('join',{...seleccion,want:true,i:0}))
+ assert.throws(()=>act('join',{...seleccion,want:true,revision:2}))
+ act('join',{...seleccion,want:true})
+ const [turno]=get().queue
+ assert.equal(turno.promo,segundo.title)
+ assert.equal(turno.offerId,segundo.id)
+ assert.equal(turno.revision,1)
+ const pedido={...seleccion,price:2*S,promo:true}
+ assert.throws(()=>act('request',{...pedido,offerId:primero.id}))
+ assert.throws(()=>act('request',{...pedido,revision:2}))
+ act('request',pedido)
+ assert.throws(()=>act('approve',{i:1,offerId:primero.id}))
+ act('approve',{i:1})
+ assert.equal(get().tx.at(-1).offerId,segundo.id)
+ assert.equal(get().tx.at(-1).promo,segundo.title)
+ assert.equal(balance(get(),0),80000)
+})
+test('la foto se conserva, cambia o quita solo del beneficio editado y la pausa impide el canje',async()=>{
+ const {act,get}=feria()
+ const jpeg=async background=>(await sharp({create:{width:2,height:2,channels:3,background}}).jpeg().toBuffer()).toString('base64')
+ const photo=await jpeg('#fff')
+ const another=await jpeg('#000')
+ const datos={title:'Mate',cost:2,offer:true}
+ const segundo=()=>get().shops[0].offers[1]
+ for(const bad of ['https://ejemplo.invalid/foto.jpg','/9j/','/9j/'+'a'.repeat(240*1024)])
+  assert.throws(()=>act('offer',{...datos,create:true,photo:bad}))
+ act('offer',{...datos,create:true,photo})
+ const offerId=segundo().id
+ act('offer',{...datos,offerId,revision:1,offer:false})
+ assert.equal(segundo().photo,'data:image/jpeg;base64,'+photo)
+ assert.throws(()=>act('join',{offerId,revision:2,want:true}))
+ assert.throws(()=>act('offer',{...datos,offerId,revision:1}))
+ act('offer',{...datos,offerId,revision:2,photo:another})
+ assert.equal(segundo().photo,'data:image/jpeg;base64,'+another)
+ act('offer',{...datos,offerId,revision:3,photo:null})
+ assert.equal(segundo().photo,null)
+ assert.equal(get().shops[0].offers[0].photo,null)
+ assert.equal(get().shops[0].revision,1)
+})
+test('el ensayo anterior mantiene su primer beneficio y admite hasta veinte por puesto',()=>{
+ const {act,get}=feria()
+ delete get().shops[0].offers
+ delete get().shops[0].revision
+ const agregar=n=>act('offer',{create:true,title:'Taza '+n,cost:1,offer:true})
+ for(let i=2;i<=20;i++) agregar(i)
+ assert.equal(get().shops[0].offers[0].title,'Taza de gres')
+ assert.equal(get().shops[0].offers.length,20)
+ assert.throws(()=>agregar(21))
 })

@@ -1,5 +1,8 @@
 import { SELLO_CENTAVOS as S, calcularCredito } from '../shared/credito.mjs';
 export { S };
+export const maxBeneficios = 20;
+export const maxFotoBytes = 180 * 1024;
+export const ladoFoto = 800;
 export const base = [
   ['Tierra Roja', 'Cerámica', 'Taza de gres', 4],
   ['Nudo Sur', 'Textiles', 'Llavero tejido', 2],
@@ -67,6 +70,7 @@ function book(s, z, time) {
     price,
     earn: paid > 0 && s.rate > 0,
     promo,
+    ...(promo && { offerId: z.offerId ?? 'feria' }),
     at: time,
     rate: s.rate,
     ...monto(paid, s.rate),
@@ -78,7 +82,10 @@ export function initial() {
     ed: 1,
     rate: 5,
     closed: false,
-    shops: base.map(([name, type, title, cost]) => ({ name, type, title, cost, active: true, offer: true })),
+    shops: base.map(([name, type, title, cost]) => {
+      const shop = { name, type, title, cost, active: true, offer: true, revision: 1 };
+      return { ...shop, offers: catalogoInicial(shop) };
+    }),
     people: ['Mora', 'Bruno', 'Paz', 'Sol', 'Lucas', 'Luz', 'Milo', 'Ana', 'Vera', 'Tati', 'Dani', 'Iris'],
     tx: [],
     queue: [],
@@ -95,11 +102,36 @@ function ensure(ok, msg = 'La operación cambió. Revisá de nuevo.') {
   if (!ok) throw Error(msg);
 }
 const maxPrice = 999999999;
-function checkSelection(s, id, shop, n, want, price) {
+// Los ensayos guardados antes del catálogo tienen un solo beneficio por puesto.
+export function catalogoInicial({ title, cost, offer, revision = 1 }) {
+  return [{ id: 'feria', title, cost, offer, revision, photo: null }];
+}
+function beneficio(p, { offerId = 'feria', revision }) {
+  const item = p.offers.find((o) => o.id === offerId);
+  ensure(
+    item && (item.revision === revision || (offerId === 'feria' && revision === undefined)),
+    'El beneficio cambió. Revisá la selección.',
+  );
+  return item;
+}
+function fotoDemo(photo) {
+  if (photo === null) return null;
+  const error = 'Usá una foto JPEG de hasta 180 KB.';
+  ensure(typeof photo === 'string' && photo.length <= (maxFotoBytes * 4) / 3 && photo.startsWith('/9j/'), error);
+  let bytes;
+  try {
+    bytes = atob(photo);
+  } catch {
+    throw Error(error);
+  }
+  ensure(bytes.endsWith('\xff\xd9'), error);
+  return 'data:image/jpeg;base64,' + photo;
+}
+function checkSelection(s, id, item, n, price) {
   ensure(Number.isSafeInteger(price) && price > 0 && price <= maxPrice, 'Ingresá un importe válido.');
   ensure(Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(price / S), 'Revisá los sellos y el importe.');
   ensure(n * S <= balance(s, id), 'No tenés suficientes sellos.');
-  ensure(!want || (shop.offer && n === shop.cost), 'Revisá la promoción elegida.');
+  ensure(!item || (item.offer && n === item.cost), 'Revisá la promoción elegida.');
   ensure(n || s.rate > 0, 'Con el aporte en cero solo podés usar sellos.');
 }
 function word(txt) {
@@ -112,7 +144,10 @@ export function change(src, a, now = Date.now()) {
   const { i, id } = a,
     p = s.shops[i],
     q = s.queue.find((x) => x.id === id);
-  const shop = () => ensure(Number.isInteger(i) && p?.active, 'Este puesto está en pausa.');
+  const shop = () => {
+    ensure(Number.isInteger(i) && p?.active, 'Este puesto está en pausa.');
+    p.offers ??= catalogoInicial(p);
+  };
   const user = () => ensure(Number.isInteger(id) && s.people[id], 'Elegí un visitante.');
   const open = () => ensure(!s.closed, 'Esta edición ya cerró.');
   function remove(message) {
@@ -135,10 +170,15 @@ export function change(src, a, now = Date.now()) {
       const uid = a.alias === undefined ? id : s.people.length - 1;
       ensure(!s.queue.some((x) => x.id === uid), 'Ya hay una operación en curso para esta persona.');
       const want = a.want === true;
-      const n = a.n === undefined ? (want ? p.cost : 0) : a.n;
       ensure(a.want === undefined || typeof a.want === 'boolean');
-      checkSelection(s, uid, p, n, want, maxPrice);
-      s.queue.push({ id: uid, i, stage: 'wait', end: now + 300000, want, n });
+      ensure(want || a.offerId === undefined);
+      const item = want && beneficio(p, a);
+      const n = a.n === undefined ? (want ? item.cost : 0) : a.n;
+      checkSelection(s, uid, item, n, maxPrice);
+      s.queue.push({
+        id: uid, i, stage: 'wait', end: now + 300000, want, n,
+        ...(want && { offerId: item.id, revision: item.revision, promo: item.title }),
+      });
       delete s.responses[uid];
       break;
     }
@@ -160,42 +200,64 @@ export function change(src, a, now = Date.now()) {
       const { n, want } = q;
       ensure(a.n === n && (a.promo === undefined ? !want : a.promo === want), 'Revisá la elección del visitante.');
       const price = a.price;
-      checkSelection(s, id, p, n, want, price);
+      const item = want && beneficio(p, q);
+      if (want) ensure(beneficio(p, a) === item, 'Revisá el beneficio que eligió el visitante.');
+      else ensure(a.offerId === undefined);
+      checkSelection(s, id, item, n, price);
       ensure(!want || price === n * S, 'Revisá el importe de la promoción.');
       Object.assign(q, {
         price,
-        promo: want ? p.title : '',
+        promo: want ? item.title : '',
         earn: price > n * S && s.rate > 0,
         stage: 'approve',
         end: now + 300000,
       });
       break;
     }
-    case 'approve':
+    case 'approve': {
       open();
       shop();
       user();
       ensure(q && q.stage === 'approve' && q.i === i && now < q.end);
-      checkSelection(s, id, p, q.n, q.want, q.price);
-      ensure(q.want ? q.promo === p.title && q.price === q.n * S : !q.promo);
+      const item = q.want && beneficio(p, q);
+      if (a.offerId !== undefined) ensure(a.offerId === item.id);
+      if (q.want && a.revision !== undefined) ensure(a.revision === item.revision);
+      checkSelection(s, id, item, q.n, q.price);
+      ensure(q.want ? q.promo === item.title && q.price === q.n * S : !q.promo);
       book(s, q, now);
       remove('Confirmado. A pagar en el puesto ' + peso(q.price - q.n * S) + '.');
       break;
+    }
     case 'active':
       open();
       ensure(Number.isInteger(i) && p);
       ensure(!s.queue.some((x) => x.i === i), 'Finalizá los turnos de este puesto primero.');
       p.active = !p.active;
       break;
-    case 'offer':
+    case 'offer': {
       open();
       shop();
       ensure(!s.queue.some((x) => x.i === i), 'Finalizá los turnos de este puesto primero.');
-      p.title = word(a.title);
+      ensure(
+        typeof a.title === 'string' && a.title.trim().length >= 2 && a.title.trim().length <= 32,
+        'Usá de 2 a 32 caracteres.',
+      );
       ensure(Number.isInteger(a.cost) && a.cost >= 1 && a.cost <= 50, 'Elegí entre 1 y 50 sellos.');
-      p.cost = a.cost;
-      p.offer = !!a.offer;
+      ensure(typeof a.offer === 'boolean' && (a.create === undefined || typeof a.create === 'boolean'));
+      const values = { title: a.title.trim(), cost: a.cost, offer: a.offer };
+      if (a.create === true) {
+        ensure(a.offerId === undefined);
+        ensure(p.offers.length < maxBeneficios, 'Podés tener hasta ' + maxBeneficios + ' beneficios por puesto.');
+        p.offers.push({ id: 'demo-' + s.v, ...values, revision: 1, photo: fotoDemo(a.photo ?? null) });
+      } else {
+        const item = beneficio(p, a);
+        Object.assign(item, values);
+        item.revision++;
+        if (a.photo !== undefined) item.photo = fotoDemo(a.photo);
+        if (item.id === 'feria') Object.assign(p, values, { revision: item.revision });
+      }
       break;
+    }
     case 'rate':
       open();
       ensure(!s.queue.length, 'Finalizá los turnos pendientes antes de cambiar el aporte.');

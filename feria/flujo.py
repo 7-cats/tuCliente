@@ -56,10 +56,12 @@ try:
   print('Registro, aviso, compra, rechazo, canje, CSV, cierre, saldo y cambio de tasa OK')
   d=page(320);d.goto((out/'tuCliente-feria.html').as_uri())
   click(d,'Lista');d.get_by_label('Buscar puesto').fill('ceramica');assert d.locator('.lineBtn').count()==2
-  click(d,'Plano');click(d,'02 Nudo Sur');click(d,'Pedir beneficio');click(d,'Simular la caja')
+  click(d,'Plano');click(d,'02 Nudo Sur')
+  d.locator('dialog').get_by_role('button',name='Llavero tejido').click()
+  click(d,'Simular la caja')
   click(d,'Pedir confirmación');click(d,'Ver como visitante');click(d,'Aprobar canje');see(d,'$300 de $500')
   assert d.locator('.stamp').count()==1
-  d.reload();see(d,'Mis sellos');assert d.locator('.stamp').count()==1
+  d.reload();see(d,'Mis sellos');see(d,'1 sello disponible');assert d.locator('.stamp').count()==1
   click(d,'Organización');assert d.evaluate('document.documentElement.scrollWidth<=innerWidth')
   print('Archivo local, promoción, persistencia y 320px OK')
   b.close()

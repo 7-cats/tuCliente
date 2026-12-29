@@ -52,7 +52,7 @@ test('Feria · billetera sin cuenta y registro posterior en el mismo celular', a
     otra = navegador(),
     primera = navegador(),
     segunda = navegador();
-  const registro = { nombre: 'Luz', dni: '12.345.678', clave: nuevaClave() };
+  const registro = { email: 'luz@example.test', password: nuevaClave() };
   const inicio = await visita.api('feria/invitado', {});
   assert.equal(inicio.data.ok, true);
   const cookie = inicio.setCookies.find((linea) => linea.startsWith('tc_feria_inv='));
@@ -112,24 +112,42 @@ test('Feria · billetera sin cuenta y registro posterior en el mismo celular', a
   await sinCookies.api('feria/invitado', {});
   assert.equal((await sinCookies.estado()).credit, 0);
   assert.deepEqual((await sinCookies.estado()).history, []);
-  await visita.api('feria/registrar', { ...registro, dni: '11.111.111' }, 409);
+  await visita.api('feria/registrar', { ...registro, billetera: (await otra.estado()).billetera }, 409);
+  await visita.api('feria/registrar', { ...registro, billetera: antes.billetera, password: 'corta' }, 400);
+  const existente = navegador();
+  await existente.api('feria/registrar', { email: 'otra@example.test', password: nuevaClave() });
+  await visita.api(
+    'feria/registrar',
+    { ...registro, billetera: antes.billetera, email: 'OTRA@example.test' },
+    409,
+  );
   assert.equal((await visita.estado()).guest, true);
   assert.equal((await visita.estado()).credit, antes.credit);
   const anterior = navegador();
   anterior.cookies.set('tc_feria_inv', visita.cookies.get('tc_feria_inv'));
-  const alta = await visita.api('feria/registrar', registro);
+  const alta = await visita.api('feria/registrar', { ...registro, billetera: antes.billetera });
   assert.ok(alta.setCookies.some((s) => s.startsWith('tc_feria_inv=') && /Max-Age=0\b/i.test(s)));
   assert.ok(visita.cookies.get('tc_feria'));
   assert.ok(!visita.cookies.has('tc_feria_inv'));
   await anterior.api('feria', null, 401);
-  const cuenta = (await db.query('SELECT id FROM piloto.cuentas WHERE dni=$1', ['12345678'])).rows[0];
-  assert.equal(cuenta.id, titular);
+  await anterior.api(
+    'feria/registrar',
+    { ...registro, email: 'vencido@example.test', billetera: antes.billetera },
+    409,
+  );
+  const cuenta = (
+    await db.query('SELECT cuenta_id FROM piloto.feria_cuentas WHERE email=$1', [registro.email])
+  ).rows[0];
+  assert.equal(cuenta.cuenta_id, titular);
   const otroCelular = navegador();
-  await otroCelular.api('ingresar', { clave: registro.clave });
+  await otroCelular.api('feria/ingresar', { ...registro, password: nuevaClave() }, 401);
+  await otroCelular.api('feria/ingresar', { ...registro, email: 'LUZ@EXAMPLE.TEST' });
   for (const celular of [visita, otroCelular]) {
     const despues = await celular.estado();
     assert.ok(!despues.guest);
-    assert.equal(despues.name, registro.nombre);
+    assert.equal(despues.name, 'Visitante');
+    assert.equal(despues.acceso, 'correo');
+    assert.equal(despues.billetera, antes.billetera);
     assert.equal(despues.credit, antes.credit);
     assert.deepEqual(despues.history, antes.history);
   }

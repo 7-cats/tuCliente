@@ -110,6 +110,101 @@ async function comprarParaCanjear(api, v, c) {
   assert.equal((await api(v)).credit, 135000);
 }
 
+test('Feria · el responsable publica, edita y pausa beneficios independientes de su puesto', async (t) => {
+  const { db, cuentas, api, v, c, d, r, o } = await entornoFeria(t);
+  const alta = { kind: 'offer', i: 0, create: true, title: 'Plato chico', cost: 2, offer: true };
+  for (const actor of [c, d, v, o]) await api(actor, alta, 403);
+  await api(r, { ...alta, i: 1 }, 403);
+  await api(r, { ...alta, offerId: 'feria' }, 400);
+  await api(r, { ...alta, cost: 0 }, 400);
+  await api(r, alta);
+  await api(r, { ...alta, title: 'Jarrón', offer: false });
+  const [principal, jarron, plato] = (await api(r)).shops[0].offers;
+  assert.equal(principal.id, 'feria');
+  assert.equal(principal.title, 'Taza de gres');
+  assert.equal(jarron.title, 'Jarrón');
+  assert.notEqual(jarron.id, plato.id);
+  assert.equal(plato.photo, null);
+  assert.deepEqual((await api(v)).shops[0].offers, [principal, plato]);
+  assert.deepEqual((await api(d)).shops[0].offers, [principal, plato]);
+  const editar = {
+    kind: 'offer', i: 0, title: 'Plato pintado', cost: 1, offer: false,
+    offerId: plato.id, revision: plato.revision,
+  };
+  await api(r, editar);
+  await api(r, editar, 409);
+  await api(r, { ...editar, offerId: null }, 400);
+  await api('p02r', { clave: cuentas.find((a) => a.id === 'p02r').clave }, 200, 'ingresar');
+  await api('p02r', { ...editar, i: 1, revision: 2 }, 409);
+  await instalar(db, cuentas);
+  assert.deepEqual((await api(v)).shops[0].offers, [principal]);
+  assert.deepEqual((await api(r)).shops[0].offers, [
+    principal, jarron, { ...plato, title: editar.title, cost: 1, offer: false, revision: 2 },
+  ]);
+  await comprarParaCanjear(api, v, c);
+  const join = { kind: 'join', i: 0, intent: 'promo', offerId: plato.id, revision: 2, n: 1 };
+  await api(v, join, 409);
+  await api(r, { ...editar, offer: true, revision: 2 });
+  await api(v, join, 409);
+  await api(v, { ...join, i: 1, revision: 3 }, 409);
+  await api(v, { ...join, revision: 3, n: 2 }, 400);
+  await api(v, { ...join, revision: 3, intent: 'redeem' }, 400);
+  await api(r, { kind: 'offer', i: 0, offer: false, title: 'Taza reservada', cost: 2, revision: 1 });
+  const visible = (await api(v)).shops[0];
+  assert.equal(visible.offer, false);
+  assert.equal(visible.title, undefined);
+  assert.deepEqual(visible.offers.map((oferta) => oferta.id), [plato.id]);
+  await api(v, { ...join, revision: 3 });
+  const [turno] = (await api(c)).queue;
+  assert.equal(turno.promo, editar.title);
+  assert.equal(turno.n, 1);
+  await api(r, { ...editar, revision: 3 }, 409);
+});
+
+test('Feria · dos beneficios del mismo precio no se intercambian en caja, aprobación ni historial', async (t) => {
+  const { db, cuentas, api, v, c, r } = await entornoFeria(t);
+  await comprarParaCanjear(api, v, c);
+  const alta = { kind: 'offer', i: 0, create: true, cost: 2, offer: true };
+  await api(r, { ...alta, title: 'Cuenco' });
+  await api(r, { ...alta, title: 'Mate' });
+  const [, otro, elegido] = (await api(v)).shops[0].offers;
+  const seleccion = { i: 0, n: 2, offerId: elegido.id, revision: elegido.revision };
+  await api(v, { kind: 'join', intent: 'promo', ...seleccion });
+  await instalar(db, cuentas);
+  const [{ id, offerId, promo, revision }] = (await api(c)).queue;
+  assert.deepEqual([offerId, promo, revision], [elegido.id, 'Mate', 1]);
+  const pedir = { kind: 'request', id, promo: true, ...seleccion };
+  await api(c, { ...pedir, offerId: otro.id }, 409);
+  await api(c, { ...pedir, offerId: undefined }, 409);
+  await api(c, { ...pedir, revision: 2 }, 409);
+  await api(c, pedir);
+  const [propuesta] = (await api(v)).queue;
+  assert.deepEqual([propuesta.offerId, propuesta.promo, propuesta.used], [elegido.id, 'Mate', 100000]);
+  const aprobar = { kind: 'approve', id, ...seleccion };
+  await api(v, { ...aprobar, offerId: otro.id }, 409);
+  await api(v, { ...aprobar, revision: 2 }, 409);
+  await api(v, aprobar);
+  await api(r, { ...alta, create: false, title: 'Otra pieza', offerId: elegido.id, revision: 1 });
+  const { history, credit, receipts } = await api(v);
+  assert.equal(credit, 35000);
+  for (const operacion of [history[0], receipts[0], (await api(c)).receipts[0]])
+    assert.deepEqual([operacion.offerId, operacion.promo], [elegido.id, 'Mate']);
+  const { rows } = await db.query('SELECT promo_id,titulo,revision FROM piloto.canjes');
+  assert.deepEqual(rows, [{ promo_id: elegido.id, titulo: 'Mate', revision: 1 }]);
+});
+
+test('Feria · dos altas simultáneas no superan el cupo y aún se puede editar', async (t) => {
+  const { api, r } = await entornoFeria(t);
+  const nuevo = (n) => ({ kind: 'offer', i: 0, create: true, cost: 1, offer: false, title: 'Pieza ' + n });
+  for (let n = 2; n < 20; n++) await api(r, nuevo(n));
+  const altas = await Promise.all([api(r, nuevo(20), 0), api(r, nuevo(21), 0)]);
+  assert.deepEqual(altas.sort(), [200, 409]);
+  await api(r, { kind: 'offer', i: 0, title: 'Taza grande', cost: 2, offer: true, revision: 1 });
+  const { offers } = (await api(r)).shops[0];
+  assert.equal(offers.length, 20);
+  assert.equal(offers[0].title, 'Taza grande');
+});
+
 test('Feria · solo el visitante cambia la cantidad, sin extender el turno ni aceptar datos viejos', async (t) => {
   const { api, v, b, c, d, o, avanzar } = await entornoFeria(t);
   await comprarParaCanjear(api, v, c);
@@ -237,6 +332,7 @@ test('Feria · al actualizar se conservan propuestas, compras y promociones, sin
   // La versión anterior permitía avisar que se quería canjear sin especificar cuántos sellos.
   await db.query('ALTER TABLE piloto.feria_turnos DROP COLUMN sellos_elegidos');
   await db.query("UPDATE piloto.feria_turnos SET intent='redeem' WHERE numero=$1", [normal.id]);
+  await db.query("UPDATE piloto.feria_turnos SET detalle=detalle-'offerId' WHERE numero=$1", [promo.id]);
   await instalar(db, cuentas);
   await instalar(db, cuentas);
   assert.deepEqual((await api(v)).queue[0], propuesta);

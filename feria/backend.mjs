@@ -5,16 +5,20 @@ import {
   datosVisitante,
   iniciar,
   identificar,
-  registrar,
   duracion,
   comprobarInvitado,
 } from './invitados.mjs';
 import { exigir } from '../server/error-api.mjs';
 import { confirmarCanjeQr } from '../server/canjes.mjs';
-import { base, no, S, monto, stats } from './modelo.mjs';
+import { base, no, S, monto, stats, maxBeneficios } from './modelo.mjs';
+import { instalarFotos, guardarFoto, urlFoto, leerFoto } from './fotos.mjs';
+import { instalarCuentas } from './cuentas.mjs';
+import { acceso, referencia, rutasAcceso } from './acceso.mjs';
 
 const puesto = (i) => 'p' + no(i);
 const promoId = 'feria';
+const esBeneficio = (id) =>
+  id === promoId || (typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id));
 const maxTicket = 999999999;
 const maxSellos = Math.floor(maxTicket / S);
 const rol = (a) =>
@@ -62,12 +66,20 @@ export async function instalar(db, usuarios) {
         intent=CASE WHEN (detalle->>'promo')<>'' THEN 'promo'
           WHEN (detalle->>'n')::int>0 THEN 'redeem' ELSE 'earn' END
         WHERE estado='approve' AND sellos_elegidos IS NULL`,
+      // Los turnos ya abiertos antes del catálogo solo podían referirse a la promoción original.
+      `UPDATE piloto.feria_turnos t SET detalle=t.detalle ||
+         jsonb_build_object('offerId',p.id,'promo',coalesce(t.detalle->>'promo',p.titulo))
+       FROM piloto.promociones p WHERE t.estado IN ('wait','approve') AND t.want
+         AND NOT (t.detalle ? 'offerId') AND p.local_id=t.local_id AND p.id='feria'
+         AND t.detalle->>'revision'=p.revision::text`,
       "CREATE UNIQUE INDEX IF NOT EXISTS feria_activo ON piloto.feria_turnos(cliente_id) WHERE estado IN ('wait','approve')",
       'CREATE INDEX IF NOT EXISTS feria_puesto ON piloto.feria_turnos(local_id,ed,numero)',
       'CREATE INDEX IF NOT EXISTS feria_persona ON piloto.feria_turnos(cliente_id,numero)',
       'CREATE TABLE IF NOT EXISTS piloto.feria_eventos(actor text REFERENCES piloto.cuentas(id), ed int NOT NULL, fecha timestamptz NOT NULL, accion text NOT NULL, valor text)',
     ])
       await tx.query(sql);
+    await instalarFotos(tx);
+    await instalarCuentas(tx);
     for (const [i, [nombre, rubro, titulo, sellos]] of base.entries()) {
       const id = puesto(i);
       await tx.query(
@@ -133,13 +145,32 @@ function validarImporte(price, n) {
   exigir(Number.isInteger(price) && price > 0 && price <= maxTicket, 400, 'Revisá el importe de la compra.');
   exigir(n * S <= price, 400, 'El descuento supera la compra. Pedile al cliente que elija menos sellos.');
 }
+async function catalogo(tx, actor) {
+  // El estado se consulta con frecuencia. Solo viaja la URL de cada foto.
+  const { rows } = await tx.query(
+    `SELECT l.id AS local,l.nombre AS name,l.rubro AS type,l.activo AS active,
+            p.id,p.titulo AS title,p.activa AS offer,p.sellos AS cost,p.revision,p.foto_id
+     FROM piloto.locales l JOIN piloto.promociones p ON p.local_id=l.id
+     WHERE l.id=ANY($1::text[]) ORDER BY l.punto,(p.id=$2) DESC,p.titulo,p.id`,
+    [base.map((_, i) => puesto(i)), promoId],
+  );
+  const shops = [];
+  for (const { local, name, type, active, id, title, offer, cost, revision, foto_id } of rows) {
+    if (!esBeneficio(id)) continue;
+    const i = indice(local);
+    const visible = (active && offer) || (actor.local_id === local && actor.gestiona_promociones);
+    if (id === promoId) {
+      // Mantener la forma que entienden los celulares con la versión anterior abierta.
+      shops[i] = { name, type, active, offer: false, offers: [] };
+      if (visible) Object.assign(shops[i], { title, offer, cost, revision });
+    }
+    if (visible)
+      shops[i].offers.push({ id, title, cost, offer, revision, photo: urlFoto(local, id, foto_id) });
+  }
+  return shops;
+}
 async function estado(tx, actor, c, fecha, ed) {
-  const shops = (
-    await tx.query(
-      'SELECT l.nombre AS name,l.rubro AS type,l.activo AS active,p.titulo AS title,p.activa AS offer,p.sellos AS cost,p.revision FROM piloto.locales l JOIN piloto.promociones p ON p.local_id=l.id WHERE p.id=$1 ORDER BY l.punto',
-      [promoId],
-    )
-  ).rows;
+  const shops = await catalogo(tx, actor);
   const s = {
     ...c,
     shops,
@@ -198,7 +229,11 @@ async function estado(tx, actor, c, fecha, ed) {
     scope = local ? 't.local_id=$1' : 't.cliente_id=$1',
     key = local || actor.id;
   if (local) s.i = actor.punto - 1;
-  else s.credit = await saldoCliente(tx, key);
+  else {
+    s.credit = await saldoCliente(tx, key);
+    s.billetera = referencia(actor);
+    if (!actor.guest) s.acceso = actor.acceso || 'anterior';
+  }
   const turns = await tx.query(
     'SELECT t.*,a.nombre,' +
       saldoSQL +
@@ -232,6 +267,7 @@ async function estado(tx, actor, c, fecha, ed) {
     i: indice(last.local_id),
     status: last.estado,
     paid: last.estado === 'ok' ? last.detalle.paid : null,
+    ...(last.detalle?.promo && { offerId: last.detalle.offerId ?? promoId, promo: last.detalle.promo }),
   }));
   if (!local || actor.gestiona_promociones) {
     const rows = (
@@ -247,7 +283,7 @@ async function estado(tx, actor, c, fecha, ed) {
     const records = rows.map((t) => ({ numero: t.numero, ed: t.ed, i: indice(t.local_id), ...t.detalle }));
     if (local) s.mine = stats({ ...s, tx: records }).rows[s.i];
     else
-      s.history = records.map(({ numero, ed, i, paid, used, credito, promo }) => ({
+      s.history = records.map(({ numero, ed, i, paid, used, credito, promo, offerId }) => ({
         numero,
         ed,
         i,
@@ -255,6 +291,7 @@ async function estado(tx, actor, c, fecha, ed) {
         used,
         credito,
         promo,
+        ...(promo && { offerId: offerId ?? promoId }),
       }));
   }
   return s;
@@ -267,7 +304,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     await comprobarInvitado(tx, actor, now);
     if (!a) return estado(tx, actor, c, now, ed);
     const local = actor.local_id,
-      visitor = (actor.guest || !!actor.dni) && !local && !actor.admin;
+      visitor = (actor.guest || !!actor.dni || !!actor.acceso) && !local && !actor.admin;
     const { kind, i, id } = a;
     const expires = new Date(+now + 300000);
     await tx.query(
@@ -292,14 +329,16 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
         kind,
         String(valor),
       ]);
-    const tienda = async () => {
+    const tienda = async (beneficio = promoId) => {
       exigir(Number.isInteger(i) && base[i], 400, 'Elegí un puesto.');
+      exigir(esBeneficio(beneficio), 400, 'Elegí un beneficio válido.');
       const p = await uno(
         tx,
         'SELECT l.activo,p.* FROM piloto.locales l JOIN piloto.promociones p ON l.id=p.local_id WHERE l.id=$1 AND p.id=$2',
-        [puesto(i), promoId],
+        [puesto(i), beneficio],
       );
-      exigir(p?.activo, 409, 'El puesto está en pausa.');
+      vigente(p);
+      exigir(p.activo, 409, 'El puesto está en pausa.');
       return p;
     };
     switch (kind) {
@@ -339,9 +378,6 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       }
       case 'offer': {
         permiso(local && actor.gestiona_promociones && i === actor.punto - 1);
-        await libre(local);
-        const p = await tienda();
-        vigente(a.revision === p.revision);
         exigir(
           typeof a.title === 'string' &&
             a.title.trim().length >= 2 &&
@@ -349,22 +385,48 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
             Number.isInteger(a.cost) &&
             a.cost >= 1 &&
             a.cost <= 50 &&
-            typeof a.offer === 'boolean',
+            typeof a.offer === 'boolean' &&
+            (a.create === undefined || typeof a.create === 'boolean') &&
+            (!a.create || a.offerId === undefined),
           400,
           'Revisá título y cantidad de sellos.',
         );
-        await tx.query(
-          'UPDATE piloto.promociones SET titulo=$2,sellos=$3,activa=$4,revision=revision+1 WHERE local_id=$1 AND id=$5',
-          [local, a.title.trim(), a.cost, a.offer, promoId],
-        );
-        await auditar(local + ' ' + (p.revision + 1));
+        await libre(local);
+        const p = await tienda(a.offerId);
+        const beneficio = a.create ? randomUUID() : p.id;
+        const valores = [local, beneficio, a.title.trim(), a.cost, a.offer];
+        if (a.create) {
+          const { cantidad } = await uno(
+            tx,
+            'SELECT count(*)::int AS cantidad FROM piloto.promociones WHERE local_id=$1',
+            [local],
+          );
+          exigir(
+            cantidad < maxBeneficios,
+            409,
+            'Cada puesto admite hasta ' + maxBeneficios + ' beneficios. Podés editar uno existente.',
+          );
+          await tx.query(
+            "INSERT INTO piloto.promociones(local_id,id,titulo,sellos,activa,detalle) VALUES($1,$2,$3,$4,$5,'')",
+            valores,
+          );
+        } else {
+          vigente(a.revision === p.revision);
+          await tx.query(
+            'UPDATE piloto.promociones SET titulo=$3,sellos=$4,activa=$5,revision=revision+1 WHERE local_id=$1 AND id=$2',
+            valores,
+          );
+        }
+        if (a.photo !== undefined) await guardarFoto(tx, local, beneficio, a.photo);
+        await auditar(local + ' ' + beneficio + ' ' + (a.create ? 1 : p.revision + 1));
         break;
       }
       case 'join': {
         permiso(visitor);
-        const p = await tienda();
         // Un cliente anterior puede pedir una promoción por su revisión o entrar sin canjear.
         const want = a.intent === 'promo' || a.want === true;
+        exigir(want || a.offerId === undefined, 400, 'Revisá la opción elegida.');
+        const p = await tienda(a.offerId);
         const n = a.n === undefined ? (a.want === true ? p.sellos : 0) : a.n;
         const intent = intencion(n, want);
         exigir(
@@ -398,7 +460,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
             expires,
             intent,
             n,
-            want ? JSON.stringify({ revision: p.revision }) : null,
+            want ? JSON.stringify({ offerId: p.id, promo: p.titulo, revision: p.revision }) : null,
           ],
         );
         break;
@@ -425,7 +487,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           break;
         }
         vigente(i === indice(t.local_id));
-        const p = await tienda();
+        const p = await tienda(t.detalle?.offerId);
         const n = t.sellos_elegidos;
         if (kind === 'select') {
           vigente(t.estado === 'wait');
@@ -442,7 +504,18 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
         }
         validarSeleccion(n, Number(t.saldo), c.rate);
         const promo = t.want;
-        if (promo) vigente(p.activa && p.sellos === n && t.detalle?.revision === p.revision);
+        if (promo) {
+          vigente(
+            p.activa &&
+              p.sellos === n &&
+              t.detalle?.revision === p.revision &&
+              t.detalle.offerId === p.id &&
+              t.detalle.promo === p.titulo,
+          );
+          // La identidad la fija el visitante al tomar el turno. No la elige la caja por el precio.
+          vigente(a.offerId === undefined ? kind === 'approve' || p.id === promoId : a.offerId === p.id);
+          if (kind === 'approve' && a.revision !== undefined) vigente(a.revision === p.revision);
+        } else vigente(a.offerId === undefined);
         if (kind === 'request') {
           vigente(t.estado === 'wait');
           validarCantidad(a.n);
@@ -467,6 +540,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
             ...amounts,
             promo: promo ? p.titulo : '',
             revision: promo ? p.revision : null,
+            ...(promo && { offerId: p.id }),
           };
           await tx.query(
             "UPDATE piloto.feria_turnos SET estado='approve',caja_id=$2,detalle=$3,vence=$4 WHERE numero=$1",
@@ -488,7 +562,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
                 ...ticket,
                 local_id: t.local_id,
                 caja_id: t.caja_id,
-                promo_id: d.promo ? promoId : null,
+                promo_id: d.promo ? d.offerId : null,
                 revision: d.revision,
                 titulo: d.promo || 'Descuento',
                 detalle: '',
@@ -508,7 +582,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
               now,
               now,
               (paid) => monto(paid, d.rate),
-              actor.guest,
+              actor.guest ? 'invitado' : actor.acceso ? 'cuenta' : 'dni',
             );
           await tx.query("UPDATE piloto.feria_turnos SET estado='ok',fin=$2 WHERE numero=$1", [id, now]);
         }
@@ -520,4 +594,4 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     return { ok: true };
   });
 }
-export const feria = { alta, atender, iniciar, identificar, registrar, duracion };
+export const feria = { alta, atender, iniciar, identificar, acceso, rutasAcceso, duracion, foto: leerFoto };

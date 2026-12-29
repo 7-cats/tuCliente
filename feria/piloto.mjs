@@ -9,9 +9,19 @@ import { abrirBase } from '../server/db.mjs';
 import { crearApi } from '../server/api.mjs';
 
 import { accesos, instalar, feria } from './backend.mjs';
+import { crearGoogle } from './google.mjs';
 
-export function servidor(db, html, { reloj, host, secure = false } = {}) {
-  const api = crearApi(db, { reloj, feria, secure });
+export function servidor(
+  db,
+  html,
+  {
+    reloj,
+    host,
+    secure = false,
+    google = crearGoogle({ clientId: process.env.FERIA_GOOGLE_CLIENT_ID }),
+  } = {},
+) {
+  const api = crearApi(db, { reloj, feria, secure, google });
   return createServer((req, res) => {
     const fail = () => {
       res.writeHead(404);
@@ -41,12 +51,13 @@ export function servidor(db, html, { reloj, host, secure = false } = {}) {
       res.writeHead(403, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ error: 'Origen no permitido.' }));
     }
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; font-src data:; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; font-src data:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     );
     let url;
     try {
@@ -61,8 +72,9 @@ export function servidor(db, html, { reloj, host, secure = false } = {}) {
         '/api/salir',
         '/api/sesion',
         '/api/feria',
+        '/api/feria/foto',
         '/api/feria/invitado',
-        '/api/feria/registrar',
+        ...feria.rutasAcceso,
       ].includes(url.pathname)
     )
       return fail();

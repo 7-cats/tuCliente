@@ -21,27 +21,34 @@ function movimiento(row) {
 }
 const detalles = `SELECT c.*, l.nombre AS local, s.nombre AS cliente FROM piloto.compras c
   JOIN piloto.locales l ON l.id=c.local_id JOIN piloto.cuentas s ON s.id=c.cliente_id`;
-const camposCuenta = `SELECT a.id,a.nombre,a.dni,a.local_id,a.gestiona_promociones,a.admin,l.nombre AS local,l.punto FROM piloto.cuentas a
-  LEFT JOIN piloto.locales l ON l.id=a.local_id`;
+const seleccionarCuenta = (feria) => `SELECT a.id,a.nombre,a.dni,a.local_id,a.gestiona_promociones,a.admin,l.nombre AS local,l.punto
+  ${feria ? `, CASE WHEN f.cuenta_id IS NULL THEN NULL WHEN f.google_sub IS NULL THEN 'correo'
+    WHEN f.password_hash IS NULL THEN 'google' ELSE 'ambos' END AS acceso` : ''}
+  FROM piloto.cuentas a LEFT JOIN piloto.locales l ON l.id=a.local_id
+  ${feria ? 'LEFT JOIN piloto.feria_cuentas f ON f.cuenta_id=a.id' : ''}`;
 const habilitada = ' AND a.habilitada AND (a.local_id IS NULL OR l.activo)';
 function cuenta(a) {
   return { nombre: a.nombre, dni: a.dni, local: a.local, punto: a.punto, gestionaPromociones: a.gestiona_promociones,
     rol: a.admin ? 'admin' : a.local_id ? 'caja' : 'cliente' };
 }
-async function json(req) {
+async function json(req, permiteFoto = false) {
   exigir(req.headers['content-type']?.split(';')[0] === 'application/json', 415, 'Enviá la solicitud como JSON.');
   const partes = [];
   let longitud = 0;
   for await (const chunk of req) {
     longitud += chunk.length;
-    exigir(longitud <= 8192, 413, 'La solicitud es demasiado grande.');
+    exigir(longitud <= (permiteFoto ? 248 * 1024 : 8192), 413, 'La solicitud es demasiado grande.');
     partes.push(chunk);
   }
+  let value;
   try {
-    const value = JSON.parse(Buffer.concat(partes).toString('utf8'));
-    if (value && typeof value === 'object' && !Array.isArray(value)) return value;
-  } catch { /* Se informa como error de validación. */ }
-  throw new ErrorApi(400, 'Revisá los datos enviados.');
+    value = JSON.parse(Buffer.concat(partes).toString('utf8'));
+  } catch { throw new ErrorApi(400, 'Revisá los datos enviados.'); }
+  exigir(value && typeof value === 'object' && !Array.isArray(value), 400, 'Revisá los datos enviados.');
+  // Solo se amplía el espacio correspondiente al JPEG en base64 de un beneficio.
+  const foto = permiteFoto && value.kind === 'offer' && typeof value.photo === 'string' ? value.photo.length : 0;
+  exigir(longitud - foto <= 8192, 413, 'La solicitud es demasiado grande.');
+  return value;
 }
 
 const camposSocio = 'id AS "clienteId", nombre, right(dni,4) AS "terminacionDni"';
@@ -91,7 +98,7 @@ async function guardarPromo(db, local, data, actor, ahora) {
   return actual;
 }
 
-async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = calcularCredito, invitado = false) {
+async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = calcularCredito, tipoCliente = 'dni') {
   const { clienteId, tipo, numero, pagado, emitido } = data;
   exigir(typeof clienteId === 'string' && clienteId.length > 0 && clienteId.length <= 100 && tipos.includes(tipo)
     && Number.isInteger(numero) && numero > 0 && numero <= 99999999, 400, 'Revisá el cliente y la referencia del ticket.');
@@ -101,11 +108,13 @@ async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = 
   let importes;
   try { importes = calcular(pagado); } catch (e) { throw new ErrorApi(400, e.message); }
   exigir(importes.credito > 0, 400, 'El importe debe generar al menos un centavo de crédito.');
-  // Solo el flujo autenticado de feria puede indicar que el cliente es invitado.
-  const buscarCliente = invitado
-    ? 'SELECT a.id FROM piloto.cuentas a JOIN piloto.feria_invitados i ON i.cuenta_id=a.id WHERE a.id=$1 AND a.habilitada AND a.dni IS NULL AND a.local_id IS NULL AND NOT a.admin AND i.vence>$2'
-    : 'SELECT id FROM piloto.cuentas WHERE id=$1 AND dni IS NOT NULL';
-  const cliente = (await db.query(buscarCliente, invitado ? [clienteId,ahora] : [clienteId])).rows[0];
+  // Solo el servidor de la feria puede seleccionar una billetera sin DNI.
+  const buscarCliente = {
+    invitado: 'SELECT a.id FROM piloto.cuentas a JOIN piloto.feria_invitados i ON i.cuenta_id=a.id WHERE a.id=$1 AND a.habilitada AND a.dni IS NULL AND a.local_id IS NULL AND NOT a.admin AND i.vence>$2',
+    cuenta: 'SELECT a.id FROM piloto.cuentas a JOIN piloto.feria_cuentas f ON f.cuenta_id=a.id WHERE a.id=$1 AND a.habilitada AND a.local_id IS NULL AND NOT a.admin AND NOT a.gestiona_promociones',
+    dni: 'SELECT id FROM piloto.cuentas WHERE id=$1 AND dni IS NOT NULL',
+  };
+  const cliente = (await db.query(buscarCliente[tipoCliente], tipoCliente === 'invitado' ? [clienteId,ahora] : [clienteId])).rows[0];
   exigir(cliente, 404, 'No encontramos al cliente.');
   const ref = [actor.local_id, tipo, actor.punto, numero];
   // Comparte el bloqueo del local con los canjes para validar el pago en dinero del mismo ticket.
@@ -142,9 +151,11 @@ async function acreditar(db, actor, data, ahora, solicitado = ahora, calcular = 
   return { repetida: false, movimiento: movimiento((await db.query(detalles + ' WHERE c.id=$1', [id])).rows[0]) };
 }
 
-export function crearApi(db, { reloj = () => new Date(), secure = false, feria = null } = {}) {
+export function crearApi(db, { reloj = () => new Date(), secure = false, feria = null, google = null } = {}) {
+  const camposCuenta = seleccionarCuenta(feria);
   const prefijo = feria ? 'tc_feria=' : 'tc_sesion=';
   const prefijoInvitado = 'tc_feria_inv=';
+  const prefijoGoogle = 'tc_feria_google=';
   const cookie = (valor, ttl, nombre = prefijo) => nombre + valor + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + ttl + (secure ? '; Secure' : '');
   return async function api(req, res, url) {
     const send = (status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
@@ -193,20 +204,37 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
           }
           return send(200, { ok: true });
         }
-        if (url.pathname === '/api/feria/registrar' && req.method === 'POST') {
-          exigir(actor, 401, 'Volvé a abrir tu billetera.');
-          const sesion = await feria.registrar(db, actor, await json(req), ahora);
-          res.setHeader('Set-Cookie', [cookie('', 0, prefijoInvitado), cookie(sesion, 86400)]);
+        if (feria.rutasAcceso.includes(url.pathname) && req.method === 'POST') {
+          const result = await feria.acceso({
+            db, actor, ruta: url.pathname, datos: await json(req), ahora, google, intento: leerCookie(prefijoGoogle),
+          });
+          const cookies = [];
+          if (result.convertida) cookies.push(cookie('', 0, prefijoInvitado));
+          else if (actor?.renovar) cookies.push(cookie(invitado, feria.duracion, prefijoInvitado));
+          if (result.intento) cookies.push(cookie(result.intento, 600, prefijoGoogle));
+          if (result.sesion) cookies.push(cookie(result.sesion, 86400));
+          if ((result.sesion || result.vinculada) && leerCookie(prefijoGoogle)) cookies.push(cookie('', 0, prefijoGoogle));
+          if (cookies.length) res.setHeader('Set-Cookie', cookies);
+          if (result.inicio) return send(200, result.inicio);
           return send(200, { ok: true });
         }
       }
-      exigir(actor, 401, 'Ingresá con tu clave para continuar.');
+      exigir(actor, 401, feria ? 'Ingresá o continuá como invitado.' : 'Ingresá con tu clave para continuar.');
       if (req.method === 'GET' && url.pathname === '/api/sesion') return send(200, cuenta(actor));
       const ruta = url.pathname, metodo = req.method;
       if (feria) {
+        if (ruta === '/api/feria/foto' && metodo === 'GET') {
+          const { datos, etag } = await feria.foto(db, actor, url.searchParams, req.headers['if-none-match']);
+          res.writeHead(datos ? 200 : 304, {
+            'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache', ETag: etag,
+          });
+          return res.end(datos);
+        }
         exigir(ruta === '/api/feria' && ['GET','POST'].includes(metodo), 404, 'Operación fuera de la feria.');
-        const datos = metodo === 'POST' ? await json(req) : null;
-        return send(200, await feria.atender({ db, actor, datos, reloj, acreditar, ed: url.searchParams.get('ed') }));
+        const datos = metodo === 'POST' ? await json(req, !!actor.local_id && actor.gestiona_promociones) : null;
+        const estado = await feria.atender({ db, actor, datos, reloj, acreditar, ed: url.searchParams.get('ed') });
+        if (metodo === 'GET' && estado.role === 'Visitante') estado.googleDisponible = !!google;
+        return send(200, estado);
       }
       const parametros = Object.fromEntries(url.searchParams);
       if (ruta === '/api/metricas' && metodo === 'GET') {
