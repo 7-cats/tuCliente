@@ -1380,6 +1380,77 @@ dialog::backdrop {
   max-width: 480px;
   margin: 24px auto;
 }
+.authFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.authFields h2 {
+  margin-bottom: 3px;
+}
+.authFields small {
+  margin: 0;
+  line-height: 1.4;
+}
+.authFields .warn {
+  margin: 0;
+  font-size: 14px;
+}
+.authOr {
+  color: var(--gray);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.authOr::before, .authOr::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.authLinks {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.authLinks button, .authRetry button {
+  font-size: 14px;
+  color: var(--teal);
+  min-height: 44px;
+}
+.authLinks button:first-child {
+  color: #a23e34;
+}
+.passwordField {
+  position: relative;
+  margin-top: 8px;
+}
+.passwordField input {
+  padding-right: 85px;
+}
+.passwordField button {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--teal);
+  padding-inline: 8px;
+}
+.authFields #ayudaClave {
+  margin-top: 5px;
+}
+.googleButton:empty {
+  display: none;
+}
+.googleButton {
+  display: flex;
+  justify-content: center;
+  min-height: 40px;
+}
 .liveBrand + small {
   font-weight: 600;
 }
@@ -1428,13 +1499,6 @@ dialog::backdrop {
 }
 .guestSave button:not(.cta) {
   color: #9a382f;
-}
-input.privateKey {
-  font-family: monospace;
-  letter-spacing: 0;
-  font-size: clamp(11px, 3.25vw, 16px);
-  padding: 8px;
-  min-width: 0;
 }
 @media (max-width: 375px) {
   .guestSave {

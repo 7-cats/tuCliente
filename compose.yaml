@@ -33,6 +33,7 @@ services:
     build: { context: ., target: api }
     environment:
       FERIA_DOMAIN: ${FERIA_DOMAIN:?Falta FERIA_DOMAIN}
+      FERIA_GOOGLE_CLIENT_ID: ${FERIA_GOOGLE_CLIENT_ID:-}
       PGDATABASE: ${PGDATABASE:-tucliente}
     secrets: [api_password, staff_hashes]
     networks: [private,frontend]

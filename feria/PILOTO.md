@@ -41,9 +41,19 @@ En Caja o Responsable, tocá **Activar sonido** y comprobá que se escuchen dos 
 
 Se muestra un aviso visual y, si se activó el sonido, se emite un timbre por tanda de turnos nuevos y una vibración breve en equipos compatibles. Una actualización de pantalla, los turnos anteriores y las aprobaciones no repiten el aviso. La fila sigue disponible si el audio falla. Al reconectar, revisala antes de seguir cobrando. La app no envía notificaciones en segundo plano.
 
-Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
+## Guardar los sellos y volver a entrar
 
-Para conservar los sellos al cambiar de equipo, tocá **Crear una cuenta** en el aviso **No pierdas tus sellos**, ingresá nombre y DNI ficticios, guardá tu clave y confirmá. Se mantiene la misma billetera, incluido el crédito que todavía no completó un sello. La cookie anterior deja de ser válida. Podés ingresar con la clave desde otro navegador. El DNI solo no habilita el acceso. Si ya tenés otra cuenta, iniciar sesión en ella no fusiona los saldos. Al salir volvés al invitado de ese navegador si sigue disponible.
+Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera de invitado. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
+
+1. En **No pierdas tus sellos**, tocá **Crear una cuenta**. Ingresá un correo de prueba y una contraseña de 10 a 128 caracteres. Tocá **Crear mi cuenta**. También podés usar Google si está habilitado en el sitio.
+2. Conservás los sellos, el avance del próximo sello, los movimientos y el turno en curso. La cookie de invitado anterior deja de funcionar. No hace falta ingresar nombre ni DNI, ni copiar ningún código.
+3. Abrí la feria en otro navegador y entrá con el mismo método. Las sesiones duran 24 horas. En el piloto todavía no se envían correos de confirmación ni se pueden restablecer contraseñas. Usá solo datos de prueba y una contraseña que no uses en otro sitio.
+
+Si ya tenés otra cuenta, **Ya tengo cuenta** abre esa billetera por separado. Al salir, volvés al invitado del navegador si todavía está disponible. La aplicación evita cambiar de billetera mientras haya un turno pendiente.
+
+Si creaste la cuenta con contraseña y querés usar Google, ingresá con tu contraseña y elegí **Vincular mi cuenta de Google**. Seleccioná el mismo correo. A partir de ahí funcionan ambos métodos. La coincidencia de correo por sí sola no vincula cuentas.
+
+Si antes recibiste un código de visitante, entrá por **Puestos y accesos anteriores** y elegí **Actualizar acceso** en tu billetera. Al terminar, el código anterior deja de funcionar. Los puestos y Organización siguen usando sus tarjetas privadas.
 
 ## Recorrido de cinco minutos
 

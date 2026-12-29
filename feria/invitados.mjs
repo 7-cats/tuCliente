@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { digest, nuevaClave } from '../server/accesos.mjs';
 import { normalizarDni } from '../server/dni.mjs';
-import { ErrorApi, exigir } from '../server/error-api.mjs';
+import { exigir } from '../server/error-api.mjs';
 
 // La referencia interna mantiene las claves foráneas del libro de movimientos.
 // No tiene DNI, datos de contacto ni una clave de inicio de sesión utilizable.
@@ -79,36 +79,5 @@ export async function comprobarInvitado(tx, actor, ahora, convertir = false) {
       (convertir ? 'UPDATE' : 'SHARE'),
     [actor.id, ahora],
   );
-  exigir(r.rows.length, 401, 'Esta billetera ya tiene cuenta o el acceso venció. Ingresá con tu clave.');
-}
-
-export async function registrar(db, actor, a, ahora) {
-  exigir(actor.guest, 403, 'Solo podés guardar tu propia billetera de invitado.');
-  const { dni, nombre } = datosVisitante(a);
-  exigir(valida(a.clave), 400, 'Generá una clave privada para tu billetera.');
-  const sesion = nuevaClave();
-  try {
-    await db.transaction(async (tx) => {
-      await comprobarInvitado(tx, actor, ahora, true);
-      const r = await tx.query(
-        'UPDATE piloto.cuentas SET dni=$2,nombre=$3,clave_hash=$4 WHERE id=$1 AND habilitada AND dni IS NULL AND local_id IS NULL AND NOT admin RETURNING id',
-        [actor.id, dni, nombre, digest(a.clave)],
-      );
-      exigir(r.rows.length, 409, 'No pudimos guardar esta billetera.');
-      await tx.query('DELETE FROM piloto.feria_invitados WHERE cuenta_id=$1', [actor.id]);
-      await tx.query('INSERT INTO piloto.sesiones(hash,cuenta_id,vence) VALUES($1,$2,$3)', [
-        digest(sesion),
-        actor.id,
-        new Date(+ahora + dia * 1000),
-      ]);
-    });
-  } catch (e) {
-    if (e.code === '23505')
-      throw new ErrorApi(
-        409,
-        'Ese DNI o esa clave ya están registrados. Tu saldo de invitado sigue intacto.',
-      );
-    throw e;
-  }
-  return sesion;
+  exigir(r.rows.length, 401, 'Esta billetera ya tiene cuenta o el acceso venció. Volvé a ingresar.');
 }

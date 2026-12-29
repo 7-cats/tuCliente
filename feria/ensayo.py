@@ -1,5 +1,5 @@
 """Recorrido local con cuentas separadas y base efímera. Desde el repo, python feria/ensayo.py."""
-import json, os, subprocess as sp
+import json, os, secrets, subprocess as sp
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -40,7 +40,8 @@ try:
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),file
             if os.getenv('FERIA_PREVIEW'):
                 p.evaluate('document.fonts.ready')
-                p.screenshot(path=os.path.join(os.environ['FERIA_PREVIEW'],'piloto-'+file+'.png'),full_page=True)
+                p.screenshot(path=os.path.join(os.environ['FERIA_PREVIEW'],'piloto-'+file+'.png'),
+                             full_page=not p.locator('dialog[open]').count())
         def pair(n,cliente,comercio):
             for quien, p in [('cliente',cliente), ('comercio',comercio)]:
                 assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'), (n,quien)
@@ -198,14 +199,12 @@ try:
         see(v,'$372,50 de $500')
         see(v,'No pierdas tus sellos')
         click(v,'Crear una cuenta')
-        v.locator('[name=nombre]').fill('Luna')
-        v.locator('[name=dni]').fill('11111111')
-        recovery=v.locator('.privateKey').input_value()
-        v.locator('dialog input[type=checkbox]').check()
-        click(v,'Crear mi cuenta')
-        v.get_by_text('Ese DNI o esa clave',exact=False).wait_for()
-        assert recovery==v.locator('.privateKey').input_value()
-        v.locator('[name=dni]').fill('12345678')
+        see(v,'Creá tu cuenta')
+        assert not v.locator('dialog [name=dni],dialog [name=clave],dialog [name=nombre]').count()
+        shot(v,'registro')
+        recovery=secrets.token_urlsafe(18)
+        v.locator('[name=email]').fill('luna@example.test')
+        v.locator('[name=password]').fill(recovery)
         click(v,'Crear mi cuenta')
         see(v,'Visitante')
         see(v,'$372,50 de $500')
@@ -221,7 +220,9 @@ try:
         ctx2.clear_cookies()
         other.reload()
         see(other,'Entrá a la feria')
-        other.locator('[name=clave]').fill(recovery)
+        shot(other,'ingreso-320')
+        other.locator('[name=email]').fill('LUNA@example.test')
+        other.locator('[name=password]').fill(recovery)
         click(other,'Ingresar')
         see(other,'$372,50 de $500')
         click(other,'Movimientos')
@@ -271,7 +272,7 @@ try:
         click(other,'Agregar sello')
         click(other,'Enviar a caja')
         see(r1,'Nuevo turno #6')
-        click(r1,'#6 · Luna · 1 sello')
+        click(r1,'#6 · Visitante · 1 sello')
         see(r1,'Usa 1 sello')
         click(r1,'#5 · Invitado · Sin canje')
         see(r1,'Compra sin canje')

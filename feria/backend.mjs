@@ -5,7 +5,6 @@ import {
   datosVisitante,
   iniciar,
   identificar,
-  registrar,
   duracion,
   comprobarInvitado,
 } from './invitados.mjs';
@@ -13,6 +12,8 @@ import { exigir } from '../server/error-api.mjs';
 import { confirmarCanjeQr } from '../server/canjes.mjs';
 import { base, no, S, monto, stats, maxBeneficios } from './modelo.mjs';
 import { instalarFotos, guardarFoto, urlFoto, leerFoto } from './fotos.mjs';
+import { instalarCuentas } from './cuentas.mjs';
+import { acceso, referencia, rutasAcceso } from './acceso.mjs';
 
 const puesto = (i) => 'p' + no(i);
 const promoId = 'feria';
@@ -78,6 +79,7 @@ export async function instalar(db, usuarios) {
     ])
       await tx.query(sql);
     await instalarFotos(tx);
+    await instalarCuentas(tx);
     for (const [i, [nombre, rubro, titulo, sellos]] of base.entries()) {
       const id = puesto(i);
       await tx.query(
@@ -227,7 +229,11 @@ async function estado(tx, actor, c, fecha, ed) {
     scope = local ? 't.local_id=$1' : 't.cliente_id=$1',
     key = local || actor.id;
   if (local) s.i = actor.punto - 1;
-  else s.credit = await saldoCliente(tx, key);
+  else {
+    s.credit = await saldoCliente(tx, key);
+    s.billetera = referencia(actor);
+    if (!actor.guest) s.acceso = actor.acceso || 'anterior';
+  }
   const turns = await tx.query(
     'SELECT t.*,a.nombre,' +
       saldoSQL +
@@ -298,7 +304,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     await comprobarInvitado(tx, actor, now);
     if (!a) return estado(tx, actor, c, now, ed);
     const local = actor.local_id,
-      visitor = (actor.guest || !!actor.dni) && !local && !actor.admin;
+      visitor = (actor.guest || !!actor.dni || !!actor.acceso) && !local && !actor.admin;
     const { kind, i, id } = a;
     const expires = new Date(+now + 300000);
     await tx.query(
@@ -576,7 +582,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
               now,
               now,
               (paid) => monto(paid, d.rate),
-              actor.guest,
+              actor.guest ? 'invitado' : actor.acceso ? 'cuenta' : 'dni',
             );
           await tx.query("UPDATE piloto.feria_turnos SET estado='ok',fin=$2 WHERE numero=$1", [id, now]);
         }
@@ -588,4 +594,4 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     return { ok: true };
   });
 }
-export const feria = { alta, atender, iniciar, identificar, registrar, duracion, foto: leerFoto };
+export const feria = { alta, atender, iniciar, identificar, acceso, rutasAcceso, duracion, foto: leerFoto };

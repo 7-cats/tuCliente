@@ -35,6 +35,7 @@ export async function preparar(host, dest, puerto = '4188') {
     'feria.env',
     [
       'FERIA_DOMAIN=' + host,
+      'FERIA_GOOGLE_CLIENT_ID=',
       'FERIA_SECRETS_DIR=' + dir,
       'FERIA_PORT=' + puerto,
       'FERIA_TLS=proxy',

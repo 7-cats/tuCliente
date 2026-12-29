@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Icon, Seal } from '../src/components/Icon';
 import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
 import { SelectorSellos } from './SelectorSellos';
+import { Acceso } from './Acceso';
 import { AlertaTurnos } from './AlertaTurnos';
 import { BeneficiosPuesto, DetalleBeneficio, EditorBeneficio } from './Beneficios';
 import { EscanerPuesto } from './EscanerPuesto';
@@ -29,6 +30,8 @@ async function api(path, data) {
         ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
         : {}),
     });
+    if (r.status === 429 && !r.headers.get('Content-Type')?.includes('application/json'))
+      throw Object.assign(Error('Demasiados intentos. Esperá un momento y volvé a probar.'), { status: 429 });
     const result = await r.json();
     if (!r.ok) throw Object.assign(Error(result.error), { status: r.status });
     return result;
@@ -51,117 +54,6 @@ function Hero({ s }) {
         <p>Sumá sellos en un puesto y usalos en otro.</p>
       </div>
     </section>
-  );
-}
-function Login({ busy, enter }) {
-  return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        enter(new FormData(e.currentTarget).get('clave').trim());
-      }}
-    >
-      <label>
-        Clave privada
-        <input
-          name="clave"
-          type="password"
-          required
-          placeholder="Pegá tu clave o escaneá tu QR"
-          autoComplete="current-password"
-        />
-      </label>
-      <button disabled={busy} className="outline">
-        Ingresar
-      </button>
-    </form>
-  );
-}
-function Entry({ busy, enter, visit }) {
-  return (
-    <>
-      <Hero />
-      <div className="card stack entryForm">
-        <h2>Entrá a la feria</h2>
-        <button className="cta" disabled={busy} onClick={visit}>
-          Continuar sin cuenta
-        </button>
-        <small>
-          Podés sumar y canjear con este navegador. Si borrás las cookies o se vencen, perdés el acceso sin
-          una cuenta.
-        </small>
-        <Login busy={busy} enter={enter} />
-        <small>Ensayo con datos ficticios. Los sellos no tienen valor real.</small>
-      </div>
-    </>
-  );
-}
-function nuevaClave() {
-  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_');
-}
-function Guardar({ busy, register, credit, login }) {
-  const [clave] = useState(nuevaClave);
-  const [copied, mark] = useState(false);
-  const ref = useRef(null);
-  async function copy() {
-    ref.current.select();
-    try {
-      await navigator.clipboard.writeText(clave);
-      mark(true);
-    } catch {
-      ref.current.focus();
-      ref.current.setSelectionRange(0, clave.length);
-    }
-  }
-  return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        register({ ...Object.fromEntries(new FormData(e.currentTarget)), clave });
-      }}
-    >
-      <h2>Guardá tu billetera</h2>
-      <p>Con una cuenta podés recuperar tus {$(credit)} de crédito y tus movimientos desde otro celular.</p>
-      <label>
-        Nombre de prueba
-        <input
-          name="nombre"
-          autoComplete="off"
-          maxLength={40}
-          minLength={2}
-          placeholder="Ej. Luna"
-          required
-        />
-      </label>
-      <label>
-        DNI ficticio
-        <input name="dni" inputMode="numeric" maxLength={10} placeholder="Usá un número inventado" required />
-      </label>
-      <label>
-        Tu nueva clave privada
-        <input className="privateKey" ref={ref} value={clave} readOnly onClick={(e) => e.target.select()} />
-      </label>
-      <button className="soft" type="button" onClick={copy}>
-        {copied ? 'Clave copiada' : 'Copiar clave'}
-      </button>
-      <small>
-        Guardala antes de continuar. Vas a necesitar esta clave para volver a entrar. No la compartas.
-      </small>
-      <label className="check">
-        <input type="checkbox" required />
-        Ya guardé mi clave
-      </label>
-      <button className="cta" disabled={busy}>
-        Crear mi cuenta
-      </button>
-      <button type="button" onClick={login}>
-        Ya tengo cuenta
-      </button>
-    </form>
   );
 }
 function Recibo({ s, retry }) {
@@ -407,12 +299,12 @@ function App() {
     scan(null);
     if (asId() !== null) history.replaceState(null, '', '/');
   }
-  function failure(e) {
+  function failure(e, cambiando = false) {
     if (!e.status) {
       disconnect(true);
       return;
     }
-    if (e.status === 401 && (!s || !s.guest)) {
+    if (e.status === 401 && (!s || (!cambiando && !s.guest))) {
       set(null);
       display('');
       edition.current = null;
@@ -428,7 +320,12 @@ function App() {
       if (
         !changing &&
         s &&
-        (s.role !== data.role || s.i !== data.i || s.name !== data.name || s.guest !== data.guest)
+        (s.role !== data.role ||
+          s.i !== data.i ||
+          s.name !== data.name ||
+          s.guest !== data.guest ||
+          s.billetera !== data.billetera ||
+          s.acceso !== data.acceso)
       ) {
         location.reload();
         return;
@@ -459,7 +356,7 @@ function App() {
       disconnect(false);
       await refresh(changing);
     } catch (e) {
-      failure(e);
+      failure(e, changing);
       if (!s && e.status && e.status !== 401) await refresh();
       if (e.status === 409 && s && !changing) {
         display('');
@@ -477,9 +374,10 @@ function App() {
       hide();
     }, true);
   }
-  function register(data) {
-    run(async () => {
-      await api('feria/registrar', data);
+  function autenticar(ruta, datos) {
+    return run(async () => {
+      await api('feria/' + ruta, { ...datos, billetera: s?.billetera });
+      edition.current = null;
       hide();
     }, true);
   }
@@ -558,6 +456,7 @@ function App() {
       )}
     </>
   );
+  const acceso = { s, api, busy, enter, autenticar, visit, limpiar: () => error(''), aviso: status };
   if (org && location.hash === '#carteles')
     return (
       <div className="posters">
@@ -625,11 +524,14 @@ function App() {
         </div>
       </div>
       <main className="shell">
-        {!modal && status}
+        {!modal && s !== null && status}
         {s === undefined ? (
           <p>Cargando la feria…</p>
         ) : !s ? (
-          <Entry busy={busy} enter={enter} visit={visit} />
+          <>
+            <Hero />
+            <Acceso {...acceso} />
+          </>
         ) : (
           <>
             {choosing ? (
@@ -654,7 +556,7 @@ function App() {
                 {!q && !s.receipts.length && <Hero s={s} />}
                 <div className="profile">
                   <button onClick={() => show('history')}>
-                    {s.guest ? (
+                    {s.guest || s.name === 'Visitante' ? (
                       'Mi billetera'
                     ) : (
                       <>
@@ -692,6 +594,26 @@ function App() {
                         </div>
                       </aside>
                     )}
+                    {s.acceso === 'anterior' && (
+                      <aside className="guestSave">
+                        <h3>Simplificá tu ingreso</h3>
+                        <p>
+                          Conservá tus sellos y reemplazá el código anterior por tu correo y una contraseña
+                          {window.isSecureContext && s.googleDisponible ? ' o por Google' : ''}.
+                        </p>
+                        <button className="cta" onClick={() => show('save')}>
+                          Actualizar acceso
+                        </button>
+                      </aside>
+                    )}
+                    {s.acceso === 'correo' && window.isSecureContext && s.googleDisponible && (
+                      <button className="outline" onClick={() => show('link')}>
+                        Vincular mi cuenta de Google
+                      </button>
+                    )}
+                    {s.acceso === 'ambos' && window.isSecureContext && s.googleDisponible && (
+                      <small>Google vinculado. Podés entrar con Google o con tu contraseña.</small>
+                    )}
                   </div>
                   <MapView s={s} open={open} />
                 </div>
@@ -718,23 +640,7 @@ function App() {
 
       {s && modal && (
         <Dialog key={modal} close={hide}>
-          {status}
-          {modal === 'save' && s.guest && (
-            <Guardar busy={busy} credit={s.credit} register={register} login={() => show('login')} />
-          )}
-          {modal === 'login' && s.guest && (
-            <>
-              <h2>Entrar con mi cuenta</h2>
-              <p>
-                Tu saldo de invitado queda separado. Para volver a él en este navegador, salí de la cuenta.
-              </p>
-              {q ? (
-                <p>Terminá o cancelá tu turno antes de cambiar de billetera.</p>
-              ) : (
-                <Login busy={busy} enter={enter} />
-              )}
-            </>
-          )}
+          {['save', 'login', 'link'].includes(modal) ? <Acceso {...acceso} inicial={modal} /> : status}
           {modal === 'scanner' &&
             visitor &&
             !q &&

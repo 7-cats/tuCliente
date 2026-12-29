@@ -63,6 +63,18 @@ El directorio privado `config` contiene `feria.env`, tres contraseñas de Postgr
 
 Si se pierde o se expone el acceso de un responsable, seguir la [guía de rotación individual](rotar-responsable.md). Cuando existe `config/.rotacion.json`, completar la recuperación antes de publicar o volver a una versión anterior. Nunca borrar ese archivo para desbloquear un despliegue.
 
+### Configurar el acceso de visitantes
+
+El registro con correo y contraseña y el uso como invitado funcionan aunque Google esté desactivado. Al publicar, la migración crea `piloto.feria_cuentas` sin modificar los saldos. Los visitantes con códigos anteriores pueden [cambiar su acceso](../feria/PILOTO.md#guardar-los-sellos-y-volver-a-entrar). Las tarjetas del personal siguen vigentes. La versión de ensayo aún no envía mensajes de verificación ni permite recuperar contraseñas por correo.
+
+Para ofrecer Google, seguir estos pasos antes del despliegue.
+
+1. Crear o elegir un [cliente OAuth de tipo aplicación web en Google Cloud](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Configurar el consentimiento y los usuarios de prueba que correspondan. Agregar `https://tucliente.sevencats.com.ar` como origen autorizado de JavaScript, sin ruta ni fragmento. Para otro entorno, registrar su propio origen. El botón usa una ventana emergente.
+2. Agregar o actualizar una sola línea `FERIA_GOOGLE_CLIENT_ID=` en `$FERIA_ROOT/config/feria.env`. A continuación del signo igual va el ID público terminado en `.apps.googleusercontent.com`. No se usa el secreto del cliente. Dejar la variable vacía oculta el botón. Si se desactiva, quienes se registraron exclusivamente con Google quedarán sin ese método de ingreso.
+3. Permitir la salida HTTPS de la API a `https://www.googleapis.com/oauth2/v3/certs` para [verificar las credenciales](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). El proxy debe conservar las políticas CSP y COOP de la web para el botón de `accounts.google.com`. Evitar el registro de contraseñas, credenciales y cookies. Los intentos de acceso duran diez minutos y se mantienen en la única instancia de la API del piloto.
+4. Aplicar el cambio con la publicación habitual. Si la versión compatible ya está activa y solo cambió el ID, en la ventana de mantenimiento ejecutar `bash deploy/operar.sh dc up -d --no-deps --no-build --force-recreate --wait api` y `bash deploy/operar.sh comprobar`. Una recarga de la página inicia un intento nuevo.
+5. Desde el dominio HTTPS, registrar una billetera de prueba con Google. Salir e ingresar desde otro navegador con la misma identidad. Verificar saldo y movimientos. Comprobar por separado el registro por correo, la vinculación voluntaria de Google y el ingreso sin cuenta. El ensayo automático usa credenciales ficticias y no verifica la configuración de Google Cloud.
+
 ### Validar la entrada HTTPS y coordinar el cambio
 
 - Verificar que `feria.env` use `FERIA_DOMAIN=tucliente.sevencats.com.ar`, `FERIA_PORT=8184` y `FERIA_TLS=proxy`. Ejecutar `bash deploy/operar.sh validar` para revisar Compose sin iniciar los servicios.
@@ -153,6 +165,7 @@ python3 -B -m unittest discover -s deploy -p test_rotar.py
 npm run build:feria
 python3 -m pip install playwright==1.52.0
 python3 -B feria/escaner.test.py
+python3 -B feria/acceso.test.py
 FERIA_PROBAR_CHROME=1 bash deploy/ci/ensayo.sh
 ```
 
@@ -185,6 +198,8 @@ Usar una edición sin movimientos, un invitado nuevo, aporte del 5% y sellos de 
 | Seven Cats | $87,50 de comisión bruta |
 
 5. Rechazar otra operación y comprobar que el saldo no cambia. Cortar y recuperar la conexión. Antes de repetir una carga, cotejar el turno y el historial en ambos equipos. Cerrar la edición de prueba con las filas vacías y revisar el CSV.
+
+6. Guardar la billetera con un correo ficticio y una contraseña de ensayo. Ingresar en otro navegador y cotejar los $287,50 y los movimientos. Probar el acceso con Google si se habilitó.
 
 ### Lista de apertura en el predio
 

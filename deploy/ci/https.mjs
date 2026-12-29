@@ -1,5 +1,6 @@
 // Smoke test exclusivo para compose.ensayo.yaml. No recibe un dominio ni usa la base local del piloto.
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { request } from 'node:https';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -83,12 +84,9 @@ await b('/api/ingresar', { clave: claves[4] });
 await org('/api/ingresar', { clave: claves[0] });
 assert.equal((await v('/api/feria')).guest, true);
 assert.equal((await a('/api/feria')).role, 'Caja');
-for (const [i, caja, price, n] of [
-  [0, a, 1200000, 0],
-  [1, b, 600000, 1],
-]) {
+async function compra(visitante, i, caja, price, n) {
   const intent = n ? 'redeem' : 'earn';
-  await v('/api/feria', { kind: 'join', ed: 1, i, n });
+  await visitante('/api/feria', { kind: 'join', ed: 1, i, n });
   const { queue } = await caja('/api/feria');
   assert.equal(queue.length, 1);
   assert.equal(queue[0].intent, intent);
@@ -99,12 +97,33 @@ for (const [i, caja, price, n] of [
     await caja('/api/feria', { kind: 'request', ed: 1, i, id, price: 49999, n }, 400);
   }
   await caja('/api/feria', { kind: 'request', ed: 1, i, id, price, n });
-  await v('/api/feria', { kind: 'approve', ed: 1, i, id });
-  await v('/api/feria', { kind: 'approve', ed: 1, i, id }, 409);
+  await visitante('/api/feria', { kind: 'approve', ed: 1, i, id });
+  await visitante('/api/feria', { kind: 'approve', ed: 1, i, id }, 409);
 }
+// La compra inicial pertenece al invitado. Al registrarse conserva también el crédito parcial.
+await compra(v, 0, a, 1200000, 0);
+const antes = await v('/api/feria');
+assert.equal(antes.credit, 54000);
+assert.ok(antes.billetera);
+const cuenta = { email: 'visitante@example.test', password: randomBytes(20).toString('base64url') };
+await v('/api/feria/registrar', { ...cuenta, billetera: antes.billetera });
+const otro = sesion();
+await otro('/api/feria', null, 401);
+await otro('/api/feria/ingresar', cuenta);
+for (const navegador of [v, otro]) {
+  const estado = await navegador('/api/feria');
+  assert.equal(estado.guest, false);
+  assert.equal(estado.acceso, 'correo');
+  assert.equal(estado.billetera, antes.billetera);
+  assert.equal(estado.credit, antes.credit);
+  assert.deepEqual(estado.history, antes.history);
+}
+// En el otro navegador la cuenta sin DNI canjea un sello y suma por el importe que paga.
+await compra(otro, 1, b, 600000, 1);
+assert.equal((await otro('/api/feria')).credit, 28750);
 assert.equal((await v('/api/feria')).credit, 28750);
 const { summary } = await org('/api/feria');
 assert.equal(summary.fee, 8750);
 assert.equal(summary.rows[0].neto, 60000);
 assert.equal(summary.rows[1].neto, -22500);
-console.log('HTTPS verificado con CA de prueba, roles, invitado, compra, canje cruzado y saldos correctos.');
+console.log('HTTPS verificado con CA de prueba, roles, registro del invitado, ingreso por correo, canje cruzado y saldos correctos.');

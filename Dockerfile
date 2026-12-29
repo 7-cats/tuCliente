@@ -19,7 +19,7 @@ ENV NODE_ENV=production
 COPY --from=runtime /app/node_modules ./node_modules
 COPY server ./server
 COPY shared ./shared
-COPY feria/backend.mjs feria/invitados.mjs feria/fotos.mjs feria/modelo.mjs feria/piloto.mjs ./feria/
+COPY feria/backend.mjs feria/invitados.mjs feria/fotos.mjs feria/modelo.mjs feria/piloto.mjs feria/acceso.mjs feria/cuentas.mjs feria/google.mjs ./feria/
 COPY deploy/config.mjs deploy/api.mjs ./deploy/
 USER node
 EXPOSE 3000
