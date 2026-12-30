@@ -1,5 +1,7 @@
 # Membresías de la feria
 
+Para el seguimiento de pagos, consultá el [diseño de la cuenta corriente](cobros-membresias.md) y la [maqueta interactiva de cobros](cobros-membresias.html). Son una propuesta para la próxima etapa.
+
 El piloto simula el abono y la renovación de cada puesto. El cliente recibe **el 5% de lo que paga en dinero** en compras adheridas. Seven Cats cobra una tarifa fija por plan en la simulación. La aplicación no genera facturas, débitos ni transferencias.
 
 ## Qué ve el cliente

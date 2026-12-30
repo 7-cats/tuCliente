@@ -1,0 +1,173 @@
+# Seguimiento de membresías y cobros
+
+**Propuesta para el piloto de 15 puestos · 30 de diciembre de 2026**
+[Probar la maqueta](cobros-membresias.html) · [Planes y rebalance actuales](membresias-feria.md) · [Accesos](usuarios-feria.md)
+
+Cada comercio tiene **una cuenta corriente de membresía**, aunque use varias cajas o cambie de responsable. En la renovación ve cuánto necesita transferir, cómo se calculó y hasta cuándo puede pagar. Seven Cats puede saber qué se acreditó, qué falta, quién debe intervenir y qué se hizo por última vez.
+
+La maqueta usa datos inventados de enero de 2027. Los botones permiten ensayar efectos en el navegador. No hay cobros, mensajes, conexiones bancarias ni cambios en la app. Al recargar se reinicia el ejemplo.
+
+## Recorrido para evaluar en cinco minutos
+
+| Elegí | Probá | Qué debería pasar |
+|---|---|---|
+| Tierra Roja | Abrí **Vista del comercio → Cómo pagar → Simular aviso de pago** | Sigue debiendo $3.000. Ve el aviso en revisión y se frenan los recordatorios. |
+| Seven Cats | Entrá en **Revisar pago → Simular transferencia** por $3.000 | Si coincide, el pendiente queda en cero. Aparece una constancia en ambas vistas. |
+| Nudo Sur | Cambiá la fecha del 3 al 6 de enero | El compromiso de pago del día 5 requiere seguimiento. El local conserva el acceso para regularizar. |
+| Lumbre | Verificá los $8.100 observados o simulá que pertenecen a otra cuenta | Solo la confirmación válida reduce lo que falta cobrar. |
+| Monte Azul | Abrí el cálculo de diciembre | Los canjes cubren la renovación y dejan $2.000 para febrero. No se solicita una transferencia. |
+| Café del Río | Consultá el plan anterior | El pase de Inicial a Feria considera los $3.000 que quedaron respaldados. Solicita $18.000. |
+
+## 1. Dos puertas de entrada
+
+**Seven Cats → Cobros.** Una sección propia junto a Reportes y Feria. Al abrir muestra el período, las renovaciones cubiertas, los importes aplicados y pendientes, los movimientos en revisión y los saldos a favor. Al elegir un local se abre su ficha con el cálculo, vencimiento, transferencias, constancias, contactos y próxima gestión. La búsqueda admite referencia, número de puesto o nombre sin tildes. Una cola de trabajo muestra los casos a revisar hoy, ordenados por antigüedad y luego por importe.
+
+**Responsable → Administración → Mi membresía.** Una vista privada del comercio, fuera de Caja. Arriba van el plan, el mes, el importe restante, el vencimiento y el siguiente paso. Debajo quedan el desglose, los movimientos y las constancias por mes. Si ya pagó, el llamado principal es **Ver constancia**. En el reporte de rendimiento se mantiene únicamente el nombre del plan y, si hay una gestión pendiente, un acceso discreto a la membresía.
+
+| Perfil | Alcance propuesto |
+|---|---|
+| Superadmin | Consultar la red, programar planes, revisar discrepancias, registrar seguimientos y exportar. Cualquier ajuste necesita motivo y rastro de auditoría. |
+| Responsable | Solo su comercio. Consultar el cálculo, copiar la referencia, informar un pago, reclamar una diferencia y descargar su constancia. |
+| Caja | Solo si puede operar, qué crédito puede ofrecer y a quién derivar una incidencia. Sin deuda, tarifa ni motivo de suspensión. |
+| Organización | Disponibilidad operativa de los puestos. Sin información de cobro. |
+| Visitante | Antes de enviar el turno ve si el puesto admite operaciones. Mantiene su billetera y puede usarla en los demás puestos. |
+
+En la maqueta el selector superior permite comparar vistas. En la aplicación el servidor determina el rol y el comercio en cada consulta, descarga y acción. Los comentarios de cobranza son internos. No incluir DNI ni compras individuales del visitante en estos reportes.
+
+## 2. Cuándo nace un cobro
+
+Propongo **primer mes por adelantado y renovación mensual por la diferencia**. Los días elegidos son una hipótesis para discutir antes del piloto con dinero.
+
+| Momento en Buenos Aires | Qué hace el sistema | Qué ve el responsable |
+|---|---|---|
+| Alta | Registra comercio, plan, inicio, titular y cuentas de origen autorizadas, contacto de pagos y aceptación. Genera una orden inicial. | Tarifa y cupo del primer mes por separado. Puede ingresar de inmediato a Administración. Opera al cubrir el primer mes. |
+| Durante el mes | Actualiza crédito otorgado y canjes confirmados. El cierre de cada fin de semana es independiente. | Estimación de renovación con fecha de actualización. No es un pedido de pago. |
+| Tres días antes del cierre | Confirma el próximo plan y permite revisar diferencias. | Proyección que puede cambiar hasta el último movimiento. |
+| Día 1 a las 00:00 | Cierra el período anterior por fecha de aprobación. Congela el nuevo objetivo, aplica fondos disponibles una vez y genera la referencia mensual. | Importe definitivo, vencimiento el día 5 a las 23:59 y botón **Cómo pagar**, o constancia automática si quedó cubierto. |
+| Días 1 a 5 | En renovaciones habilita solo el crédito ya respaldado. Si llega una parte, recalcula la cobertura y el pendiente. | Cuánto puede otorgar hoy y cuánto le falta para habilitar el cupo completo. |
+| Día 6 | Si aún falta pagar, pausa nuevas operaciones del programa en ese puesto y abre una gestión. La venta normal del comercio es independiente. | Puede entrar, revisar, reclamar y pagar. El cartel y la caja informan la pausa antes de crear un nuevo turno. |
+| Pago confirmado | Aplica lo recibido, cancela avisos obsoletos, emite constancia y reactiva si quedó cubierto y no hay otro bloqueo. | Saldo actualizado en todos sus dispositivos. Conserva la misma cuenta y el historial. |
+| Cierre de un mes impago | Pasa a suspensión sin renovación automática. Separa tarifa pendiente del servicio efectivamente contratado y reposición de cupo nunca habilitada. Libera el objetivo de cupo cancelado con un ajuste trazable. | Estado de cuenta para regularizar o pedir la baja. No se acumulan meses nuevos de servicio suspendido. |
+
+**Inicio a mitad de mes.** Para la primera versión, ofrecer empezar el próximo día 1 o confirmar explícitamente un primer mes corto con importe completo y fecha de renovación visibles. La feria puede operar como prueba gratuita identificada. No convertir movimientos históricos de prueba en obligaciones.
+
+**Cambios y bajas.** Programar los cambios de plan para el próximo mes, mostrando el nuevo importe y permitiendo cancelarlos antes del corte. Dar de baja al final del ciclo. Sin nueva tarifa ni nueva meta de cupo, el respaldo remanente del puesto y el saldo libre pasan a revisión de devolución, descontando únicamente obligaciones válidas y documentadas. Mantener los sellos del cliente. Ningún pago saliente automático en el piloto.
+
+## 3. Cómo cerrar sin contar dos veces un canje
+
+Una cosa es el precio del plan y otra el efectivo que el local necesita enviar. En el [modelo actual](../feria/membresias.mjs) un crédito vale $5 y un sello equivale a $500. **Todos los importes de esta sección están en pesos**, incluidos los valores de los créditos otorgados y canjeados. Guardarlos en centavos enteros.
+
+- **Tarifa** es el importe del servicio de Seven Cats. Se informa por separado del resto.
+- **Respaldo del puesto** es lo que queda disponible para respaldar crédito futuro. Cuando el puesto otorga crédito al cliente, ese valor pasa a respaldar la billetera. Un canje confirmado hace el recorrido inverso y aumenta el respaldo del puesto que lo recibió.
+- **Saldo libre a favor** es el excedente ya reconocido al comercio fuera de su cupo. Se aplica a una sola renovación posterior. No incrementa el cupo del mes por sí mismo.
+
+```text
+respaldo al cierre = base realmente financiada + recargas confirmadas
+                     + canjes recibidos − crédito otorgado
+objetivo nuevo     = tarifa nueva + cupo nuevo
+fondos aplicables  = respaldo al cierre + saldo libre anterior disponible
+orden de cobro     = máximo(0, objetivo nuevo − fondos aplicables)
+excedente libre    = máximo(0, fondos aplicables − objetivo nuevo)
+pendiente          = orden de cobro − pagos aplicados netos de reversiones
+```
+
+La base financiada excluye tarifas, dinero libre y recargas ya incluidas. Si algún respaldo da negativo, detener ese cierre y revisar la diferencia. Nunca cubrirla con el saldo de otra tienda. Una orden queda identificada por comercio y período. Sus renglones no se reescriben después de emitirla. Los pagos adicionales y las correcciones se registran aparte.
+
+Con el mismo plan completamente financiado, sin recargas ni saldos previos, el cálculo equivale a **tarifa + otorgado − canjeado**. Si cambia el plan, se usa el nuevo objetivo y el respaldo real.
+
+| Comercio | Base diciembre | Otorgó | Recibió | Quedó | Objetivo enero | A transferir | A favor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Tierra Roja | $5.000 | $4.000 | $2.000 | $3.000 | $10.000 | $7.000 | $0 |
+| Monte Azul | $5.000 | $0 | $7.000 | $12.000 | $10.000 | $0 | $2.000 |
+| Café del Río, sube a Feria | $5.000 | $4.000 | $2.000 | $3.000 | $21.000 | $18.000 | $0 |
+| Ejemplo de cupo reemitido | $5.000 | $7.000 | $2.000 | $0 | $10.000 | $10.000 | $0 |
+
+**Tierra Roja.** Con $3.000 que ya tenía y una transferencia de $4.000, hay $7.000 confirmados. Al apartar los $5.000 de tarifa quedan $2.000 para otorgar crédito y faltan $3.000 de la orden. Cuando llegan, se completa la base de $5.000. Si ya emitió $800 en enero, quedan $4.200, sin reiniciar el consumo del mes.
+
+**Monte Azul.** De los $12.000 disponibles, $5.000 cubren la tarifa y $5.000 respaldan el nuevo cupo. Los $2.000 libres se reservan para febrero. Si en enero no hay actividad, en febrero tendrá que transferir $3.000. Los $2.000 se consumen una sola vez.
+
+### Regla operativa durante la renovación
+
+```text
+base financiada = mínimo(cupo nuevo,
+                         máximo(0, fondos aplicados al objetivo + pagos aplicados − tarifa nueva))
+disponible hoy  = base financiada + canjes del mes − otorgado del mes − reservas vigentes
+```
+
+La tarifa tiene prioridad en esta propuesta. La ventana del 1 al 5 solo rige para renovaciones. Los canjes de enero aumentan el disponible de enero y entran en el cierre para febrero. No reducen retroactivamente la orden ya emitida. Un pago de más aumenta el saldo libre. Una obligación cubierta sin transferencia cuenta como renovación cubierta, con cero ingreso bancario.
+
+Antes de crear un turno y al aprobarlo, validar estado de la membresía, vigencia del puesto y cobertura. Reservar solo la parte positiva de lo que se otorgaría por encima del canje. Al cambiar el mes, cancelar propuestas anteriores que no llegaron a confirmarse y pedir nueva aprobación. Al suspender, cancelar las propuestas pendientes y liberar las reservas. Una aprobación que ya se confirmó conserva su resultado incluso si el celular reintenta. Una reversión que deja cobertura negativa bloquea nuevas emisiones y genera una incidencia por el faltante. No remover sellos confirmados de los clientes.
+
+## 4. Verificación y seguimiento
+
+Hay tres estados independientes. Una cuenta puede tener un pago parcial, estar vencida y tener otra transferencia en revisión al mismo tiempo.
+
+| Objeto | Estados y salida |
+|---|---|
+| Membresía | En activación → activa o con cupo limitado → pausada por falta de pago → regularizada o baja. Mantener por separado las pausas de Organización. |
+| Orden mensual | Estimada hasta el corte. Luego pendiente, parcial, cubierta con fondos previos o pagada. Vencida si tiene pendiente después del plazo. Una corrección puede reabrirla. |
+| Transferencia | Avisada → pendiente de verificación → acreditada y aplicada, observada o descartada. Una reversión confirmada genera un movimiento inverso vinculado al original. |
+
+### Qué cuenta como pago
+
+1. Presentar al responsable el importe, titular de destino verificado, identificador de cobro y referencia del período. Priorizar un destino exclusivo por orden si el proveedor lo permite. Si hay un destino por comercio, exigir una referencia inequívoca antes de aplicar automáticamente.
+2. **Ya transferí** crea una solicitud de revisión, con fecha y referencia. No modifica saldos. Un comprobante adjunto, una captura o un aviso de red tampoco confirman un pago.
+3. El servidor recibe el aviso del proveedor, valida su autenticidad, guarda el evento y consulta el movimiento en origen. También consulta los movimientos faltantes si hubo una caída. Verifica ambiente, entidad, cuenta receptora, titular autorizado, moneda ARS, sentido, importe recibido, fecha, identificación única y estado final.
+4. Si hay una única coincidencia válida, aplicar en transacción el menor importe entre lo recibido y lo pendiente. Una orden admite varias transferencias. Guardar el excedente como saldo libre separado. Si un pago cubre varios meses, exigir un desglose explícito. Una asignación ambigua, de otro titular o posterior a la baja queda en revisión sin cambiar el disponible.
+5. Emitir una constancia del importe efectivamente aplicado y del pendiente. Cuando se cubre la orden, volver a verificar todos los demás bloqueos antes de reactivar. Conservar identificador, fecha, actor, origen de la confirmación y vínculo a la orden. La constancia operativa es distinta del comprobante fiscal.
+6. Conciliar diariamente el extracto completo con los movimientos persistidos, incluidas acreditaciones sin orden y reversiones. Mostrar fecha de la última conciliación exitosa. Si el proveedor está caído, indicar **Verificación demorada** y ofrecer revisión con extracto. Evitar pedir una segunda transferencia a ciegas.
+
+Un reintento de la misma operación bancaria devuelve el resultado anterior. Dos operaciones distintas por el mismo importe son dos ingresos. Una devolución o reversión corrige primero el saldo libre generado y luego las aplicaciones afectadas. Si el saldo ya se usó en otro mes, trazar sus aplicaciones, registrar la diferencia y abrir incidencia. No borrar registros ni debitar en silencio a otro puesto.
+
+### Agenda de cobranza
+
+| Disparador propuesto | Acción | Cuándo deja de insistir |
+|---|---|---|
+| Día 1 | Publicar la orden en el portal y, si está autorizado, avisar al contacto de pagos | Si quedó cubierta, mostrar solo la constancia |
+| Día 4 | Recordar el importe restante y el vencimiento | Omitir si se cubrió, hay una revisión abierta o un contacto acordado vigente |
+| Día 6 | Comunicar la pausa y la vía para regularizar. Crear tarea para Seven Cats | En revisión, mostrar el estado y derivar a verificación sin reclamar otro pago |
+| Pago informado sin confirmar | Asignar a un operador y comprobar la acreditación. Propuesta de revisión a las 24 h | Resolver con evidencia o escalar. Informar un pago no prorroga el vencimiento |
+| Compromiso de pago | Guardar resultado, responsable interno, próxima fecha y nota privada | Al cobrar, cerrar la gestión. Si pasa la fecha, incluir en **Revisar hoy** |
+| Siete días de atraso | Revisar continuidad, diferencias y eventual baja con el comercio | Sin nuevos cargos de meses suspendidos ni recargos automáticos |
+
+El portal es el primer canal. WhatsApp y correo quedan sujetos a la elección del contacto, al canal habilitado y a las reglas que se acuerden. Antes de emitir un aviso se vuelve a consultar la deuda. Una clave por orden, tipo de aviso y vencimiento evita repetirlo. Registrar en la ficha si quedó preparado, enviado, entregado o fallido. Preparar un texto no acredita envío.
+
+## 5. Qué necesita controlar Seven Cats
+
+**Ejemplo al abrir la maqueta.** Hay $166.300 a cubrir por transferencias, $124.700 aplicados y $41.600 pendientes. De los 15 puestos, 11 ya cubrieron su renovación. Los $8.100 en revisión todavía están dentro del pendiente de Lumbre. Los $2.000 a favor de Monte Azul se conservan en su cuenta. No se netean contra la deuda de otros puestos.
+
+Separar en el reporte mensual los siguientes indicadores.
+
+- **Cobranza.** Monto solicitado, aplicado y pendiente por vencimiento. Tasa de cobro en dinero y cantidad de renovaciones cubiertas, incluidas las que no requirieron transferencia. Antigüedad de pendientes por vencer, de 1 a 7 días, de 8 a 30 y más de 30. Registrar días hasta el pago y comercios con atrasos repetidos.
+- **Seguimiento.** Movimientos sin identificar, avisos sin resolver, reversiones, tareas vencidas y próxima acción por comercio. Mostrar el importe observado sin sumarlo dos veces al pendiente.
+- **Servicio.** Tarifa del plan por separado de los fondos para crédito, transferencias y costos del proveedor. La recaudación bruta del banco no indica cuánto ganó Seven Cats.
+- **Respaldo.** Comparar diariamente el total bajo custodia con fondos de puestos, saldos de billeteras, saldos libres, importes pendientes de asignar y tarifas aún en la cuenta, ajustando por egresos registrados. Conservar las diferencias abiertas y una explicación por cada ajuste. Las reservas en curso son un subconjunto del respaldo.
+
+## 6. Guía para implementar
+
+El piloto [calcula estimaciones](../feria/membresias.mjs) y tiene un [ensayo de conciliación](../server/conciliacion.mjs) separado. `monthly.rows[].paid` mide ventas pagadas por visitantes. `due` estima la renovación del mismo plan. Ninguno acredita cobros. Reutilizar los controles de [transferencias](conciliacion-transferencias.md) y el principio de [respaldo individual](politica-garantias.md). El modelo antiguo de [liquidaciones](../server/liquidaciones.mjs) liquida una comisión por compra. La membresía requiere una orden propia incluso si el mes activo no tuvo ventas.
+
+### Registros mínimos en PostgreSQL
+
+| Registro propuesto | Invariante |
+|---|---|
+| Contrato y versiones del plan | Comercio estable, fechas, tarifa, cupo, estado y contacto de pagos. No depender del usuario de caja. |
+| Cierre y orden mensual | Una por comercio, período y concepto. Referencia única, fecha límite, desglose congelado y versión de cálculo. Separar período de actividad y de renovación. |
+| Movimientos externos | Identidad única por proveedor, ambiente, cuenta e ID de operación. Guardar por separado fecha de acreditación, recepción y verificación. |
+| Aplicaciones y movimientos de saldo | Cada aplicación enlaza ingreso y orden, con centavos y fecha. Los importes libres y aplicados no pueden superar el confirmado. Correcciones por contramovimientos. |
+| Casos y gestiones | Motivo, orden, responsable, vencimiento de la tarea, resolución y próxima acción. Separar texto privado de mensajes visibles. |
+| Auditoría y cola de avisos | Actor, fecha, clave de idempotencia, estado anterior y posterior, motivo, entrega y reintentos. No guardar credenciales ni incluir datos bancarios completos en logs o CSV. |
+
+**Integración.** Crear rutas independientes de la edición de feria para consultar la cuenta propia, ver la cartera de la red, informar pagos y resolver gestiones. Comprobar permisos en servidor. En [la API](../server/api.mjs), deshabilitar el puesto entero impide iniciar sesión. La mora necesita un estado de membresía propio que [la operativa](../feria/backend.mjs) verifique al iniciar, proponer y confirmar un turno, incluso en un canje puro. El cierre del domingo no puede bloquear el pago del lunes.
+
+**Consistencia.** Bloquear la cuenta del comercio y la orden en un orden fijo. Registrar aplicación, coberturas, cambio de estado, auditoría y evento de notificación en la misma transacción. Controlar versión antes de aceptar una corrección. Si se pierde la conexión tras confirmar, consultar el ID del intento antes de repetirlo. Al volver de una interrupción mostrar el estado persistido. No sobrescribir una orden modificada por otro operador.
+
+**Interfaz.** En pantalla amplia se comparan filas y ficha. En celular abrir primero el listado y luego el detalle con regreso al filtro. Dar nombres y foco de teclado a los controles, acompañar cada color con texto, avisar los cambios de saldo y mantener legibles los importes con zoom. Diferenciar «No hay pagos registrados», «Sin resultados para el filtro» y «No se pudo actualizar». Ante información desactualizada, mostrar la fecha y deshabilitar acciones de imputación hasta reconectar.
+
+### Entregas y condiciones de aceptación
+
+1. **Primera entrega de producto.** Cuenta corriente de prueba, órdenes mensuales, seguimiento, historial, filtros y constancias. Conciliación contra extracto de prueba importado, con coincidencia única y revisión supervisada. Sin modificar manualmente un indicador de pagado. Usar un mes y un entorno de arranque explícitos, con cobertura inicial verificada por puesto.
+2. **Automatización.** Proveedor en ambiente de prueba, notificaciones verificadas, consulta de movimientos, conciliación diaria, avisos y gestión de incidencias. Probar eventos duplicados, tardíos y fuera de orden, dos operadores simultáneos, caída durante la aplicación, titular distinto, excedente gastado, reversión, baja y restauración de copia.
+3. **Antes de habilitar dinero.** Producto y Seven Cats definen vencimiento, alta corta, prioridad de tarifa, trato de la mora, saldo libre y baja. Operaciones define responsables y tiempos de revisión. Integración valida destino y titularidad con el proveedor elegido. Asesoría contable y legal revisa contrato, custodia, reintegros, facturación e impuestos. Habilitar solo después de conciliar saldos iniciales y ensayar el cierre completo sin diferencias.
+
+**Verificado en la maqueta.** Se probaron en Chrome ambas vistas, cambios de fecha, búsqueda, filtro, seguimiento interno, aviso del local, pago parcial con centavos, confirmación repetida, excedente, rechazo, reversión, recuperación y CSV. Se revisó el ancho de 320 a 1360 píxeles. La maqueta muestra un ciclo con desglose del anterior. Los avisos, permanencia, control de permisos, reglas de caja y conciliación bancaria requieren implementación y pruebas de servidor. No hubo estudio con comerciantes reales.
