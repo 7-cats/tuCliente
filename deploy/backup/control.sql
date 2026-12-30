@@ -2,6 +2,12 @@
 SELECT 'edicion', ed, rate, closed FROM piloto.feria_config;
 SELECT 'puestos', count(*), count(*) FILTER (WHERE activo) FROM piloto.locales;
 SELECT 'cuentas', count(*) FROM piloto.cuentas;
+SELECT EXISTS (SELECT 1 FROM information_schema.columns
+  WHERE table_schema='piloto' AND table_name='feria_cuentas' AND column_name='usuario') AS con_usuarios \gset
+\if :con_usuarios
+SELECT 'accesos', count(*), count(usuario), count(email), count(password_hash), count(google_sub)
+  FROM piloto.feria_cuentas;
+\endif
 SELECT 'invitados', count(*) FROM piloto.feria_invitados;
 SELECT 'compras', count(*), sum(pagado), sum(aporte), sum(comision), sum(credito) FROM piloto.compras;
 SELECT 'canjes', estado, count(*), sum(importe) FROM piloto.canjes GROUP BY estado ORDER BY estado;

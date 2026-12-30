@@ -12,7 +12,7 @@ import { exigir } from '../server/error-api.mjs';
 import { confirmarCanjeQr } from '../server/canjes.mjs';
 import { base, no, S, monto, stats, maxBeneficios } from './modelo.mjs';
 import { instalarFotos, guardarFoto, urlFoto, leerFoto } from './fotos.mjs';
-import { instalarCuentas } from './cuentas.mjs';
+import { instalarCuentas, perfil } from './cuentas.mjs';
 import { acceso, referencia, rutasAcceso } from './acceso.mjs';
 import { instalarMembresias, cupos, cambiarPlan, exigirCupo, mensual, periodo } from './membresias.mjs';
 
@@ -681,4 +681,4 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     return { ok: true };
   });
 }
-export const feria = { alta, atender, iniciar, identificar, acceso, rutasAcceso, duracion, foto: leerFoto };
+export const feria = { alta, atender, iniciar, identificar, acceso, rutasAcceso, perfil, duracion, foto: leerFoto };

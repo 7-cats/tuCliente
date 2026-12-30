@@ -87,8 +87,8 @@ export function servidor(
 }
 export function tarjetas(usuarios, origin, redPublica = false) {
   const instrucciones = redPublica
-    ? 'Cada QR es una credencial privada. Entregá únicamente el acceso que corresponde a cada persona. Los carteles públicos se generan desde Organización.'
-    : 'Escaneá solo la tarjeta de tu rol desde la misma red. Cada QR da acceso a una cuenta. No compartas esta página ni la uses como cartel público.</p><p>Para empezar, abrí Mora, Caja 01 y Caja 02 en tres celulares. Los carteles públicos están en Organización.';
+    ? 'Cada QR es una credencial privada. Entregá únicamente el acceso que corresponde a cada persona. Al entrar, anotá tu usuario y creá tu contraseña en Mi cuenta. Así se desactiva la tarjeta. Los carteles públicos se generan desde Organización.'
+    : 'Escaneá solo la tarjeta de tu rol desde la misma red. Cada QR da acceso a una cuenta. No compartas esta página ni la uses como cartel público.</p><p>Para empezar, abrí Mora, Caja 01 y Caja 02 en tres celulares. El personal puede crear su contraseña en Mi cuenta para reemplazar la tarjeta. Los carteles públicos están en Organización.';
   return plantilla(usuarios.filter((a) => a.id !== 'superadmin'), origin, instrucciones);
 }
 export function tarjetaInterna(usuarios, origin) {
@@ -97,7 +97,7 @@ export function tarjetaInterna(usuarios, origin) {
   return plantilla(
     internas,
     origin,
-    'Acceso interno de Seven Cats. Esta tarjeta permite consultar todos los puestos y gestionar sus planes. No la entregues a la feria.',
+    'Acceso interno de Seven Cats. Esta tarjeta permite consultar todos los puestos y gestionar sus planes. No la entregues a la feria. Al ingresar, creá la contraseña de superadmin en Mi cuenta. La tarjeta dejará de funcionar.',
   );
 }
 function plantilla(usuarios, origin, instrucciones) {

@@ -1,4 +1,4 @@
-"""Rotación local del responsable de feria. No publica ni imprime claves."""
+"""Recuperar el acceso de personal de la feria. No publica ni imprime claves."""
 import argparse
 import fcntl
 import hashlib
@@ -12,6 +12,9 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+
+PUESTOS = [f'{i:02}' for i in range(1, 16)]
+PERSONAL = ['superadmin', 'organizacion'] + [f'p{p}{rol}' for p in PUESTOS for rol in ('r', 'c')]
 
 
 def exigir(ok):
@@ -56,27 +59,56 @@ def publicar(d, datos):
     exigir(json.loads(path.read_bytes()) == datos)
 
 
-def preparar(d, puesto, antes):
-    cuenta = 'p' + puesto + 'r'
+def archivo_tarjetas(cuenta):
+    return 'Superadmin.html' if cuenta == 'superadmin' else 'Accesos.html'
+
+
+def preparar(d, cuenta, antes):
+    exigir(cuenta in PERSONAL and cuenta in antes)
     nueva = secrets.token_urlsafe(24)
-    html = (d / 'Accesos.html').read_text()
-    inicio = '<section><b>Responsable</b><br>' + puesto + ' · '
-    exigir(html.count(inicio) == 1)
-    prefijo, resto = html.split(inicio)
-    tarjeta, sufijo = resto.split('</section>', 1)
-    nombre, cuerpo = tarjeta.split('<br>', 1)
-    exigir('<' not in nombre and '<section>' not in cuerpo)
+    html = (d / archivo_tarjetas(cuenta)).read_text()
+    if cuenta == 'superadmin':
+        # Hay dos plantillas de esta tarjeta, con un único acceso en ambas.
+        exigir('Superadmin' in html)
+        cuerpo = html
+        prefijo = ('<!doctype html><meta charset="utf-8"><title>TuCliente · Acceso interno</title>'
+                   '<h1>Seven Cats · Superadmin</h1><p>Acceso privado. No lo compartas con la feria.</p>')
+        sufijo = ''
+    else:
+        if cuenta == 'organizacion':
+            inicio = '<section><b>Organización</b><br>Organización<br>'
+        else:
+            rol = 'Responsable' if cuenta.endswith('r') else 'Caja'
+            inicio = f'<section><b>{rol}</b><br>{cuenta[1:3]} · '
+        exigir(html.count(inicio) == 1)
+        prefijo, resto = html.split(inicio)
+        tarjeta, sufijo = resto.split('</section>', 1)
+        prefijo += inicio
+        sufijo = '</section>' + sufijo
+        if cuenta == 'organizacion':
+            cuerpo = tarjeta
+        else:
+            nombre, cuerpo = tarjeta.split('<br>', 1)
+            exigir('<' not in nombre)
+            prefijo += nombre + '<br>'
+        exigir('<section>' not in cuerpo)
     vieja, = re.findall(r'<code>([a-zA-Z0-9_-]{32})</code>', cuerpo)
     exigir(hashlib.sha256(vieja.encode()).hexdigest() == antes[cuenta])
     despues = dict(antes, **{cuenta: hashlib.sha256(nueva.encode()).hexdigest()})
-    html = prefijo + inicio + nombre + '<br><code>' + nueva + '</code></section>' + sufijo
-    return dict(puesto=puesto, antes=antes, despues=despues, html=html)
+    html = prefijo + f'Usuario {cuenta}<br>Código de activación<code>{nueva}</code>' + sufijo
+    return dict(cuenta=cuenta, antes=antes, despues=despues, html=html)
 
 
 def rotar(d, puesto, leer, cambiar, reanudar=False):
-    exigir(re.fullmatch(r'0[1-9]|1[0-5]', puesto))
+    exigir(puesto in PUESTOS)
+    recuperar(d, 'p' + puesto + 'r', leer, lambda _, a, b: cambiar(puesto, a, b), reanudar)
+
+
+def recuperar(d, cuenta, leer, cambiar, reanudar=False):
+    exigir(cuenta in PERSONAL)
     exigir(d.stat().st_mode & 0o077 == 0)
-    for nombre in ('staff_hashes', 'Accesos.html'):
+    tarjetas = d / archivo_tarjetas(cuenta)
+    for nombre in ('staff_hashes', tarjetas.name):
         st = (d / nombre).lstat()
         exigir(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_uid == os.getuid())
     pendiente = d / '.rotacion.json'
@@ -84,19 +116,27 @@ def rotar(d, puesto, leer, cambiar, reanudar=False):
     actual = leer()
     if reanudar:
         plan = json.loads(pendiente.read_bytes())
-        exigir(plan['puesto'] == puesto)
+        # El formato anterior de rotar.py identificaba al responsable por número.
+        if 'cuenta' not in plan:
+            exigir(plan.get('puesto') in PUESTOS)
+            plan['cuenta'] = 'p' + plan['puesto'] + 'r'
+        exigir(plan['cuenta'] == cuenta)
     else:
         exigir(actual == json.loads((d / 'staff_hashes').read_bytes()))
-        plan = preparar(d, puesto, actual)
+        plan = preparar(d, cuenta, actual)
+    antes, despues = plan['antes'], plan['despues']
+    exigir(antes[cuenta] != despues[cuenta] and despues == {**antes, cuenta: despues[cuenta]})
+    exigir(len(set(despues.values())) == len(despues))
+    if not reanudar:
         guardar(pendiente, json.dumps(plan))
     # Ante un COMMIT de resultado incierto, consultar la base y completar
     # la misma operación. Nunca generar otra clave durante la recuperación.
-    if actual == plan['antes']:
-        cambiar(puesto, actual, plan['despues'])
-    exigir(leer() == plan['despues'])
-    publicar(d, plan['despues'])
-    guardar(d / 'Accesos.html', plan['html'])
-    exigir((d / 'Accesos.html').read_text() == plan['html'])
+    if actual == antes:
+        cambiar(cuenta, actual, despues)
+    exigir(leer() == despues)
+    publicar(d, despues)
+    guardar(tarjetas, plan['html'])
+    exigir(tarjetas.read_text() == plan['html'])
     pendiente.unlink()
     sincronizar(d)
 
@@ -120,7 +160,12 @@ def leer():
 
 
 def actualizar(puesto, antes, despues, ejecutar=psql):
-    cuenta = 'p' + puesto + 'r'
+    exigir(puesto in PUESTOS)
+    actualizar_cuenta('p' + puesto + 'r', antes, despues, ejecutar)
+
+
+def actualizar_cuenta(cuenta, antes, despues, ejecutar=psql):
+    exigir(cuenta in PERSONAL)
     # \gset exige exactamente una fila. Sin coincidencia psql aborta y
     # la desconexión revierte la transacción antes de borrar sesiones.
     resultado = ejecutar(r"""
@@ -128,14 +173,21 @@ BEGIN;
 SET LOCAL lock_timeout = '4s';
 SET LOCAL statement_timeout = '8s';
 UPDATE piloto.cuentas SET clave_hash = :'nueva'
- WHERE id = :'cuenta' AND local_id = :'local' AND clave_hash = :'anterior'
- AND habilitada AND gestiona_promociones AND NOT admin
+ WHERE id = :'cuenta' AND clave_hash = :'anterior' AND habilitada AND dni IS NULL
+ AND ((admin AND local_id IS NULL AND NOT gestiona_promociones AND id IN ('organizacion','superadmin'))
+      OR (NOT admin AND local_id IS NOT NULL
+          AND id = local_id || CASE WHEN gestiona_promociones THEN 'r' ELSE 'c' END))
  RETURNING id AS modificada
 \gset
+SELECT to_regclass('piloto.feria_cuentas') IS NOT NULL AS con_perfiles
+\gset
+\if :con_perfiles
+DELETE FROM piloto.feria_cuentas WHERE cuenta_id = :'modificada';
+\endif
 DELETE FROM piloto.sesiones WHERE cuenta_id = :'modificada';
 COMMIT;
 SELECT :'modificada';
-""", dict(cuenta=cuenta, local='p' + puesto, anterior=antes[cuenta], nueva=despues[cuenta]))
+""", dict(cuenta=cuenta, anterior=antes[cuenta], nueva=despues[cuenta]))
     exigir(resultado == cuenta)
 
 
@@ -178,12 +230,16 @@ def entorno():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('puesto', choices=[f'{i:02}' for i in range(1, 16)])
+    destino = parser.add_mutually_exclusive_group(required=True)
+    destino.add_argument('puesto', nargs='?', choices=PUESTOS, help='Responsable del puesto')
+    destino.add_argument('--cuenta', choices=PERSONAL, metavar='USUARIO',
+                         help='superadmin, organizacion, p01r, p01c, …, p15r, p15c')
     parser.add_argument('--reanudar', action='store_true')
     args = parser.parse_args()
+    cuenta = args.cuenta or 'p' + args.puesto + 'r'
     with entorno() as (d, _):
-        rotar(d, args.puesto, leer, actualizar, args.reanudar)
-    print('Acceso actualizado. Consultá solo la tarjeta Responsable ' + args.puesto + ' en Accesos.html.')
+        recuperar(d, cuenta, leer, actualizar_cuenta, args.reanudar)
+    print(f'Acceso actualizado. Consultá solo la tarjeta de {cuenta} en {archivo_tarjetas(cuenta)}.')
 
 
 if __name__ == '__main__':
@@ -191,4 +247,4 @@ if __name__ == '__main__':
         main()
     except Exception:
         sys.exit('Operación incompleta. Revisá el entorno y si existe config/.rotacion.json, '
-                 'usá --reanudar con el mismo puesto antes de desplegar.')
+                 'usá --reanudar con la misma cuenta y herramienta antes de desplegar.')

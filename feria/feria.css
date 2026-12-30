@@ -1537,6 +1537,37 @@ dialog::backdrop {
   min-height: 64px;
   padding-block: 9px;
 }
+.accountButton {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding-inline: 8px;
+  font-size: 14px;
+  color: var(--teal);
+}
+.accountButton small {
+  color: var(--gray);
+  font-size: 12px;
+  font-weight: 500;
+}
+.accountButton:hover {
+  background: var(--paper);
+}
+.activateAccount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.activateAccount p {
+  flex: 1 1 300px;
+}
+.activateAccount .outline {
+  width: auto;
+  font-size: 14px;
+  padding: 8px 14px;
+}
 .scan,
 .customerTurn {
   max-width: 510px;
@@ -2099,4 +2130,27 @@ dialog::backdrop {
 }
 .offerThumb .offerProgress::after {
   height: 4px;
+}
+.authFields .authHint {
+  display: block;
+  margin-top: 6px;
+}
+.ownCredentials .accountRole {
+  color: var(--teal);
+  font-size: 15px;
+}
+.ownCredentials input[name='usuario'] {
+  margin-top: 8px;
+}
+.ownCredentials input[readonly] {
+  background: #eef5ec;
+  color: var(--teal);
+  border-color: transparent;
+  font-weight: 700;
+}
+.ownCredentials .accountNotice {
+  background: #fff1da;
+  color: #65431c;
+  padding: 10px 13px;
+  border-radius: 14px;
 }

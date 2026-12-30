@@ -61,13 +61,15 @@ npm run feria:preparar -- tucliente.sevencats.com.ar "$FERIA_ROOT/config" 8184
 
 El directorio privado `config` contiene `feria.env`, tres contraseñas de PostgreSQL, `staff_hashes` y `Accesos.html` con 31 tarjetas (15 cajas, 15 responsables y Organización). Las instalaciones nuevas generan aparte `Superadmin.html` para Seven Cats. Mantener permisos 0700 en el directorio y los permisos generados en los archivos que leen los contenedores. Guardar copia cifrada fuera del host. Entregar únicamente la tarjeta individual a su titular. El archivo completo y las claves quedan fuera de Git, los carteles públicos y los informes.
 
-Si se pierde o se expone el acceso de un responsable, seguir la [guía de rotación individual](rotar-responsable.md). Cuando existe `config/.rotacion.json`, completar la recuperación antes de publicar o volver a una versión anterior. Nunca borrar ese archivo para desbloquear un despliegue.
+Si se pierde o se expone el acceso de una caja, un responsable, Organización o Superadmin, seguir la [guía de rotación individual](rotar-responsable.md). Cuando existe `config/.rotacion.json`, completar la recuperación antes de publicar o volver a una versión anterior. Nunca borrar ese archivo para desbloquear un despliegue.
 
-### Configurar el acceso de visitantes
+### Configurar las cuentas de la feria
 
-**Acceso interno en instalaciones existentes.** Se conservan las credenciales de los 31 operadores. Tras desplegar la revisión compatible, realizar el [alta única del Superadmin](superadmin-feria.md#instalación-existente). Sin esa tarjeta la feria puede operar y el panel privado de Seven Cats queda inaccesible. Resguardar juntos el archivo actualizado de hashes y la base. No volver a una revisión que solo admite 31 accesos después de habilitar la nueva cuenta.
+**Acceso interno en instalaciones existentes.** Se conservan las credenciales de los 31 operadores. Tras desplegar la revisión compatible, realizar el [alta única del Superadmin](superadmin-feria.md#instalación-existente). Sin esa cuenta la feria puede operar y el panel privado de Seven Cats queda inaccesible. Resguardar juntos el archivo actualizado de hashes y la base. No volver a una revisión que solo admite 31 accesos después de habilitar la nueva cuenta.
 
-El registro con correo y contraseña y el uso como invitado funcionan aunque Google esté desactivado. Al publicar, la migración crea `piloto.feria_cuentas` sin modificar los saldos. Los visitantes con códigos anteriores pueden [cambiar su acceso](../feria/PILOTO.md#guardar-los-sellos-y-volver-a-entrar). Las tarjetas del personal siguen vigentes. La versión de ensayo aún no envía mensajes de verificación ni permite recuperar contraseñas por correo.
+**Usuario y contraseña.** La migración amplía `piloto.feria_cuentas` sin cambiar los saldos. Cada miembro del equipo ingresa con su tarjeta privada y crea su contraseña en **Mi cuenta**. Al guardar, se invalidan su tarjeta y las demás sesiones. Verificá el ingreso por usuario y los permisos de cada rol en navegadores separados. Conservá los archivos privados. Antes de una restauración o reversión, revisá las [precauciones de la guía de cuentas](usuarios-feria.md#instalación-y-continuidad). Una versión antigua podría volver a aceptar tarjetas ya desactivadas.
+
+Los clientes pueden usar un usuario o correo y contraseña, o entrar como invitados. Los visitantes con códigos anteriores pueden [cambiar su acceso](../feria/PILOTO.md#guardar-los-sellos-y-volver-a-entrar). La versión de ensayo aún no envía mensajes de verificación ni permite recuperar contraseñas por correo.
 
 Para ofrecer Google, seguir estos pasos antes del despliegue.
 
@@ -202,7 +204,7 @@ Usar una base de ensayo nueva con ambos puestos en Inicial, un invitado nuevo, a
 
 5. Rechazar otra operación y comprobar que el saldo no cambia. Cortar y recuperar la conexión. Antes de repetir una carga, cotejar el turno y el historial en ambos equipos. Cerrar la edición de prueba con las filas vacías. Con Superadmin, revisar el CSV y comprobar que en B quedan 1.045 créditos disponibles de 1.100 tras recibir el canje y otorgar 55. Verificar que Organización no accede a estos datos.
 
-6. Guardar la billetera con un correo ficticio y una contraseña de ensayo. Ingresar en otro navegador y cotejar los $375 y los movimientos. Probar el acceso con Google si se habilitó.
+6. Guardar la billetera con un usuario o correo ficticio y una contraseña de ensayo. Ingresar en otro navegador y cotejar los $375 y los movimientos. Probar el acceso con Google si se habilitó.
 
 ### Lista de apertura en el predio
 

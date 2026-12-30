@@ -4,7 +4,7 @@ Usá una Wi-Fi de confianza, sin aislamiento entre equipos. La PC que corre el s
 
 ## Preparar los teléfonos
 
-Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde la raíz del repo. Escaneá las tarjetas privadas de caja, responsable y organización en sus teléfonos. Para probar como visitante alcanza con escanear el cartel público. Podés usar distintos perfiles de navegador para separar cuentas. Las pestañas normales de un mismo navegador comparten sesión. Para cambiar de cuenta, tocá Salir y escaneá el nuevo acceso. Las sesiones iniciadas con clave duran 24 horas. Conservá las claves en privado, incluso después de salir.
+Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde la raíz del repo. En el primer ingreso, escaneá la tarjeta privada del rol correspondiente y tocá **Crear contraseña** en el teléfono. Al guardarla, esa tarjeta deja de funcionar. Para entrar de nuevo, usá el [usuario de tu rol y tu contraseña](../docs/usuarios-feria.md). Para probar como visitante alcanza con escanear el cartel público. Podés usar distintos perfiles de navegador para separar cuentas. Las pestañas normales de un mismo navegador comparten sesión. Para cambiar de cuenta, tocá **Salir** e ingresá con la otra cuenta. Las sesiones duran 24 horas.
 
 | Cuenta | Qué puede hacer |
 | --- | --- |
@@ -52,21 +52,21 @@ Se muestra un aviso visual y, si se activó el sonido, se emite un timbre por ta
 
 Los saldos y movimientos quedan en el servidor. La cookie privada del navegador identifica la billetera de invitado. Se configura por 400 días y se renueva al volver después de un día. El navegador puede eliminarla antes. Siempre abrí los QR en el mismo navegador y con la misma dirección del sitio. Un navegador integrado en otra app puede usar cookies distintas. Evitá el modo incógnito y los equipos compartidos. Si se borra o vence la cookie antes del registro, no hay forma de recuperar la billetera desde el teléfono. El equipo de soporte no debe pedir la cookie.
 
-1. En **No pierdas tus sellos**, tocá **Crear una cuenta**. Ingresá un correo de prueba y una contraseña de 10 a 128 caracteres. Tocá **Crear mi cuenta**. También podés usar Google si está habilitado en el sitio.
+1. En **No pierdas tus sellos**, tocá **Crear una cuenta**. Elegí un nombre de usuario o un correo de prueba y una contraseña de 10 a 128 caracteres. Tocá **Crear mi cuenta**. También podés usar Google si está habilitado en el sitio.
 2. Conservás los sellos, el avance del próximo sello, los movimientos y el turno en curso. La cookie de invitado anterior deja de funcionar. No hace falta ingresar nombre ni DNI, ni copiar ningún código.
-3. Abrí la feria en otro navegador y entrá con el mismo método. Las sesiones duran 24 horas. En el piloto todavía no se envían correos de confirmación ni se pueden restablecer contraseñas. Usá solo datos de prueba y una contraseña que no uses en otro sitio.
+3. Abrí la feria en otro navegador y entrá con el mismo método. Las sesiones duran 24 horas. En **Mi cuenta** podés cambiar la contraseña actual y, si usás correo, agregar un usuario para ingresar. En el piloto todavía no se envían correos de confirmación ni de recuperación. Usá solo datos de prueba y una contraseña que no uses en otro sitio.
 
 Si ya tenés otra cuenta, **Ya tengo cuenta** abre esa billetera por separado. Al salir, volvés al invitado del navegador si todavía está disponible. La aplicación evita cambiar de billetera mientras haya un turno pendiente.
 
-Si creaste la cuenta con contraseña y querés usar Google, ingresá con tu contraseña y elegí **Vincular mi cuenta de Google**. Seleccioná el mismo correo. A partir de ahí funcionan ambos métodos. La coincidencia de correo por sí sola no vincula cuentas.
+Si creaste la cuenta con correo y contraseña y querés usar Google, ingresá con tu contraseña y elegí **Vincular mi cuenta de Google**. Seleccioná el mismo correo. A partir de ahí funcionan ambos métodos. La coincidencia de correo por sí sola no vincula cuentas.
 
-Si antes recibiste un código de visitante, entrá por **Puestos y accesos anteriores** y elegí **Actualizar acceso** en tu billetera. Al terminar, el código anterior deja de funcionar. Los puestos y Organización siguen usando sus tarjetas privadas.
+Si antes recibiste un código de visitante, entrá por **Puestos y accesos anteriores** y elegí **Actualizar acceso** en tu billetera. Al terminar, el código anterior deja de funcionar. El equipo puede activar su contraseña desde **Mi cuenta**.
 
 ## Recorrido de cinco minutos
 
 Podés descargar el [recorrido de cliente y caja](../docs/tuCliente-dos-pantallas.html) y abrirlo en un navegador. Incluye ocho pasos y una muestra del timbre. Los QR de las capturas son de ensayo. Para atender, usá los carteles del sitio que vayan a probar.
 
-1. Abrí Caja 01 y Responsable 02 en dos celulares. Usá otro celular con un navegador limpio para el visitante. Con dos celulares, cambiá de cuenta en el segundo cuando termine la primera compra. Abrí Organización en la PC haciendo clic en su tarjeta.
+1. Abrí Caja 01 y Responsable 02 en dos celulares. Usá otro celular con un navegador limpio para el visitante. Con dos celulares, cambiá de cuenta en el segundo cuando termine la primera compra. Abrí Organización en la PC con su usuario y contraseña o, en el primer ingreso, con su tarjeta.
 2. Activá el sonido en ambos puestos. Escaneá el QR público de Tierra Roja. Verificá que la caja siga vacía. Tocá **Enviar a caja** y cotejá el número de turno al escuchar el aviso. La caja carga $28.000, pide confirmación y el visitante confirma. Se acredita el 5% íntegro. Quedan dos sellos completos y $400 de avance.
 3. Cerrá la pestaña y escaneá el QR de Nudo Sur con el mismo navegador. Desde el celular del visitante, elegí un sello con **+** y tocá **Enviar a caja**. En caja, verificá el descuento de $500 y cargá $1.000. El visitante revisa y aprueba. La caja debe ver el turno confirmado por $500. El sistema suma automáticamente $25 por los $500 que se pagan en dinero. Si los sellos cubren toda la compra, el crédito nuevo es cero. La billetera conserva un sello y $425 de avance en este ejemplo. El dinero se cobra por fuera de la aplicación.
 4. Si el mes comenzó sin operaciones y ambos tienen Inicial, en Administración de Nudo Sur habrá 5 créditos otorgados y 100 consumidos. El cupo disponible queda en 1.095 créditos. Con la cuenta Superadmin, en Liquidación mensual se verá una renovación estimada de $6.400 para Tierra Roja y $4.525 para Nudo Sur. Seven Cats suma $10.000 de tarifas entre ambos. La variación de billeteras es $925. El cierre de edición es operativo y no ejecuta la liquidación bancaria mensual.
@@ -86,7 +86,7 @@ npm run feria
 
 El servidor escucha en esa dirección. Sin FERIA_HOST queda en 127.0.0.1. Si cambia la IP, regenerá los carteles desde Organización y volvé a abrir el archivo privado de accesos. Los PDF de la maqueta anterior no sirven para el piloto.
 
-La base PGlite persistente, las tarjetas y las claves iniciales viven en `.tucliente-piloto/feria`, excluida de Git. No compartas ese directorio. El proceso usa el esquema, la autenticación y el registro de compras y canjes del piloto con datos separados. Ignora PILOT_DATABASE_URL. Los números de turno sirven como referencias internas de ensayo. No se validan comprobantes fiscales en este recorrido. Para abrirlo al público siguen pendientes HTTPS, recuperación y revocación de accesos individuales, controles antifraude, respaldo probado, condiciones del programa y conciliación de dinero real.
+La base PGlite persistente, las tarjetas y las claves iniciales viven en `.tucliente-piloto/feria`, excluida de Git. No compartas ese directorio. El proceso usa el esquema, la autenticación y el registro de compras y canjes del piloto con datos separados. Ignora PILOT_DATABASE_URL. Los números de turno sirven como referencias internas de ensayo. No se validan comprobantes fiscales en este recorrido. Para una prueba pública usá el [despliegue con HTTPS y copias de seguridad](../docs/despliegue-feria.md). Antes de operar con dinero real siguen pendientes la recuperación de cuentas de clientes, los controles antifraude, las condiciones del programa y la conciliación.
 
 ## Verificación
 

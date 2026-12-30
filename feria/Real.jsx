@@ -4,7 +4,7 @@ import { Icon, Seal } from '../src/components/Icon';
 import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
 import { Membresias } from './Membresias';
 import { SelectorSellos } from './SelectorSellos';
-import { Acceso } from './Acceso';
+import { Acceso, Credenciales } from './Acceso';
 import { AlertaTurnos } from './AlertaTurnos';
 import { BeneficiosPuesto, DetalleBeneficio, EditorBeneficio } from './Beneficios';
 import { EscanerPuesto } from './EscanerPuesto';
@@ -339,6 +339,7 @@ function Administracion({ s, choose, send, modal }) {
 function App() {
   const [s, set] = useState(),
     [err, error] = useState(''),
+    [guardado, confirmar] = useState(false),
     [offline, disconnect] = useState(false),
     [busy, loading] = useState(false),
     [modal, display] = useState(''),
@@ -350,6 +351,7 @@ function App() {
     snapshot = useRef({}),
     reading = useRef(false);
   function show(name, beneficio) {
+    confirmar(false);
     snapshot.current = { ed: s?.ed, rate: s?.rate, beneficio };
     display(name);
   }
@@ -387,7 +389,8 @@ function App() {
           s.name !== data.name ||
           s.guest !== data.guest ||
           s.billetera !== data.billetera ||
-          s.acceso !== data.acceso)
+          s.acceso !== data.acceso ||
+          s.cuenta?.referencia !== data.cuenta?.referencia)
       ) {
         location.reload();
         return;
@@ -413,13 +416,15 @@ function App() {
     reading.current = false;
     loading(true);
     error('');
+    confirmar(false);
     try {
       await fn();
       disconnect(false);
       await refresh(changing);
     } catch (e) {
       failure(e, changing);
-      if (!s && e.status && e.status !== 401) await refresh();
+      // Una tarjeta ya desactivada puede abrirse sobre una sesión válida del navegador.
+      if (!s && e.status && (e.status !== 401 || s === undefined)) await refresh();
       if (e.status === 409 && s && !changing) {
         display('');
         await refresh();
@@ -439,6 +444,7 @@ function App() {
   function autenticar(ruta, datos) {
     return run(async () => {
       await api('feria/' + ruta, { ...datos, billetera: s?.billetera });
+      if (ruta === 'credenciales') confirmar(true);
       edition.current = null;
       hide();
     }, true);
@@ -473,7 +479,12 @@ function App() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', poll);
     };
-  }, [s?.role, s === null, offline]);
+  }, [s?.role, s?.cuenta?.referencia, s?.acceso, s?.guest, s === null, offline]);
+  useEffect(() => {
+    if (!guardado) return;
+    const timer = setTimeout(() => confirmar(false), 6500);
+    return () => clearTimeout(timer);
+  }, [guardado]);
   const visitor = s?.role === 'Visitante',
     org = ['Organización', 'Superadmin'].includes(s?.role),
     q = s?.queue[0],
@@ -561,7 +572,19 @@ function App() {
           </div>
           {s && (
             <>
-              <small>{s.guest ? 'Invitado' : s.role}</small>
+              {s.cuenta ? (
+                <button
+                  className="accountButton"
+                  aria-label="Mi cuenta"
+                  disabled={busy}
+                  onClick={() => show('credenciales')}
+                >
+                  <small>{s.role}</small>
+                  <span>Mi cuenta</span>
+                </button>
+              ) : (
+                <small>{s.guest ? 'Invitado' : s.role}</small>
+              )}
               {s.guest ? (
                 <button className="tag" onClick={() => show('save')}>
                   Crear cuenta
@@ -589,6 +612,22 @@ function App() {
       </div>
       <main className="shell">
         {!modal && s !== null && status}
+        {guardado && s?.cuenta && (
+          <div role="status" className="notice">
+            Datos de acceso guardados. Cerramos las demás sesiones de esta cuenta.
+          </div>
+        )}
+        {!visitor && s?.cuenta && !s.cuenta.tienePassword && !guardado && (
+          <div className="notice activateAccount">
+            <p>
+              Tu usuario es <strong>{s.cuenta.usuario}</strong>. Creá tu contraseña para entrar sin la tarjeta
+              privada.
+            </p>
+            <button className="outline" disabled={busy} onClick={() => show('credenciales')}>
+              Crear contraseña
+            </button>
+          </div>
+        )}
         {s === undefined ? (
           <p>Cargando la feria…</p>
         ) : !s ? (
@@ -662,8 +701,9 @@ function App() {
                       <aside className="guestSave">
                         <h3>Simplificá tu ingreso</h3>
                         <p>
-                          Conservá tus sellos y reemplazá el código anterior por tu correo y una contraseña
-                          {window.isSecureContext && s.googleDisponible ? ' o por Google' : ''}.
+                          Conservá tus sellos. Elegí un usuario o correo y una contraseña para reemplazar tu
+                          código.
+                          {window.isSecureContext && s.googleDisponible ? ' También podés usar Google.' : ''}
                         </p>
                         <button className="cta" onClick={() => show('save')}>
                           Actualizar acceso
@@ -704,6 +744,9 @@ function App() {
       {s && modal && (
         <Dialog key={modal} close={hide}>
           {['save', 'login', 'link'].includes(modal) ? <Acceso {...acceso} inicial={modal} /> : status}
+          {modal === 'credenciales' && s.cuenta && (
+            <Credenciales key={s.cuenta.referencia} s={s} busy={busy} autenticar={autenticar} />
+          )}
           {modal === 'scanner' &&
             visitor &&
             !q &&

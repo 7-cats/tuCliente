@@ -1,19 +1,21 @@
 import { digest } from '../server/accesos.mjs';
 import { exigir } from '../server/error-api.mjs';
-import { registrarCorreo, ingresarCorreo, ingresarGoogle } from './cuentas.mjs';
+import { registrarCorreo, ingresarCorreo, ingresarGoogle, cambiarCredenciales } from './cuentas.mjs';
 
 // Detecta si otra pestaña cambió la billetera mientras estaba abierto el formulario.
 // Por sí sola esta referencia no autoriza ninguna operación.
 export const referencia = (actor) => (actor ? digest('billetera:' + actor.id) : null);
 
 export const rutasAcceso = [
+  '/api/feria/credenciales',
   '/api/feria/registrar',
   '/api/feria/ingresar',
   '/api/feria/google/iniciar',
   '/api/feria/google',
 ];
 
-export async function acceso({ db, actor, ruta, datos, ahora, google, intento }) {
+export async function acceso({ db, actor, ruta, datos, ahora, google, intento, token }) {
+  if (ruta === '/api/feria/credenciales') return cambiarCredenciales(db, actor, datos, ahora, token);
   exigir(!actor?.local_id && !actor?.admin, 403, 'Esta opción es para visitantes.');
   exigir(
     (datos.billetera ?? null) === referencia(actor),

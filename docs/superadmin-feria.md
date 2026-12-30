@@ -2,6 +2,8 @@
 
 **Superadmin** es una cuenta independiente para consultar la red completa y gestionar sus planes. **Organización** conserva su credencial para operar el evento. Los responsables acceden únicamente al reporte de su puesto. Nunca entregues la tarjeta de Seven Cats a la organización ni al equipo de caja.
 
+En el primer ingreso, abrí la tarjeta interna y elegí **Crear contraseña**. El usuario es `superadmin`. Después usá **Ingresar** en la portada. La tarjeta queda deshabilitada. Consultá la [guía de cuentas](usuarios-feria.md) y el [procedimiento de recuperación](rotar-responsable.md).
+
 ## Ensayo local
 
 Al ejecutar `npm run feria`, el piloto agrega una sola vez la cuenta interna al archivo privado de cuentas. Conserva las credenciales existentes y genera dos archivos locales en `.tucliente-piloto/feria/`.
@@ -9,7 +11,7 @@ Al ejecutar `npm run feria`, el piloto agrega una sola vez la cuenta interna al 
 - `Accesos.html` contiene los 31 accesos operativos y los dos visitantes de prueba.
 - `Superadmin.html` contiene únicamente el acceso de Seven Cats.
 
-Abrí la tarjeta interna en un perfil de navegador distinto al que usás para caja. Comprobá que ves los 15 puestos y que podés consultar el detalle de cada uno. La tarjeta contiene una credencial. No publiques el archivo ni el enlace.
+Ingresá en un perfil de navegador distinto al que usás para caja. Comprobá que ves los 15 puestos y que podés consultar el detalle de cada uno. La tarjeta contiene una credencial. No publiques el archivo ni el enlace.
 
 ## Instalación nueva
 

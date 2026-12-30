@@ -102,9 +102,137 @@ function BotonGoogle({ modo, api, billetera, autenticar, busy }) {
   );
 }
 
+const ayudaUsuario =
+  'Usá de 3 a 32 caracteres. Empezá con una letra y seguí con letras sin acentos, números, punto, guion o guion bajo.';
+const usuarioValido = (valor) => /^[a-z][a-z0-9._-]{2,31}$/.test(valor);
+const claveValida = (valor) => {
+  const longitud = [...valor].length;
+  return longitud >= 10 && longitud <= 128 && !!valor.trim();
+};
+const ayudaClave = 'Usá una contraseña de 10 a 128 caracteres.';
+
+function Clave({ nombre, titulo, nueva = false, obligatoria = true, ayuda }) {
+  const [ver, mostrar] = useState(false);
+  const etiqueta = nombre === 'confirmacion' ? 'confirmación de contraseña' : titulo.toLowerCase();
+  return (
+    <div>
+      <label htmlFor={nombre}>{titulo}</label>
+      <div className="passwordField">
+        <input
+          id={nombre}
+          name={nombre}
+          type={ver ? 'text' : 'password'}
+          required={obligatoria}
+          minLength={nueva ? 10 : undefined}
+          autoComplete={nueva ? 'new-password' : 'current-password'}
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-describedby={ayuda ? nombre + '-ayuda' : undefined}
+        />
+        <button
+          type="button"
+          onClick={() => mostrar(!ver)}
+          aria-pressed={ver}
+          aria-label={(ver ? 'Ocultar ' : 'Mostrar ') + etiqueta}
+        >
+          {ver ? 'Ocultar' : 'Mostrar'}
+        </button>
+      </div>
+      {ayuda && (
+        <small className="authHint" id={nombre + '-ayuda'}>
+          {ayuda}
+        </small>
+      )}
+    </div>
+  );
+}
+
+export function Credenciales({ s, busy, autenticar }) {
+  const [error, avisar] = useState('');
+  const { usuario, correo, tienePassword, referencia } = s.cuenta;
+  const personal = s.role !== 'Visitante';
+  const editable = !personal && correo;
+  function guardar(e) {
+    e.preventDefault();
+    if (busy) return;
+    const d = new FormData(e.currentTarget);
+    const elegido = editable ? d.get('usuario').trim().toLowerCase() : usuario;
+    const password = d.get('password');
+    if (elegido && !usuarioValido(elegido)) return avisar(ayudaUsuario);
+    if (password && !claveValida(password)) return avisar(ayudaClave);
+    if (password !== d.get('confirmacion'))
+      return avisar('Las contraseñas no coinciden. Revisá la confirmación.');
+    if (!password && elegido === (usuario ?? ''))
+      return avisar('Cambiá tu usuario o elegí una nueva contraseña.');
+    avisar('');
+    autenticar('credenciales', { referencia, usuario: elegido, actual: d.get('actual') ?? '', password });
+  }
+  return (
+    <form className="authFields ownCredentials" onSubmit={guardar} onInput={() => avisar('')}>
+      <h2>Mi cuenta</h2>
+      {personal && (
+        <strong className="accountRole">
+          {s.role}
+          {s.name && s.name !== s.role && ' · ' + s.name}
+        </strong>
+      )}
+      <div>
+        <label htmlFor="usuario">Usuario{editable ? ' (opcional)' : ''}</label>
+        <input
+          id="usuario"
+          name="usuario"
+          defaultValue={usuario ?? ''}
+          readOnly={!editable}
+          placeholder={editable ? 'Ej. luna.feria' : undefined}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={32}
+          aria-describedby="ayudaUsuario"
+        />
+        <small className="authHint" id="ayudaUsuario">
+          {editable
+            ? 'También podés seguir entrando con tu correo' + (s.acceso === 'correo' ? '.' : ' o con Google.')
+            : 'Usá este nombre de usuario para ingresar desde cualquier dispositivo.'}
+        </small>
+      </div>
+      {tienePassword && <Clave nombre="actual" titulo="Contraseña actual" />}
+      <Clave
+        nombre="password"
+        titulo="Nueva contraseña"
+        nueva
+        obligatoria={!tienePassword || !editable}
+        ayuda={
+          tienePassword && editable
+            ? 'Si solo cambiás el usuario, dejá las dos casillas de contraseña nueva en blanco.'
+            : ayudaClave
+        }
+      />
+      <Clave
+        nombre="confirmacion"
+        titulo="Confirmá la contraseña"
+        nueva
+        obligatoria={!tienePassword || !editable}
+      />
+      <small className="accountNotice">
+        {personal && !tienePassword && 'Tu código privado dejará de funcionar. '}
+        Al guardar, se cerrarán las demás sesiones de esta cuenta.
+      </small>
+      {error && (
+        <p className="warn" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="cta" disabled={busy}>
+        {tienePassword ? 'Guardar cambios' : 'Crear contraseña'}
+      </button>
+    </form>
+  );
+}
+
 export function Acceso({ inicial = 'login', s, api, busy, autenticar, enter, visit, limpiar, aviso }) {
   const [modo, cambiar] = useState(inicial);
-  const [ver, mostrar] = useState(false);
+  const [error, avisar] = useState('');
   const alta = modo === 'save',
     personal = modo === 'staff',
     vincular = modo === 'link';
@@ -124,7 +252,7 @@ export function Acceso({ inicial = 'login', s, api, busy, autenticar, enter, vis
   const pendiente = s?.queue.length > 0 && !alta && !vincular;
   function elegir(next) {
     limpiar();
-    mostrar(false);
+    avisar('');
     cambiar(next);
   }
   function enviar(e) {
@@ -132,8 +260,13 @@ export function Acceso({ inicial = 'login', s, api, busy, autenticar, enter, vis
     if (busy) return;
     const d = new FormData(e.currentTarget);
     if (personal) return enter(d.get('clave').trim());
+    const nombre = d.get('email').trim();
+    const email = nombre.includes('@');
+    if (!email && !usuarioValido(nombre.toLowerCase())) return avisar(ayudaUsuario);
+    if (alta && !claveValida(d.get('password'))) return avisar(ayudaClave);
+    avisar('');
     autenticar(alta ? 'registrar' : 'ingresar', {
-      email: d.get('email').trim(),
+      ...(email ? { email: nombre } : { usuario: nombre.toLowerCase() }),
       password: d.get('password'),
     });
   }
@@ -171,6 +304,10 @@ export function Acceso({ inicial = 'login', s, api, busy, autenticar, enter, vis
         <p>Terminá o cancelá tu turno antes de cambiar de billetera.</p>
       ) : personal ? (
         <form className="authFields" onSubmit={enviar}>
+          <small>
+            Si es tu primer ingreso al equipo, usá el código de tu tarjeta privada. Después creá tu contraseña
+            en Mi cuenta.
+          </small>
           <label>
             Código del puesto o de una cuenta anterior
             <input
@@ -197,13 +334,13 @@ export function Acceso({ inicial = 'login', s, api, busy, autenticar, enter, vis
             />
           )}
           {!vincular && (
-            <form className="authFields" onSubmit={enviar} key={modo}>
+            <form className="authFields" onSubmit={enviar} key={modo} onInput={() => avisar('')}>
               <label>
-                Correo electrónico
+                Usuario o correo electrónico
                 <input
-                  type="email"
+                  type="text"
                   name="email"
-                  placeholder="tu@correo.com"
+                  placeholder={alta ? 'Elegí un usuario o usá tu correo' : 'Ej. luna.feria o tu@correo.com'}
                   required
                   autoComplete="username"
                   autoCapitalize="none"
@@ -211,30 +348,17 @@ export function Acceso({ inicial = 'login', s, api, busy, autenticar, enter, vis
                   maxLength={254}
                 />
               </label>
-              <div>
-                <label htmlFor="password">Contraseña</label>
-                <div className="passwordField">
-                  <input
-                    id="password"
-                    name="password"
-                    type={ver ? 'text' : 'password'}
-                    required
-                    minLength={alta ? 10 : undefined}
-                    maxLength={128}
-                    autoComplete={alta ? 'new-password' : 'current-password'}
-                    aria-describedby={alta ? 'ayudaClave' : undefined}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => mostrar(!ver)}
-                    aria-pressed={ver}
-                    aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  >
-                    {ver ? 'Ocultar' : 'Mostrar'}
-                  </button>
-                </div>
-                {alta && <small id="ayudaClave">Usá al menos 10 caracteres.</small>}
-              </div>
+              <Clave
+                nombre="password"
+                titulo="Contraseña"
+                nueva={alta}
+                ayuda={alta ? ayudaClave : undefined}
+              />
+              {error && (
+                <p className="warn" role="alert">
+                  {error}
+                </p>
+              )}
               <button className={inicio ? 'outline' : 'cta'} disabled={busy}>
                 {alta ? (migrar ? 'Actualizar acceso' : 'Crear mi cuenta') : 'Ingresar'}
               </button>

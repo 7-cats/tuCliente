@@ -1,5 +1,14 @@
 # Verificación local de la entrega
 
+## Ingreso por usuario y contraseña · 30 de diciembre de 2026
+
+- Pasaron 22 pruebas de interfaz y dominio, 87 de servidor, 18 del modelo y el catálogo de la feria, 10 del despliegue automático y 16 de las herramientas de acceso en Linux. También pasaron el chequeo de tipos y la compilación.
+- En Chrome se verificaron Superadmin, Organización, Responsable y Caja en pantallas de 320, 390 y 1152 píxeles. La tarjeta permite crear la contraseña. Una vez guardada, el código ya no permite entrar. El ingreso por usuario conserva el rol y el puesto. Se probó la continuidad tras reiniciar con PGlite en disco.
+- Una cuenta de prueba con el esquema anterior conservó su contraseña, correo e identidad de Google al agregar un usuario. El invitado convertido en cliente recuperó su saldo y movimientos desde otro navegador. Se probaron alias ocupados, contraseña actual incorrecta, revocación de sesiones y denegación de cuentas deshabilitadas. Google se probó con una identidad simulada.
+- En Docker con PostgreSQL 17 y HTTPS, se activó Superadmin y se volvió a ingresar por usuario. La compra y el canje cruzado conservaron sus importes. Se verificaron la copia y la restauración en una base independiente. Las 270 operaciones del ensayo de carga incluyeron 135 canjes sin errores. No se modificaron accesos reales.
+
+Para repetir las pruebas de ingreso ejecutá `node --test server/tests/usuarios-feria.test.mjs` y `python -B feria/acceso.test.py` con Chrome y Playwright. Consultá el [procedimiento de activación](usuarios-feria.md) antes de probar en una instalación existente.
+
 ## Paneles por rol y rebalance · 30 de diciembre de 2026
 
 - Pasaron 22 pruebas de interfaz y dominio, 81 de servidor, 18 del modelo y el catálogo, 10 del despliegue automático y 13 de las herramientas de acceso en Linux. También pasaron el chequeo de tipos y la compilación del piloto.
