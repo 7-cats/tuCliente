@@ -198,9 +198,9 @@ Usar una base de ensayo nueva con ambos puestos en Inicial, un invitado nuevo, a
 | Control | Resultado esperado |
 |---|---|
 | Billetera del visitante | $375 de avance y cero sellos completos |
-| Puesto A | Emitió $600 y su renovación estimada es de $5.600 |
-| Puesto B | Emitió $275, aceptó $500 y su renovación estimada es de $4.775 |
-| Seven Cats | $10.000 en tarifas por A y B. El panel de toda la feria muestra $75.000 si los 15 puestos tienen Inicial. |
+| Puesto A | Emitió $600 y su renovación estimada es de $10.000 |
+| Puesto B | Emitió $275, aceptó $500 y su renovación estimada es de $9.500 |
+| Seven Cats | $10.000 en tarifas por A y B. Con 15 planes Inicial se muestran $75.000 de tarifas y $150.000 de cuotas antes de descuentos. Con solo este canje, la renovación de la red suma $149.500. |
 
 5. Rechazar otra operación y comprobar que el saldo no cambia. Cortar y recuperar la conexión. Antes de repetir una carga, cotejar el turno y el historial en ambos equipos. Cerrar la edición de prueba con las filas vacías. Con Superadmin, revisar el CSV y comprobar que en B quedan 1.045 créditos disponibles de 1.100 tras recibir el canje y otorgar 55. Verificar que Organización no accede a estos datos.
 

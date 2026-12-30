@@ -67,7 +67,7 @@ test('Paneles · permiso del servidor, informe local sin tarifas y operativa de 
     local.monthly.rows.map((row) => row.i),
     [0],
   );
-  assert.doesNotMatch(JSON.stringify(local.monthly), /"(due|fee|first)"|Nudo Sur/);
+  assert.doesNotMatch(JSON.stringify(local.monthly), /"(due|fee|first|reused|discount|expired)"|Nudo Sur/);
   assert.equal((await api(c)).monthly, undefined);
   assert.equal((await api(v)).monthly, undefined);
   assert.equal((await api(o)).monthly.rows[1].plan, 'pro');
@@ -109,6 +109,7 @@ test('Rebalance HTTP · un canje confirmado habilita otra emisión y una compra 
   assert.equal((await api(c)).quota, 25000);
   const final = (await api(o)).monthly.rows[0];
   assert.deepEqual([final.issued, final.used, final.due, final.promoCount], [725000, 250000, 975000, 1]);
+  assert.deepEqual([final.reused, final.discount, final.expired], [225000, 25000, null]);
   assert.equal((await api(v)).credit, 25000);
 });
 
@@ -144,9 +145,10 @@ test('Membresías · 5% neto, dos puestos, dos fines de semana y cierre por fech
   await api(v, await compra(1, 600000, 1));
   assert.equal((await api(v)).credit, 37500);
   const [a, b] = (await api(o)).monthly.rows;
-  assert.deepEqual([a.paid, a.issued, a.used, a.due, a.remaining], [1200000, 60000, 0, 560000, 440000]);
-  assert.deepEqual([b.paid, b.issued, b.used, b.due, b.remaining], [550000, 27500, 50000, 477500, 522500]);
-  assert.equal(a.due + b.due - a.fee - b.fee, 37500);
+  assert.deepEqual([a.paid, a.issued, a.used, a.due, a.remaining], [1200000, 60000, 0, 1000000, 440000]);
+  assert.deepEqual([b.paid, b.issued, b.used, b.due, b.remaining], [550000, 27500, 50000, 950000, 522500]);
+  assert.equal(a.due + b.due, a.first + b.first - b.used);
+  assert.equal(a.issued + b.issued - b.used, 37500);
   await api(o, { kind: 'close' });
   const plan = { kind: 'plan', i: 0, period: '2026-01', plan: 'feria', previous: 'inicial' };
   await api(o, plan);
@@ -167,15 +169,20 @@ test('Membresías · 5% neto, dos puestos, dos fines de semana y cierre por fech
   assert.equal(nuevo.rows[0].returning, 0);
   assert.equal(nuevo.history[0].rows.length, 1);
   assert.equal(nuevo.history[0].rows[0].issued, 65000);
-  assert.equal(nuevo.history[0].rows[0].due, undefined);
-  assert.equal((await api(o)).monthly.history[0].rows[0].due, 665000);
+  assert.doesNotMatch(JSON.stringify(nuevo.history), /"(due|fee|first|reused|discount|expired)"/);
+  const red = (await api(o)).monthly;
+  const [anteriorA, anteriorB] = red.history[0].rows;
+  assert.deepEqual([anteriorA.due, anteriorA.expired], [2100000, 1435000]);
+  assert.deepEqual([anteriorB.due, anteriorB.expired, anteriorB.discount], [950000, 472500, 50000]);
+  assert.deepEqual([red.rows[0].quota, red.rows[1].quota], [1489500, 500000]);
+  assert.deepEqual([red.rows[1].discount, red.rows[1].due], [0, 1000000]);
   assert.equal((await api(v)).credit, 53000);
   await api(o, { ...plan, ed: 2, plan: 'pro', previous: 'feria' }, 409);
   await api(o, { ...plan, ed: 2, period: '2026-02', plan: 'inicial', previous: 'feria' });
   assert.equal((await api(o)).monthly.history[0].rows[0].plan, 'feria');
 });
 
-test('Membresías · los meses sin ventas también conservan la tarifa al cambiar de año', async (t) => {
+test('Membresías · sin ventas vence todo el cupo y se renueva por el abono completo al cambiar de año', async (t) => {
   const { db, api, o } = await entornoFeria(t, Date.parse('2026-12-31T14:00Z'));
   await api(o, { kind: 'plan', i: 0, previous: 'inicial', plan: 'feria', period: '2026-12' });
   const shops = base.map(([name]) => ({ name }));
@@ -188,8 +195,8 @@ test('Membresías · los meses sin ventas también conservan la tarifa al cambia
   );
   for (const [i, mes] of red.history.entries()) {
     assert.deepEqual(segundo.history[i].rows, [mes.rows[1]]);
-    assert.equal(mes.rows[1].due, 500000);
-    assert.equal(mes.rows[0].due, 600000);
+    assert.deepEqual([mes.rows[1].due, mes.rows[1].expired], [1000000, 500000]);
+    assert.deepEqual([mes.rows[0].due, mes.rows[0].expired], [2100000, 1500000]);
   }
 });
 
@@ -260,14 +267,15 @@ test('Membresías · saldo a favor y migración sin recobrar emisiones anteriore
   await api(o, { kind: 'plan', i: 0, period, plan: 'feria', previous: 'inicial' });
   await api(v, { kind: 'join', i: 0 });
   const [{ id }] = (await api(c)).queue;
-  await api(c, { kind: 'request', id, i: 0, price: 14000000, n: 0 });
+  await api(c, { kind: 'request', id, i: 0, price: 24000000, n: 0 });
   await api(v, { kind: 'approve', id, i: 0 });
-  await api(v, { kind: 'join', i: 1, n: 14 });
+  await api(v, { kind: 'join', i: 1, n: 24 });
   const [{ id: canje }] = (await api(d)).queue;
-  await api(d, { kind: 'request', id: canje, i: 1, price: 700000, n: 14 });
+  await api(d, { kind: 'request', id: canje, i: 1, price: 1200000, n: 24 });
   await api(v, { kind: 'approve', id: canje, i: 1 });
   const [a, b] = (await api(o)).monthly.rows;
-  assert.deepEqual([a.issued, a.due, b.used, b.due], [700000, 1300000, 700000, -200000]);
+  assert.deepEqual([a.issued, a.due], [1200000, 2100000]);
+  assert.deepEqual([b.used, b.reused, b.discount, b.due], [1200000, 0, 1200000, -200000]);
   await api(v, { kind: 'join', i: 0 });
   const [{ id: viejo }] = (await api(c)).queue;
   await api(c, { kind: 'request', id: viejo, i: 0, price: 100000, n: 0 });

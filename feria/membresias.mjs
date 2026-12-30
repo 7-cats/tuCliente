@@ -199,6 +199,11 @@ export async function mensual(tx, shops, fecha, local = null) {
         remaining = capacity - issued,
         reserved = period === mes ? ocupado(id).reserved : 0,
         promos = promociones.get(period + id) ?? [];
+      // La cuota incluye el cupo del mes. Solo al agotarlo se empiezan a reutilizar
+      // los canjes. Una reserva sin confirmar no genera consumo ni descuento.
+      const reused = Math.max(0, issued - cap);
+      const discount = Math.max(0, used - reused);
+      const first = fee + cap;
       return [
         {
           i,
@@ -213,9 +218,12 @@ export async function mensual(tx, shops, fecha, local = null) {
           reserved,
           promos,
           promoCount: promos.reduce((suma, p) => suma + p.count, 0),
-          first: fee + cap,
-          // El canje compensa una sola vez, aunque se haya reemitido ese crédito.
-          due: fee + issued - used,
+          first,
+          reused,
+          discount,
+          expired: period === mes ? null : Math.max(0, cap - issued),
+          // Estimación al renovar el mismo plan. El cupo que vence nunca se descuenta.
+          due: first - discount,
           ...(period === mes && { quota: Math.max(0, remaining - reserved) }),
           paid: Number(r?.pago ?? 0),
           visits: Number(r?.visitas ?? 0),

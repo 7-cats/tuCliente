@@ -11,12 +11,12 @@ La maqueta usa datos inventados de enero de 2027. Los botones permiten ensayar e
 
 | Elegí | Probá | Qué debería pasar |
 |---|---|---|
-| Tierra Roja | Abrí **Vista del comercio → Cómo pagar → Simular aviso de pago** | Sigue debiendo $3.000. Ve el aviso en revisión y se frenan los recordatorios. |
-| Seven Cats | Entrá en **Revisar pago → Simular transferencia** por $3.000 | Si coincide, el pendiente queda en cero. Aparece una constancia en ambas vistas. |
+| Tierra Roja | Abrí **Vista del comercio → Cómo pagar → Simular aviso de pago** | La cuota de $10.000 baja a $8.000 por los canjes. Ya pagó $4.000 y faltan $4.000. El aviso queda en revisión. |
+| Seven Cats | Entrá en **Revisar pago → Simular transferencia** por $4.000 | Si coincide, el pendiente queda en cero. Aparece una constancia en ambas vistas. |
 | Nudo Sur | Cambiá la fecha del 3 al 6 de enero | El compromiso de pago del día 5 requiere seguimiento. El local conserva el acceso para regularizar. |
-| Lumbre | Verificá los $8.100 observados o simulá que pertenecen a otra cuenta | Solo la confirmación válida reduce lo que falta cobrar. |
-| Monte Azul | Abrí el cálculo de diciembre | Los canjes cubren la renovación y dejan $2.000 para febrero. No se solicita una transferencia. |
-| Café del Río | Consultá el plan anterior | El pase de Inicial a Feria considera los $3.000 que quedaron respaldados. Solicita $18.000. |
+| Lumbre | Verificá los $8.100 observados | Si se acreditan, quedan $1.400 de los $9.500 pendientes. |
+| Monte Azul | Abrí el cálculo de diciembre | Aunque no emitió nada, el cupo del plan vence. Los $7.000 de canjes dejan $3.000 a pagar. |
+| Café del Río | Consultá el plan anterior | Pasa de Inicial a Feria. A la cuota de $21.000 se le descuentan $2.000 de canjes. Solicita $19.000. |
 
 ## 1. Dos puertas de entrada
 
@@ -36,65 +36,64 @@ En la maqueta el selector superior permite comparar vistas. En la aplicación el
 
 ## 2. Cuándo nace un cobro
 
-Propongo **primer mes por adelantado y renovación mensual por la diferencia**. Los días elegidos son una hipótesis para discutir antes del piloto con dinero.
+El primer mes se paga por adelantado. Después, la cuota mensual se reduce por los **canjes confirmados que el puesto no reutilizó**. El cupo incluido vence al cierre de cada mes. Los días de cobro son una hipótesis para discutir antes del piloto con dinero.
 
 | Momento en Buenos Aires | Qué hace el sistema | Qué ve el responsable |
 |---|---|---|
-| Alta | Registra comercio, plan, inicio, titular y cuentas de origen autorizadas, contacto de pagos y aceptación. Genera una orden inicial. | Tarifa y cupo del primer mes por separado. Puede ingresar de inmediato a Administración. Opera al cubrir el primer mes. |
+| Alta | Registra comercio, plan, inicio, titular y cuentas de origen autorizadas, contacto de pagos y aceptación. Genera una orden inicial. | Cuota mensual y cupo incluido. Puede ingresar de inmediato a Administración. Opera al cubrir el primer mes. |
 | Durante el mes | Actualiza crédito otorgado y canjes confirmados. El cierre de cada fin de semana es independiente. | Estimación de renovación con fecha de actualización. No es un pedido de pago. |
 | Tres días antes del cierre | Confirma el próximo plan y permite revisar diferencias. | Proyección que puede cambiar hasta el último movimiento. |
-| Día 1 a las 00:00 | Cierra el período anterior por fecha de aprobación. Congela el nuevo objetivo, aplica fondos disponibles una vez y genera la referencia mensual. | Importe definitivo, vencimiento el día 5 a las 23:59 y botón **Cómo pagar**, o constancia automática si quedó cubierto. |
+| Día 1 a las 00:00 | Cierra el período anterior por fecha de aprobación. Vence el cupo incluido sin usar, aplica una sola vez el descuento por canjes y abre el cupo del nuevo plan. | Importe definitivo, vencimiento el día 5 a las 23:59 y botón **Cómo pagar**, o constancia automática si quedó cubierto. |
 | Días 1 a 5 | En renovaciones habilita solo el crédito ya respaldado. Si llega una parte, recalcula la cobertura y el pendiente. | Cuánto puede otorgar hoy y cuánto le falta para habilitar el cupo completo. |
 | Día 6 | Si aún falta pagar, pausa nuevas operaciones del programa en ese puesto y abre una gestión. La venta normal del comercio es independiente. | Puede entrar, revisar, reclamar y pagar. El cartel y la caja informan la pausa antes de crear un nuevo turno. |
 | Pago confirmado | Aplica lo recibido, cancela avisos obsoletos, emite constancia y reactiva si quedó cubierto y no hay otro bloqueo. | Saldo actualizado en todos sus dispositivos. Conserva la misma cuenta y el historial. |
-| Cierre de un mes impago | Pasa a suspensión sin renovación automática. Separa tarifa pendiente del servicio efectivamente contratado y reposición de cupo nunca habilitada. Libera el objetivo de cupo cancelado con un ajuste trazable. | Estado de cuenta para regularizar o pedir la baja. No se acumulan meses nuevos de servicio suspendido. |
+| Cierre de un mes impago | Pasa a suspensión sin renovación automática. Revisar la deuda de la cuota contratada y los pagos confirmados, sin convertir el cupo no usado en un crédito a favor. | Estado de cuenta para regularizar o pedir la baja. No se acumulan meses nuevos de servicio suspendido. |
 
 **Inicio a mitad de mes.** Para la primera versión, ofrecer empezar el próximo día 1 o confirmar explícitamente un primer mes corto con importe completo y fecha de renovación visibles. La feria puede operar como prueba gratuita identificada. No convertir movimientos históricos de prueba en obligaciones.
 
-**Cambios y bajas.** Programar los cambios de plan para el próximo mes, mostrando el nuevo importe y permitiendo cancelarlos antes del corte. Dar de baja al final del ciclo. Sin nueva tarifa ni nueva meta de cupo, el respaldo remanente del puesto y el saldo libre pasan a revisión de devolución, descontando únicamente obligaciones válidas y documentadas. Mantener los sellos del cliente. Ningún pago saliente automático en el piloto.
+**Cambios y bajas.** Programar los cambios de plan para el próximo mes, mostrando el nuevo importe y permitiendo cancelarlos antes del corte. Al dar de baja, el cupo sin otorgar termina con el ciclo. Revisar por separado canjes sin reutilizar y pagos en exceso. Mantener los sellos del cliente. Ningún pago saliente automático en el piloto.
 
-## 3. Cómo cerrar sin contar dos veces un canje
+## 3. La cuota y los canjes
 
-Una cosa es el precio del plan y otra el efectivo que el local necesita enviar. En el [modelo actual](../feria/membresias.mjs) un crédito vale $5 y un sello equivale a $500. **Todos los importes de esta sección están en pesos**, incluidos los valores de los créditos otorgados y canjeados. Guardarlos en centavos enteros.
+**La membresía habilita un cupo mensual.** El comercio utiliza primero los créditos incluidos en el plan. El cupo base sin otorgar vence con el mes, sin devolución ni arrastre. Los canjes recibidos aumentan la capacidad de otorgar crédito durante ese mes. Solo lo que el comercio emite por encima del cupo incluido consume esos canjes. El resto de los canjes descuenta la cuota siguiente.
 
-- **Tarifa** es el importe del servicio de Seven Cats. Se informa por separado del resto.
-- **Respaldo del puesto** es lo que queda disponible para respaldar crédito futuro. Cuando el puesto otorga crédito al cliente, ese valor pasa a respaldar la billetera. Un canje confirmado hace el recorrido inverso y aumenta el respaldo del puesto que lo recibió.
-- **Saldo libre a favor** es el excedente ya reconocido al comercio fuera de su cupo. Se aplica a una sola renovación posterior. No incrementa el cupo del mes por sí mismo.
+El saldo de los visitantes es independiente. Cada crédito ya entregado, incluido el avance hacia el siguiente sello, se conserva en su billetera. Un crédito equivale a $5 y un sello a $500. Los ejemplos muestran importes en pesos. Usar centavos enteros en la implementación.
 
 ```text
-respaldo al cierre = base realmente financiada + recargas confirmadas
-                     + canjes recibidos − crédito otorgado
-objetivo nuevo     = tarifa nueva + cupo nuevo
-fondos aplicables  = respaldo al cierre + saldo libre anterior disponible
-orden de cobro     = máximo(0, objetivo nuevo − fondos aplicables)
-excedente libre    = máximo(0, fondos aplicables − objetivo nuevo)
-pendiente          = orden de cobro − pagos aplicados netos de reversiones
+cupo vencido          = máximo(0, cupo del mes − crédito otorgado)
+canjes reutilizados   = máximo(0, crédito otorgado − cupo del mes)
+descuento por canjes  = canjes confirmados − canjes reutilizados
+neto siguiente        = cuota del próximo plan − descuento por canjes
+orden de cobro        = máximo(0, neto siguiente − saldo monetario previo aplicado)
+pendiente             = orden de cobro − pagos aplicados netos de reversiones
 ```
 
-La base financiada excluye tarifas, dinero libre y recargas ya incluidas. Si algún respaldo da negativo, detener ese cierre y revisar la diferencia. Nunca cubrirla con el saldo de otra tienda. Una orden queda identificada por comercio y período. Sus renglones no se reescriben después de emitirla. Los pagos adicionales y las correcciones se registran aparte.
+No incluir reservas pendientes. Si el crédito otorgado supera el cupo más los canjes confirmados, detener el cierre y revisar la inconsistencia. Un cambio de plan usa el cupo **del mes que termina** para calcular la reutilización y el precio **del mes que empieza** para cobrar. El piloto estima la renovación con el mismo plan. El ejemplo de cambio de plan corresponde al diseño de cobranzas.
 
-Con el mismo plan completamente financiado, sin recargas ni saldos previos, el cálculo equivale a **tarifa + otorgado − canjeado**. Si cambia el plan, se usa el nuevo objetivo y el respaldo real.
+| Puesto y plan Inicial en diciembre | Otorgó | Canjes | Cupo vencido | Reutilizó | Descuento | Cuota neta enero |
+|---|---:|---:|---:|---:|---:|---:|
+| Tierra Roja | $4.000 | $2.000 | $1.000 | $0 | $2.000 | **$8.000** |
+| Hoja Viva | $6.000 | $2.000 | $0 | $1.000 | $1.000 | $9.000 |
+| Candela | $7.000 | $2.000 | $0 | $2.000 | $0 | $10.000 |
+| Papelito | $0 | $0 | $5.000 | $0 | $0 | $10.000 |
+| Monte Azul | $0 | $7.000 | $5.000 | $0 | $7.000 | $3.000 |
+| Café del Río, sube a Feria | $4.000 | $2.000 | $1.000 | $0 | $2.000 | $19.000 |
 
-| Comercio | Base diciembre | Otorgó | Recibió | Quedó | Objetivo enero | A transferir | A favor |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Tierra Roja | $5.000 | $4.000 | $2.000 | $3.000 | $10.000 | $7.000 | $0 |
-| Monte Azul | $5.000 | $0 | $7.000 | $12.000 | $10.000 | $0 | $2.000 |
-| Café del Río, sube a Feria | $5.000 | $4.000 | $2.000 | $3.000 | $21.000 | $18.000 | $0 |
-| Ejemplo de cupo reemitido | $5.000 | $7.000 | $2.000 | $0 | $10.000 | $10.000 | $0 |
+**Tierra Roja.** Tenía $5.000 incluidos, otorgó $4.000 y recibió $2.000 en canjes. Antes del cierre podía otorgar $3.000 más. Al cerrar, los $1.000 de base sin usar vencen y los $2.000 de canjes se descuentan de la cuota de enero. De los $8.000 resultantes transfirió $4.000. Le faltan $4.000. Con la cuota cubierta tiene un cupo base de $5.000 en enero. Si en enero no recibe canjes, febrero cuesta $10.000.
 
-**Tierra Roja.** Con $3.000 que ya tenía y una transferencia de $4.000, hay $7.000 confirmados. Al apartar los $5.000 de tarifa quedan $2.000 para otorgar crédito y faltan $3.000 de la orden. Cuando llegan, se completa la base de $5.000. Si ya emitió $800 en enero, quedan $4.200, sin reiniciar el consumo del mes.
-
-**Monte Azul.** De los $12.000 disponibles, $5.000 cubren la tarifa y $5.000 respaldan el nuevo cupo. Los $2.000 libres se reservan para febrero. Si en enero no hay actividad, en febrero tendrá que transferir $3.000. Los $2.000 se consumen una sola vez.
+**Flor de Sur.** Recibió $12.000 en canjes y otorgó $3.500 de los $5.000 incluidos. Los $1.500 de cupo sin otorgar vencen. Los canjes cubren enero y queda una diferencia de $2.000. En la maqueta esa diferencia se trata como saldo monetario a favor para una próxima cuota, separado del cupo de emisión. Confirmar esa política de excedentes antes de habilitar cobros reales.
 
 ### Regla operativa durante la renovación
 
+Para el ensayo de pagos parciales del día 1 al 5 se mantiene la hipótesis de cubrir primero la tarifa interna de Seven Cats. El cálculo solo afecta la disponibilidad provisoria durante esos días.
+
 ```text
-base financiada = mínimo(cupo nuevo,
-                         máximo(0, fondos aplicados al objetivo + pagos aplicados − tarifa nueva))
-disponible hoy  = base financiada + canjes del mes − otorgado del mes − reservas vigentes
+cubierto hoy = descuentos aplicados a esta cuota + saldo monetario aplicado + pagos aplicados
+base habilitada = mínimo(cupo nuevo, máximo(0, cubierto hoy − tarifa interna del nuevo plan))
+disponible hoy = base habilitada + canjes del mes − otorgado del mes − reservas vigentes
 ```
 
-La tarifa tiene prioridad en esta propuesta. La ventana del 1 al 5 solo rige para renovaciones. Los canjes de enero aumentan el disponible de enero y entran en el cierre para febrero. No reducen retroactivamente la orden ya emitida. Un pago de más aumenta el saldo libre. Una obligación cubierta sin transferencia cuenta como renovación cubierta, con cero ingreso bancario.
+Una renovación cubierta habilita el cupo base completo. Los canjes de enero aumentan el disponible de enero y, si no se reutilizan, descuentan la cuota de febrero. Nunca modificar la orden ya emitida por canjes del mes nuevo. Una transferencia de más se registra por separado como saldo monetario. Una obligación cubierta sin transferencia cuenta como renovación cubierta con cero ingreso bancario.
 
 Antes de crear un turno y al aprobarlo, validar estado de la membresía, vigencia del puesto y cobertura. Reservar solo la parte positiva de lo que se otorgaría por encima del canje. Al cambiar el mes, cancelar propuestas anteriores que no llegaron a confirmarse y pedir nueva aprobación. Al suspender, cancelar las propuestas pendientes y liberar las reservas. Una aprobación que ya se confirmó conserva su resultado incluso si el celular reintenta. Una reversión que deja cobertura negativa bloquea nuevas emisiones y genera una incidencia por el faltante. No remover sellos confirmados de los clientes.
 
@@ -134,14 +133,14 @@ El portal es el primer canal. WhatsApp y correo quedan sujetos a la elección de
 
 ## 5. Qué necesita controlar Seven Cats
 
-**Ejemplo al abrir la maqueta.** Hay $166.300 a cubrir por transferencias, $124.700 aplicados y $41.600 pendientes. De los 15 puestos, 11 ya cubrieron su renovación. Los $8.100 en revisión todavía están dentro del pendiente de Lumbre. Los $2.000 a favor de Monte Azul se conservan en su cuenta. No se netean contra la deuda de otros puestos.
+**Ejemplo al abrir la maqueta.** Hay $213.000 a cubrir por transferencias, $160.000 aplicados y $53.000 pendientes. De los 15 puestos, 10 ya cubrieron su renovación. Los $8.100 en revisión están dentro del pendiente de Lumbre. Los $2.000 a favor de Flor de Sur provienen de canjes que superaron la cuota, nunca de cupo vencido. No se netean contra la deuda de otros puestos.
 
 Separar en el reporte mensual los siguientes indicadores.
 
 - **Cobranza.** Monto solicitado, aplicado y pendiente por vencimiento. Tasa de cobro en dinero y cantidad de renovaciones cubiertas, incluidas las que no requirieron transferencia. Antigüedad de pendientes por vencer, de 1 a 7 días, de 8 a 30 y más de 30. Registrar días hasta el pago y comercios con atrasos repetidos.
 - **Seguimiento.** Movimientos sin identificar, avisos sin resolver, reversiones, tareas vencidas y próxima acción por comercio. Mostrar el importe observado sin sumarlo dos veces al pendiente.
 - **Servicio.** Tarifa del plan por separado de los fondos para crédito, transferencias y costos del proveedor. La recaudación bruta del banco no indica cuánto ganó Seven Cats.
-- **Respaldo.** Comparar diariamente el total bajo custodia con fondos de puestos, saldos de billeteras, saldos libres, importes pendientes de asignar y tarifas aún en la cuenta, ajustando por egresos registrados. Conservar las diferencias abiertas y una explicación por cada ajuste. Las reservas en curso son un subconjunto del respaldo.
+- **Cobertura.** Conciliar saldos de billeteras, pagos, importes pendientes de asignar, canjes sin reutilizar y saldos monetarios a favor. El cupo mensual sin emitir es una capacidad del plan que vence. No registrarlo como dinero a favor del comercio ni como saldo de clientes. Conservar las diferencias abiertas con una explicación por cada ajuste.
 
 ## 6. Guía para implementar
 

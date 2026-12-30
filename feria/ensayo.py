@@ -210,7 +210,7 @@ try:
             see(r,title)
         assert not r.locator('.membership-edit').count()
         assert not r.locator('.membership-money').count()
-        assert '$4.525' not in r.locator('body').inner_text()
+        assert '$9.500' not in r.locator('body').inner_text()
         shot(r,'responsable')
         shot(org,'organizacion')
         red=page('superadmin',1280)
@@ -221,15 +221,24 @@ try:
             click(red,'Descargar CSV')
         with export.value.path().open(encoding='utf-8-sig') as stream:
             filas=list(csv.DictReader(stream,delimiter=';'))
-        assert len(filas)==15 and filas[0]['Neto renovación ARS']=='6400,00'
-        assert filas[1]['Neto renovación ARS']=='4525,00' and filas[1]['Canjes recibidos ARS']=='500,00'
+        assert len(filas)==15 and filas[0]['Neto renovación ARS']=='10000,00'
+        assert filas[1]['Neto renovación ARS']=='9500,00' and filas[1]['Canjes recibidos ARS']=='500,00'
+        assert filas[1]['A pagar ARS']=='9500,00' and filas[1]['A favor ARS']=='0,00'
+        assert filas[1]['Canjes reutilizados ARS']=='0,00' and filas[1]['Descuento por canjes ARS']=='500,00'
+        assert all(fila['Cupo vencido ARS']=='' for fila in filas)
         assert float(filas[1]['Créditos disponibles'].replace(',','.'))==1095
         red.locator('.membership-shop select').select_option('1')
+        red.locator('.membership-money summary').click()
+        liquidacion=red.locator('.membership-money')
+        liquidacion.get_by_text('$9.500',exact=True).wait_for()
+        assert 'Canjes reutilizados' in liquidacion.inner_text()
+        assert 'Cupo del plan sin usar' in liquidacion.inner_text()
         red.locator('.membership-edit summary').click()
         red.get_by_label('Nuevo plan').select_option('feria')
         click(red,'Aplicar plan')
         see(r,'Plan Feria')
-        assert '$5.525' not in r.locator('body').inner_text()
+        liquidacion.get_by_text('$20.500',exact=True).wait_for()
+        assert '$20.500' not in r.locator('body').inner_text()
         click(red,'Feria')
         see(red,'Panel de la feria')
         click(red,'Reportes')

@@ -39,6 +39,27 @@ async function entorno(t) {
   return { db, turno };
 }
 
+test('Renovación · vence solo la base no otorgada y descuentan solo los canjes no reutilizados', async (t) => {
+  const { db, turno } = await entorno(t);
+  // A otorgó $4.000 de su base de $5.000 y conserva los $2.000 de canjes para la renovación.
+  await turno({ credito: 400000 });
+  await turno({ used: 200000 });
+  // B otorgó $6.000 tras recibir los mismos canjes. Ya reutilizó $1.000.
+  await turno({ local: 'p02', used: 200000 });
+  await turno({ local: 'p02', credito: 600000 });
+  const [a, b] = (await mensual(db, tiendas, hoy)).rows;
+  assert.deepEqual([a.quota, a.expired, a.reused, a.discount, a.due], [300000, null, 0, 200000, 800000]);
+  assert.deepEqual([b.quota, b.expired, b.reused, b.discount, b.due], [100000, null, 100000, 100000, 900000]);
+
+  const siguiente = await mensual(db, tiendas, enero);
+  const [cierreA, cierreB] = siguiente.history[0].rows;
+  assert.deepEqual([cierreA.expired, cierreA.discount, cierreA.due], [100000, 200000, 800000]);
+  assert.deepEqual([cierreB.expired, cierreB.discount, cierreB.due], [0, 100000, 900000]);
+  for (const actual of siguiente.rows) {
+    assert.deepEqual([actual.quota, actual.expired, actual.discount, actual.due], [500000, null, 0, 1000000]);
+  }
+});
+
 test('Rebalance · $5.000 de plan y $2.000 canjeados permiten emitir $7.000 sin duplicar la compensación', async (t) => {
   const { db, turno } = await entorno(t);
   await turno({ credito: 500000 });
@@ -52,6 +73,7 @@ test('Rebalance · $5.000 de plan y $2.000 canjeados permiten emitir $7.000 sin 
     [500000, 700000, 700000, 200000, 0, 0],
   );
   assert.equal(a.due, a.first);
+  assert.deepEqual([a.reused, a.discount], [200000, 0]);
   assert.equal(a.promoCount, 0);
   assert.equal(b.quota, 500000);
   const siguiente = await mensual(db, tiendas, enero, 'p01');
@@ -69,6 +91,7 @@ test('Rebalance · reservas netas por propuesta y cambio de plan respaldado por 
   const mixto = await turno({ estado: 'approve', cliente: 'v2', credito: 150000, used: 50000 });
   const [fila] = (await mensual(db, tiendas, hoy)).rows;
   assert.deepEqual([fila.used, fila.reserved, fila.quota], [0, 100000, 800000]);
+  assert.deepEqual([fila.discount, fila.due], [0, 2100000]);
   assert.equal((await cupos(db, new Date(+hoy + 300000)))('p01'), 900000);
   const bajar = { period: '2026-12', plan: 'inicial', previous: 'feria' };
   await assert.rejects(cambiarPlan(db, hoy, 'p01', bajar), { status: 409 });

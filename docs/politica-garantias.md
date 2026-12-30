@@ -2,6 +2,8 @@
 
 Propuesta de producto para Argentina · 12 de diciembre de 2026 · [Simulador](garantias.html) · [Cierre y conciliación](conciliacion-transferencias.md)
 
+Esta propuesta histórica trata anticipos de dinero y garantías. En las [membresías de la feria](membresias-feria.md), el cupo incluido vence a fin de mes y solo los canjes sin reutilizar reducen la cuota siguiente.
+
 ## Decisión recomendada
 
 Para el piloto, ofrecer **aportes anticipados con reposición periódica**. Conservar las liquidaciones mensuales. Si el local necesita financiar sus aportes hasta fin de mes, habilitar un **cupo de pago diferido respaldado por una garantía individual** aceptada por el proveedor y el asesor legal. Los mecanismos se ofrecen como alternativas. Evitar un fondo común que transfiera la pérdida de un local a los demás.

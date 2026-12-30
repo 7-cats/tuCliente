@@ -1,5 +1,9 @@
 # Verificación local de la entrega
 
+## Cuota mensual y vencimiento del cupo · 30 de diciembre de 2026
+
+El [cálculo vigente](membresias-feria.md) reemplaza las estimaciones anteriores por reposición. Se probó que un plan de $10.000 con $5.000 de cupo y $2.000 en canjes renueva por $8.000, $9.000 o $10.000 si otorgó $4.000, $6.000 o $7.000 respectivamente. El cupo base sin usar vence. El cliente conserva sus sellos y su crédito parcial. Los descuentos y el cupo vencido se distinguen en la liquidación de Superadmin y su CSV. El piloto sigue sin cobrar dinero.
+
 ## Ingreso por usuario y contraseña · 30 de diciembre de 2026
 
 - Pasaron 22 pruebas de interfaz y dominio, 87 de servidor, 18 del modelo y el catálogo de la feria, 10 del despliegue automático y 16 de las herramientas de acceso en Linux. También pasaron el chequeo de tipos y la compilación.

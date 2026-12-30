@@ -331,10 +331,9 @@
       }
       .listrow {
         display: grid;
-        grid-template-columns: minmax(148px, 1.35fr) minmax(75px, 0.75fr) minmax(74px, 0.72fr) minmax(
-            82px,
-            0.8fr
-          ) minmax(106px, 1fr) 16px;
+        grid-template-columns:
+          minmax(148px, 1.35fr) minmax(75px, 0.75fr) minmax(74px, 0.72fr) minmax(82px, 0.8fr)
+          minmax(106px, 1fr) 16px;
         align-items: center;
         gap: 8px;
         padding: 14px 17px;
@@ -939,17 +938,17 @@
         ['Nudo Sur', 'Feria', 10000, 3500, 0],
         ['Lumbre', 'Inicial', 3600, 500, 0, 8100],
         ['Monte Azul', 'Inicial', 0, 7000, 0],
-        ['La Colmena', 'Feria', 13000, 2500, 16500],
-        ['Hoja Viva', 'Inicial', 3000, 1000, 7000],
-        ['Trama', 'Activo', 27000, 10000, 26000],
+        ['La Colmena', 'Feria', 13000, 2500, 18500],
+        ['Hoja Viva', 'Inicial', 6000, 2000, 9000],
+        ['Trama', 'Activo', 27000, 10000, 44000],
         ['Café del Río', 'Feria', 4000, 2000, 0, 0, 'Inicial'],
         ['Alma de Barro', 'Inicial', 5000, 5000, 5000],
-        ['Bosque Nativo', 'Inicial', 2200, 500, 6700],
-        ['Papelito', 'Inicial', 0, 0, 5000],
-        ['La Espiga', 'Activo', 36000, 20000, 25000],
-        ['Sol de Lana', 'Feria', 14000, 5000, 15000],
-        ['Candela', 'Inicial', 4500, 2000, 7500],
-        ['Flor de Sur', 'Inicial', 3500, 1500, 7000],
+        ['Bosque Nativo', 'Inicial', 2200, 500, 9500],
+        ['Papelito', 'Inicial', 0, 0, 10000],
+        ['La Espiga', 'Activo', 36000, 20000, 34000],
+        ['Sol de Lana', 'Feria', 14000, 5000, 16000],
+        ['Candela', 'Inicial', 7000, 2000, 10000],
+        ['Flor de Sur', 'Inicial', 3500, 12000, 0],
       ];
       const money = (n) =>
         '$' +
@@ -957,6 +956,7 @@
           minimumFractionDigits: n % 100 ? 2 : 0,
           maximumFractionDigits: 2,
         });
+      const menos = (n) => (n ? '− ' : '') + money(n);
       const no = (n) => String(n).padStart(2, '0');
       const norm = (t) =>
         t
@@ -980,8 +980,11 @@
         cuentas = examples.map(([name, plan, issued, used, paid, review = 0, old = plan], i) => {
           const [fee, cap] = plans[plan].map((v) => 100 * v);
           const base = plans[old][1] * 100;
-          const carried = base + 100 * (used - issued);
-          const net = fee + cap - carried;
+          // Primero se usa el cupo incluido en diciembre. Solo el excedente consume canjes.
+          const expired = Math.max(0, base - issued * 100);
+          const reused = Math.max(0, issued * 100 - base);
+          const discount = Math.max(0, used * 100 - reused);
+          const net = fee + cap - discount;
           const ref = 'TC-2701-' + no(i + 1);
           const events = [
             { text: 'Renovación de enero', day: 1, detail: ref, amount: Math.max(0, net), icon: 'list' },
@@ -996,7 +999,9 @@
             fee,
             cap,
             base,
-            carried,
+            expired,
+            reused,
+            discount,
             issued: issued * 100,
             used: used * 100,
             charge: Math.max(0, net),
@@ -1013,7 +1018,7 @@
             event(a, 'Transferencia observada', 'En verificación', review * 100, 'review', 2);
           }
           if (i === 1) saveFollow(a, 'Compromiso de pago', 5, 2);
-          if (net <= 0) event(a, 'Renovación cubierta', 'Respaldo del mes anterior', null, 'check', 1);
+          if (net <= 0) event(a, 'Renovación cubierta', 'Canjes sin reutilizar', null, 'check', 1);
           return a;
         });
         render();
@@ -1114,17 +1119,18 @@
       }
       function breakdown(a) {
         return `<h3>Cómo se calcula</h3><dl class="breakdown">
- ${linea('Tarifa de Seven Cats', money(a.fee))}
- ${linea('Cupo de enero', money(a.cap))}
- ${linea('Respaldo de diciembre', '− ' + money(a.carried), 'positive')}
+ ${linea('Cuota de enero · ' + a.plan, money(a.fee + a.cap))}
+ ${linea('Canjes sin reutilizar', menos(a.discount), 'positive')}
  ${linea('Importe a cubrir', money(a.charge), 'sum')}
- ${linea('Pagos aplicados', '− ' + money(aplicado(a)), 'positive')}
+ ${linea('Pagos aplicados', menos(aplicado(a)), 'positive')}
  ${linea('Falta pagar', money(pendiente(a)), 'sum')}
  ${aFavor(a) ? linea('A favor para febrero', money(aFavor(a)), 'positive') : ''}
  </dl>
+ <small>El cupo del plan vence a fin de mes. Solo se descuentan los canjes que no reutilizaste.</small>
  <details><summary>Ver diciembre · Plan ${a.old}</summary>
- <dl>${linea('Respaldo al inicio', money(a.base))}${linea('Crédito otorgado', '− ' + money(a.issued))}${linea('Canjes recibidos', '+ ' + money(a.used))}${linea('Respaldo al cierre', money(a.carried), 'sum')}</dl>
- <small>Los canjes que permitieron volver a otorgar crédito ya están incluidos en este cálculo.</small></details>`;
+ <dl>${linea('Cupo mensual incluido', money(a.base))}${linea('Crédito otorgado', money(a.issued))}${linea('Cupo vencido', money(a.expired))}
+ ${linea('Canjes recibidos', money(a.used), 'sum')}${linea('Canjes reutilizados', menos(a.reused))}${linea('Descuento para enero', money(a.discount), 'sum positive')}</dl>
+ <small>Primero se usa el cupo incluido. Si otorgás más, la diferencia sale de los canjes del mes. Los sellos de tus clientes se conservan.</small></details>`;
       }
       function historyList(a) {
         return `<div class="history"><h3>Movimientos</h3>${a.events
@@ -1139,14 +1145,14 @@
         const owner = vista === 'owner',
           due = pendiente(a),
           rev = a.review || a.reported;
-        const available = Math.min(a.cap, Math.max(0, a.carried + aplicado(a) - a.fee));
+        const available = Math.min(a.cap, Math.max(0, a.discount + aplicado(a) - a.fee));
         const paused = due > 0 && dia > 5;
         const copy = paused
           ? 'La participación está pausada desde el 6 de enero. Se reactiva al cubrir el saldo.'
           : due
             ? available
-              ? `Hasta el 5 de enero podés otorgar ${money(available)} de crédito. Al completar el pago se habilita el cupo total.`
-              : 'Todavía no hay respaldo para otorgar crédito nuevo. Completá el pago hasta el 5 de enero para habilitar el cupo total.'
+              ? `Del cupo de enero tenés habilitados ${money(available)} de ${money(a.cap)} por el importe cubierto hasta hoy. Completá el pago antes del vencimiento.`
+              : 'Todavía no hay cupo habilitado para emitir. Completá el pago hasta el 5 de enero para habilitar el cupo total.'
             : aFavor(a)
               ? `Quedan ${money(aFavor(a))} para descontar en febrero. La membresía está activa.`
               : 'Membresía activa. La renovación de enero está cubierta.';
@@ -1307,6 +1313,11 @@
             'En revisión ARS',
             'Saldo a favor ARS',
             'Siguiente gestión',
+            'Cuota del plan ARS',
+            'Cupo vencido ARS',
+            'Canjes recibidos ARS',
+            'Canjes reutilizados ARS',
+            'Descuento por canjes ARS',
           ],
           ...cuentas.map((a) => [
             a.name,
@@ -1318,6 +1329,9 @@
               (v / 100).toFixed(2).replace('.', ','),
             ),
             a.follow ? no(a.follow.when) + '/01/2027' : '',
+            ...[a.fee + a.cap, a.expired, a.used, a.reused, a.discount].map((v) =>
+              (v / 100).toFixed(2).replace('.', ','),
+            ),
           ]),
         ];
         const href = URL.createObjectURL(
@@ -1432,7 +1446,7 @@
             modal(
               'Constancia de renovación',
               `${a.name} · Plan ${a.plan} · Enero 2027`,
-              `<div class="box">${a.ref}<br>Respaldo aplicado <b>${money(Math.min(a.carried, a.fee + a.cap))}</b><br>Transferencias aplicadas <b>${money(aplicado(a))}</b><br>Pendiente <b>${money(due)}</b><br>Saldo a favor <b>${money(aFavor(a))}</b></div><p class="sub">Ejemplo sin validez fiscal ni bancaria.</p>${btn('close', 'Listo', 'primary wide')}`,
+              `<div class="box">${a.ref}<br>Cuota mensual <b>${money(a.fee + a.cap)}</b><br>Canjes aplicados a la cuota <b>${money(Math.min(a.discount, a.fee + a.cap))}</b><br>Transferencias aplicadas <b>${money(aplicado(a))}</b><br>Pendiente <b>${money(due)}</b><br>Saldo a favor <b>${money(aFavor(a))}</b></div><p class="sub">Ejemplo sin validez fiscal ni bancaria.</p>${btn('close', 'Listo', 'primary wide')}`,
             );
             break;
           case 'follow':

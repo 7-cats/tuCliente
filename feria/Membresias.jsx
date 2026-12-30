@@ -51,6 +51,9 @@ function download({ period, rows }, plans) {
       'Neto renovación ARS',
       'A pagar ARS',
       'A favor ARS',
+      'Canjes reutilizados ARS',
+      'Descuento por canjes ARS',
+      'Cupo vencido ARS',
     ],
     ...rows.map((r) => [
       period,
@@ -76,7 +79,10 @@ function download({ period, rows }, plans) {
         r.due,
         Math.max(0, r.due),
         Math.max(0, -r.due),
+        r.reused,
+        r.discount,
       ].map(money),
+      r.expired == null ? '' : money(r.expired),
     ]),
   ];
   const csv = '\uFEFF' + lines.map((line) => line.join(';')).join('\r\n');
@@ -115,8 +121,8 @@ function PlanEditor({ row, plans, period, send }) {
       </div>
       <small aria-live="polite">
         {canSave
-          ? 'Tarifa mensual de ' +
-            $(plan.fee) +
+          ? 'Cuota mensual de ' +
+            $(plan.fee + plan.cap) +
             '. Con los canjes y las reservas de ' +
             row.name +
             ', quedarían ' +
@@ -192,12 +198,11 @@ function Quota({ row: r, current }) {
           </div>
         )}
       </dl>
-      {current && (
-        <small>
-          {free === 0 ? 'Sin cupo libre. ' : ''}Cada crédito canjeado en el puesto suma uno al cupo de este
-          mes.
-        </small>
-      )}
+      <small>
+        {current && free === 0 ? 'Sin cupo libre. ' : ''}
+        Primero se usa el cupo del plan, que vence a fin de mes. Los canjes que no reutilices se descuentan de
+        la próxima cuota.
+      </small>
     </div>
   );
 }
@@ -294,7 +299,7 @@ function Settlement({ rows, row: r }) {
   return (
     <details className="membership-money">
       <summary>Liquidación mensual</summary>
-      <small>Simulación para el mismo plan, sin cobros reales.</small>
+      <small>Simulación para el mismo plan. Solo los canjes sin reutilizar reducen la próxima cuota.</small>
       <div className="membership-sheet">
         <dl className="membership-lines">
           <div>
@@ -304,6 +309,14 @@ function Settlement({ rows, row: r }) {
           <div>
             <dt>Tarifas de Seven Cats</dt>
             <dd>{$(total(rows, 'fee'))}</dd>
+          </div>
+          <div>
+            <dt>Cuotas antes de descuentos</dt>
+            <dd>{$(total(rows, 'first'))}</dd>
+          </div>
+          <div>
+            <dt>Descuento por canjes</dt>
+            <dd>− {$(total(rows, 'discount'))}</dd>
           </div>
           <div>
             <dt>A pagar por los puestos</dt>
@@ -320,20 +333,24 @@ function Settlement({ rows, row: r }) {
             <dd>{$(r.paid)}</dd>
           </div>
           <div>
-            <dt>Primer abono</dt>
+            <dt>Canjes recibidos</dt>
+            <dd>{$(r.used)}</dd>
+          </div>
+          <div>
+            <dt>Canjes reutilizados</dt>
+            <dd>{$(r.reused)}</dd>
+          </div>
+          <div>
+            <dt>{r.expired == null ? 'Cupo del plan sin usar' : 'Cupo vencido'}</dt>
+            <dd>{$(r.expired ?? Math.max(0, r.cap - r.issued))}</dd>
+          </div>
+          <div>
+            <dt>Cuota del plan</dt>
             <dd>{$(r.first)}</dd>
           </div>
           <div>
-            <dt>Tarifa mensual</dt>
-            <dd>{$(r.fee)}</dd>
-          </div>
-          <div>
-            <dt>Créditos otorgados</dt>
-            <dd>+ {$(r.issued)}</dd>
-          </div>
-          <div>
-            <dt>Canjes recibidos</dt>
-            <dd>− {$(r.used)}</dd>
+            <dt>Descuento por canjes</dt>
+            <dd>− {$(r.discount)}</dd>
           </div>
           <div>
             <dt>{r.due < 0 ? 'Saldo a favor' : 'Renovación estimada'}</dt>

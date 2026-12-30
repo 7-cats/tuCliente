@@ -155,8 +155,9 @@ try {
   assert.equal(nueva.credit, 37500);
   assert.equal((await org.consultar()).monthly, undefined);
   const { summary, monthly } = await red.consultar('feria?ed=1');
-  assert.equal(monthly.rows[0].due, 560000);
-  assert.equal(monthly.rows[1].due, 477500);
+  assert.equal(monthly.rows[0].due, 1000000);
+  assert.equal(monthly.rows[1].due, 950000);
+  assert.equal(monthly.rows[1].discount, 50000);
   assert.equal(monthly.rows[1].quota, 522500);
   assert.equal(monthly.rows[0].quota, 440000);
   assert.equal(summary.count, 2);
