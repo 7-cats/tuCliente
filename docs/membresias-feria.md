@@ -55,7 +55,7 @@ La edición de fin de semana y el mes se cierran por separado. La fecha de aprob
 
 **La cuota mensual incluye un cupo que vence al cierre.** La parte sin otorgar no genera saldo a favor ni se suma al cupo del mes siguiente. El comercio usa primero el cupo del plan. Si otorga más, se considera que reutilizó canjes por esa diferencia.
 
-**Próxima cuota = precio del plan siguiente − canjes confirmados sin reutilizar.** El reporte simula una renovación con el mismo plan. Si los canjes disponibles superan la cuota, el panel muestra la diferencia a favor del comercio. Los canjes ya reutilizados no generan otro descuento.
+**Neto de renovación = precio del plan siguiente − canjes confirmados sin reutilizar − saldo a favor anterior.** Si el neto es negativo se pagan $0 y el excedente queda a favor del mismo comercio. Se aplica automáticamente a las cuotas siguientes hasta agotarse. No amplía el cupo mensual. Al consultar un cierre, el reporte usa el plan del mes siguiente si ya empezó. Para el mes en curso estima la próxima cuota con el plan vigente.
 
 Por ejemplo, Tierra Roja tiene el plan Inicial de $10.000, que incluye 1.000 créditos equivalentes a $5.000. Si otorga $4.000 y recibe $2.000 en canjes, al cierre vencen $1.000 de su cupo incluido. Se descuentan los $2.000 de canjes sin reutilizar. **Renueva por $8.000** y vuelve a tener 1.000 créditos de cupo base. Si hubiera otorgado $6.000, habría reutilizado $1.000 y pagaría $9.000.
 
@@ -64,7 +64,7 @@ Por ejemplo, Tierra Roja tiene el plan Inicial de $10.000, que incluye 1.000 cr�
 | A vende por $12.000 | $12.000 | $600 | $0 | $10.000 |
 | B vende por $6.000 y acepta un sello | $5.500 | $275 | $500 | $9.500 |
 
-El visitante conserva $375. Entre ambos puestos la renovación estimada suma $19.500. Un comercio Inicial sin ventas ni canjes renueva por $10.000. Si solo recibe $7.000 en sellos, paga $3.000. Si recibe $12.000 y no reutiliza ningún canje, se estiman $2.000 a favor.
+El visitante conserva $375. Entre ambos puestos la renovación estimada suma $19.500. Un comercio Inicial sin ventas, canjes ni saldo a favor renueva por $10.000. Si solo recibe $7.000 en sellos, paga $3.000. Si recibe $12.000 y no reutiliza ningún canje, la renovación queda cubierta y le quedan $2.000 a favor. La siguiente cuota baja a $8.000 si mantiene el mismo plan y no recibe nuevos canjes.
 
 El CSV de Superadmin separa canjes recibidos, reutilizados, descuento, monto a pagar y saldo a favor. El cupo vencido se muestra al cerrar el mes. La [propuesta de cobranzas](cobros-membresias.md) distingue el descuento por canjes de los pagos aplicados a una orden. El piloto no ejecuta cobros ni transferencias.
 

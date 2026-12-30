@@ -1118,6 +1118,7 @@
         $('count').textContent = arr.length === 1 ? '1 comercio' : arr.length + ' comercios';
       }
       function breakdown(a) {
+        const febrero = a.fee + a.cap - aFavor(a);
         return `<h3>Cómo se calcula</h3><dl class="breakdown">
  ${linea('Cuota de enero · ' + a.plan, money(a.fee + a.cap))}
  ${linea('Canjes sin reutilizar', menos(a.discount), 'positive')}
@@ -1126,7 +1127,10 @@
  ${linea('Falta pagar', money(pendiente(a)), 'sum')}
  ${aFavor(a) ? linea('A favor para febrero', money(aFavor(a)), 'positive') : ''}
  </dl>
- <small>El cupo del plan vence a fin de mes. Solo se descuentan los canjes que no reutilizaste.</small>
+ <small>El cupo del plan vence a fin de mes. Los canjes sin reutilizar y el saldo a favor reducen la próxima cuota.</small>
+ ${aFavor(a) ? `<div class="contact"><b>Febrero · Estimación</b>
+ <span>Con el mismo plan y sin nuevos canjes, pagarías ${money(Math.max(0, febrero))} en febrero.${febrero < 0 ? ' Quedarían ' + money(-febrero) + ' a favor para las cuotas siguientes.' : ''}</span>
+ <small>Tu cupo de emisión mensual se mantiene en ${money(a.cap)}.</small></div>` : ''}
  <details><summary>Ver diciembre · Plan ${a.old}</summary>
  <dl>${linea('Cupo mensual incluido', money(a.base))}${linea('Crédito otorgado', money(a.issued))}${linea('Cupo vencido', money(a.expired))}
  ${linea('Canjes recibidos', money(a.used), 'sum')}${linea('Canjes reutilizados', menos(a.reused))}${linea('Descuento para enero', money(a.discount), 'sum positive')}</dl>

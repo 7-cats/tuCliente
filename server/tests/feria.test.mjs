@@ -67,7 +67,7 @@ test('Paneles · permiso del servidor, informe local sin tarifas y operativa de 
     local.monthly.rows.map((row) => row.i),
     [0],
   );
-  assert.doesNotMatch(JSON.stringify(local.monthly), /"(due|fee|first|reused|discount|expired)"|Nudo Sur/);
+  assert.doesNotMatch(JSON.stringify(local.monthly), /"(due|fee|first|reused|discount|expired|carryIn|carryOut|renewalPrice)"|Nudo Sur/);
   assert.equal((await api(c)).monthly, undefined);
   assert.equal((await api(v)).monthly, undefined);
   assert.equal((await api(o)).monthly.rows[1].plan, 'pro');
@@ -169,7 +169,7 @@ test('Membresías · 5% neto, dos puestos, dos fines de semana y cierre por fech
   assert.equal(nuevo.rows[0].returning, 0);
   assert.equal(nuevo.history[0].rows.length, 1);
   assert.equal(nuevo.history[0].rows[0].issued, 65000);
-  assert.doesNotMatch(JSON.stringify(nuevo.history), /"(due|fee|first|reused|discount|expired)"/);
+  assert.doesNotMatch(JSON.stringify(nuevo.history), /"(due|fee|first|reused|discount|expired|carryIn|carryOut|renewalPrice)"/);
   const red = (await api(o)).monthly;
   const [anteriorA, anteriorB] = red.history[0].rows;
   assert.deepEqual([anteriorA.due, anteriorA.expired], [2100000, 1435000]);

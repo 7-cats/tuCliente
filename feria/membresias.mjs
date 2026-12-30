@@ -187,7 +187,10 @@ export async function mensual(tx, shops, fecha, local = null) {
   }
   const ocupado = await ocupacion(tx, fecha, local);
   const promociones = await promocionesUsadas(tx, mes, local);
-  const detalle = (period) =>
+  // Reconstruir desde el primer cierre con movimientos confirmados. Consultar el
+  // informe varias veces nunca consume el saldo ni modifica el cupo de emisión.
+  const saldos = new Map();
+  const detalle = (period, siguiente) =>
     shops.flatMap(({ name }, i) => {
       const id = 'p' + no(i);
       if (local && id !== local) return [];
@@ -204,6 +207,12 @@ export async function mensual(tx, shops, fecha, local = null) {
       const reused = Math.max(0, issued - cap);
       const discount = Math.max(0, used - reused);
       const first = fee + cap;
+      const renovacion = vigente(lista, id, siguiente);
+      const renewalPrice = renovacion.fee + renovacion.cap;
+      const carryIn = saldos.get(id) ?? 0;
+      const due = renewalPrice - discount - carryIn;
+      const carryOut = Math.max(0, -due);
+      saldos.set(id, carryOut);
       return [
         {
           i,
@@ -222,8 +231,10 @@ export async function mensual(tx, shops, fecha, local = null) {
           reused,
           discount,
           expired: period === mes ? null : Math.max(0, cap - issued),
-          // Estimación al renovar el mismo plan. El cupo que vence nunca se descuenta.
-          due: first - discount,
+          renewalPrice,
+          carryIn,
+          carryOut,
+          due,
           ...(period === mes && { quota: Math.max(0, remaining - reserved) }),
           paid: Number(r?.pago ?? 0),
           visits: Number(r?.visitas ?? 0),
@@ -232,10 +243,16 @@ export async function mensual(tx, shops, fecha, local = null) {
         },
       ];
     });
+  const history = [];
+  for (let i = periodos.length - 1; i >= 0; i--) {
+    const period = periodos[i];
+    history.push({ period, rows: detalle(period, periodos[i - 1] ?? mes) });
+  }
   return {
     period: mes,
     plans: planes,
-    rows: detalle(mes),
-    history: periodos.map((period) => ({ period, rows: detalle(period) })),
+    // Si el próximo mes todavía no empezó, estimar con el plan vigente.
+    rows: detalle(mes, mes),
+    history: history.reverse(),
   };
 }

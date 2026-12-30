@@ -13,6 +13,7 @@ async function entorno(t) {
   await instalar(db, accesos(), hoy);
   async function turno({
     estado = 'ok',
+    fecha = hoy,
     local = 'p01',
     cliente = 'v1',
     credito = 0,
@@ -28,9 +29,9 @@ async function entorno(t) {
         local,
         estado,
         Boolean(promo),
-        hoy,
-        new Date(+hoy + 300000),
-        estado === 'ok' ? periodo(hoy) : null,
+        fecha,
+        new Date(+fecha + 300000),
+        estado === 'ok' ? periodo(fecha) : null,
         JSON.stringify({ credito, used, promo, offerId, paid: credito * 20 }),
       ],
     );
@@ -58,6 +59,61 @@ test('Renovación · vence solo la base no otorgada y descuentan solo los canjes
   for (const actual of siguiente.rows) {
     assert.deepEqual([actual.quota, actual.expired, actual.discount, actual.due], [500000, null, 0, 1000000]);
   }
+});
+
+test('Saldo a favor · los $2.000 de diciembre se aplican una sola vez y solo al mismo puesto', async (t) => {
+  const { db, turno } = await entorno(t);
+  await turno({ used: 1200000 });
+  const informe = await mensual(db, tiendas, enero);
+  const dic = informe.history[0].rows[0];
+  assert.equal(informe.history[0].period, '2026-12');
+  assert.deepEqual(
+    [dic.expired, dic.discount, dic.renewalPrice, dic.carryIn, dic.due, dic.carryOut],
+    [500000, 1200000, 1000000, 0, -200000, 200000],
+  );
+  const [a, b] = informe.rows;
+  assert.deepEqual([a.carryIn, a.discount, a.due, a.carryOut, a.quota], [200000, 0, 800000, 0, 500000]);
+  assert.deepEqual([b.carryIn, b.due, b.carryOut], [0, 1000000, 0]);
+  assert.equal((await cupos(db, enero))('p01'), 500000);
+  assert.deepEqual(await mensual(db, tiendas, enero), informe);
+  const febrero = await mensual(db, tiendas, new Date('2027-02-01T03:00:00Z'), 'p01');
+  assert.equal(febrero.history[0].rows[0].due, 800000);
+  const [actual] = febrero.rows;
+  assert.deepEqual([actual.carryIn, actual.due, actual.carryOut], [0, 1000000, 0]);
+});
+
+test('Saldo a favor · cubre varias cuotas y se combina con nuevos canjes hasta agotarse', async (t) => {
+  const { db, turno } = await entorno(t);
+  await turno({ used: 2500000 });
+  await turno({ fecha: enero, used: 800000 });
+  const marzo = new Date('2027-03-01T03:00:00Z');
+  const informe = await mensual(db, tiendas, marzo, 'p01');
+  const serie = [...informe.history].reverse().concat(informe);
+  assert.deepEqual(
+    serie.map(({ period, rows: [r] }) => [period, r.carryIn, r.discount, r.due, r.carryOut]),
+    [
+      ['2026-12', 0, 2500000, -1500000, 1500000],
+      ['2027-01', 1500000, 800000, -1300000, 1300000],
+      ['2027-02', 1300000, 0, -300000, 300000],
+      ['2027-03', 300000, 0, 700000, 0],
+    ],
+  );
+});
+
+test('Saldo a favor · cierra con el cupo anterior y descuenta de la cuota del plan nuevo', async (t) => {
+  const { db, turno } = await entorno(t);
+  await turno({ used: 2400000 });
+  await turno({ credito: 600000 });
+  await cambiarPlan(db, enero, 'p01', { period: '2027-01', previous: 'inicial', plan: 'feria' });
+  const { history, rows } = await mensual(db, tiendas, enero);
+  const dic = history[0].rows[0];
+  assert.deepEqual([dic.cap, dic.reused, dic.discount], [500000, 100000, 2300000]);
+  assert.deepEqual([dic.renewalPrice, dic.due, dic.carryOut], [2100000, -200000, 200000]);
+  const [a] = rows;
+  assert.deepEqual(
+    [a.quota, a.carryIn, a.renewalPrice, a.due, a.carryOut],
+    [1500000, 200000, 2100000, 1900000, 0],
+  );
 });
 
 test('Rebalance · $5.000 de plan y $2.000 canjeados permiten emitir $7.000 sin duplicar la compensación', async (t) => {

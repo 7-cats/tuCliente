@@ -54,6 +54,8 @@ function download({ period, rows }, plans) {
       'Canjes reutilizados ARS',
       'Descuento por canjes ARS',
       'Cupo vencido ARS',
+      'Cuota a renovar ARS',
+      'Saldo a favor anterior ARS',
     ],
     ...rows.map((r) => [
       period,
@@ -78,11 +80,13 @@ function download({ period, rows }, plans) {
         r.first,
         r.due,
         Math.max(0, r.due),
-        Math.max(0, -r.due),
+        r.carryOut,
         r.reused,
         r.discount,
       ].map(money),
       r.expired == null ? '' : money(r.expired),
+      money(r.renewalPrice),
+      money(r.carryIn),
     ]),
   ];
   const csv = '\uFEFF' + lines.map((line) => line.join(';')).join('\r\n');
@@ -299,7 +303,10 @@ function Settlement({ rows, row: r }) {
   return (
     <details className="membership-money">
       <summary>Liquidación mensual</summary>
-      <small>Simulación para el mismo plan. Solo los canjes sin reutilizar reducen la próxima cuota.</small>
+      <small>
+        La próxima cuota se reduce por los canjes sin reutilizar y el saldo a favor anterior.
+        El excedente queda para futuras cuotas del mismo puesto.
+      </small>
       <div className="membership-sheet">
         <dl className="membership-lines">
           <div>
@@ -312,7 +319,11 @@ function Settlement({ rows, row: r }) {
           </div>
           <div>
             <dt>Cuotas antes de descuentos</dt>
-            <dd>{$(total(rows, 'first'))}</dd>
+            <dd>{$(total(rows, 'renewalPrice'))}</dd>
+          </div>
+          <div>
+            <dt>Saldos a favor anteriores</dt>
+            <dd>{$(total(rows, 'carryIn'))}</dd>
           </div>
           <div>
             <dt>Descuento por canjes</dt>
@@ -324,7 +335,7 @@ function Settlement({ rows, row: r }) {
           </div>
           <div>
             <dt>A favor de los puestos</dt>
-            <dd>{sum((item) => Math.max(0, -item.due))}</dd>
+            <dd>{$(total(rows, 'carryOut'))}</dd>
           </div>
         </dl>
         <dl className="membership-lines">
@@ -345,16 +356,24 @@ function Settlement({ rows, row: r }) {
             <dd>{$(r.expired ?? Math.max(0, r.cap - r.issued))}</dd>
           </div>
           <div>
-            <dt>Cuota del plan</dt>
-            <dd>{$(r.first)}</dd>
+            <dt>Cuota a renovar</dt>
+            <dd>{$(r.renewalPrice)}</dd>
           </div>
           <div>
             <dt>Descuento por canjes</dt>
             <dd>− {$(r.discount)}</dd>
           </div>
           <div>
-            <dt>{r.due < 0 ? 'Saldo a favor' : 'Renovación estimada'}</dt>
-            <dd>{$(Math.abs(r.due))}</dd>
+            <dt>Saldo a favor anterior</dt>
+            <dd>{$(r.carryIn)}</dd>
+          </div>
+          <div>
+            <dt>Renovación estimada</dt>
+            <dd>{$(Math.max(0, r.due))}</dd>
+          </div>
+          <div>
+            <dt>Saldo para futuras cuotas</dt>
+            <dd>{$(r.carryOut)}</dd>
           </div>
         </dl>
       </div>

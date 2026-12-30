@@ -226,6 +226,7 @@ try:
         assert filas[1]['A pagar ARS']=='9500,00' and filas[1]['A favor ARS']=='0,00'
         assert filas[1]['Canjes reutilizados ARS']=='0,00' and filas[1]['Descuento por canjes ARS']=='500,00'
         assert all(fila['Cupo vencido ARS']=='' for fila in filas)
+        assert filas[1]['Cuota a renovar ARS']=='10000,00' and filas[1]['Saldo a favor anterior ARS']=='0,00'
         assert float(filas[1]['Créditos disponibles'].replace(',','.'))==1095
         red.locator('.membership-shop select').select_option('1')
         red.locator('.membership-money summary').click()

@@ -63,12 +63,13 @@ El saldo de los visitantes es independiente. Cada crédito ya entregado, incluid
 cupo vencido          = máximo(0, cupo del mes − crédito otorgado)
 canjes reutilizados   = máximo(0, crédito otorgado − cupo del mes)
 descuento por canjes  = canjes confirmados − canjes reutilizados
-neto siguiente        = cuota del próximo plan − descuento por canjes
-orden de cobro        = máximo(0, neto siguiente − saldo monetario previo aplicado)
+neto siguiente        = cuota del próximo plan − descuento por canjes − saldo a favor anterior
+orden de cobro        = máximo(0, neto siguiente)
+saldo a favor nuevo   = máximo(0, −neto siguiente)
 pendiente             = orden de cobro − pagos aplicados netos de reversiones
 ```
 
-No incluir reservas pendientes. Si el crédito otorgado supera el cupo más los canjes confirmados, detener el cierre y revisar la inconsistencia. Un cambio de plan usa el cupo **del mes que termina** para calcular la reutilización y el precio **del mes que empieza** para cobrar. El piloto estima la renovación con el mismo plan. El ejemplo de cambio de plan corresponde al diseño de cobranzas.
+No incluir reservas pendientes. Si el crédito otorgado supera el cupo más los canjes confirmados, detener el cierre y revisar la inconsistencia. Un cambio de plan usa el cupo **del mes que termina** para calcular la reutilización y el precio **del mes que empieza** para cobrar. El piloto estima la renovación abierta con el plan vigente y reconstruye los cierres con el plan del mes siguiente.
 
 | Puesto y plan Inicial en diciembre | Otorgó | Canjes | Cupo vencido | Reutilizó | Descuento | Cuota neta enero |
 |---|---:|---:|---:|---:|---:|---:|
@@ -81,7 +82,9 @@ No incluir reservas pendientes. Si el crédito otorgado supera el cupo más los 
 
 **Tierra Roja.** Tenía $5.000 incluidos, otorgó $4.000 y recibió $2.000 en canjes. Antes del cierre podía otorgar $3.000 más. Al cerrar, los $1.000 de base sin usar vencen y los $2.000 de canjes se descuentan de la cuota de enero. De los $8.000 resultantes transfirió $4.000. Le faltan $4.000. Con la cuota cubierta tiene un cupo base de $5.000 en enero. Si en enero no recibe canjes, febrero cuesta $10.000.
 
-**Flor de Sur.** Recibió $12.000 en canjes y otorgó $3.500 de los $5.000 incluidos. Los $1.500 de cupo sin otorgar vencen. Los canjes cubren enero y queda una diferencia de $2.000. En la maqueta esa diferencia se trata como saldo monetario a favor para una próxima cuota, separado del cupo de emisión. Confirmar esa política de excedentes antes de habilitar cobros reales.
+**Flor de Sur.** Recibió $12.000 en canjes y otorgó $3.500 de los $5.000 incluidos. Los $1.500 de cupo sin otorgar vencen. Los canjes cubren enero y quedan $2.000 a favor. Con el mismo plan y sin nuevos canjes, paga $8.000 en febrero y $10.000 en marzo.
+
+**El excedente queda a favor del mismo comercio hasta agotarse.** Se aplica automáticamente a las próximas cuotas, incluso si cubre más de un mes. No aumenta el cupo de emisión, no modifica las billeteras ni se comparte con otros puestos. Cada cierre toma únicamente el saldo final del anterior. En el piloto se reconstruye la estimación al consultar los períodos. Para los cobros reales, registrar cada aplicación con su orden de origen y destino para evitar duplicados.
 
 ### Regla operativa durante la renovación
 
@@ -144,7 +147,7 @@ Separar en el reporte mensual los siguientes indicadores.
 
 ## 6. Guía para implementar
 
-El piloto [calcula estimaciones](../feria/membresias.mjs) y tiene un [ensayo de conciliación](../server/conciliacion.mjs) separado. `monthly.rows[].paid` mide ventas pagadas por visitantes. `due` estima la renovación del mismo plan. Ninguno acredita cobros. Reutilizar los controles de [transferencias](conciliacion-transferencias.md) y el principio de [respaldo individual](politica-garantias.md). El modelo antiguo de [liquidaciones](../server/liquidaciones.mjs) liquida una comisión por compra. La membresía requiere una orden propia incluso si el mes activo no tuvo ventas.
+El piloto [calcula estimaciones](../feria/membresias.mjs) y tiene un [ensayo de conciliación](../server/conciliacion.mjs) separado. `monthly.rows[].paid` mide ventas pagadas por visitantes. `due` es el neto firmado de la renovación simulada. `carryIn` y `carryOut` separan el saldo anterior del que queda para futuras cuotas. Ninguno acredita cobros. Reutilizar los controles de [transferencias](conciliacion-transferencias.md) y el principio de [respaldo individual](politica-garantias.md). El modelo antiguo de [liquidaciones](../server/liquidaciones.mjs) liquida una comisión por compra. La membresía requiere una orden propia incluso si el mes activo no tuvo ventas.
 
 ### Registros mínimos en PostgreSQL
 
@@ -167,6 +170,6 @@ El piloto [calcula estimaciones](../feria/membresias.mjs) y tiene un [ensayo de 
 
 1. **Primera entrega de producto.** Cuenta corriente de prueba, órdenes mensuales, seguimiento, historial, filtros y constancias. Conciliación contra extracto de prueba importado, con coincidencia única y revisión supervisada. Sin modificar manualmente un indicador de pagado. Usar un mes y un entorno de arranque explícitos, con cobertura inicial verificada por puesto.
 2. **Automatización.** Proveedor en ambiente de prueba, notificaciones verificadas, consulta de movimientos, conciliación diaria, avisos y gestión de incidencias. Probar eventos duplicados, tardíos y fuera de orden, dos operadores simultáneos, caída durante la aplicación, titular distinto, excedente gastado, reversión, baja y restauración de copia.
-3. **Antes de habilitar dinero.** Producto y Seven Cats definen vencimiento, alta corta, prioridad de tarifa, trato de la mora, saldo libre y baja. Operaciones define responsables y tiempos de revisión. Integración valida destino y titularidad con el proveedor elegido. Asesoría contable y legal revisa contrato, custodia, reintegros, facturación e impuestos. Habilitar solo después de conciliar saldos iniciales y ensayar el cierre completo sin diferencias.
+3. **Antes de habilitar dinero.** Producto y Seven Cats definen vencimiento, alta corta, prioridad de tarifa, trato de la mora, pagos en exceso y tratamiento del saldo a la baja. Operaciones define responsables y tiempos de revisión. Integración valida destino y titularidad con el proveedor elegido. Asesoría contable y legal revisa contrato, custodia, reintegros, facturación e impuestos. Habilitar solo después de conciliar saldos iniciales y ensayar el cierre completo sin diferencias.
 
 **Verificado en la maqueta.** Se probaron en Chrome ambas vistas, cambios de fecha, búsqueda, filtro, seguimiento interno, aviso del local, pago parcial con centavos, confirmación repetida, excedente, rechazo, reversión, recuperación y CSV. Se revisó el ancho de 320 a 1360 píxeles. La maqueta muestra un ciclo con desglose del anterior. Los avisos, permanencia, control de permisos, reglas de caja y conciliación bancaria requieren implementación y pruebas de servidor. No hubo estudio con comerciantes reales.
