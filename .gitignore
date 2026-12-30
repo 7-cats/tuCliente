@@ -11,6 +11,8 @@ dist-feria/
 .feria-*/
 feria.env
 Accesos.html
+Superadmin.html
+.rotacion.json
 staff_hashes
 postgres_password
 db_password

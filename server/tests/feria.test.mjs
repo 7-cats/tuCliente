@@ -30,17 +30,87 @@ async function entornoFeria(t, inicio = Date.now()) {
     if (status) assert.equal(res.status, status, user + ' ' + path + ' ' + body?.kind + ' ' + data.error);
     return status ? data : res.status;
   }
-  const o = 'organizacion',
+  const o = 'superadmin',
+    f = 'organizacion',
     v = 'v1',
     b = 'v2',
     c = 'p01c',
     r = 'p01r',
     d = 'p02c';
   await api(v, null, 401);
-  for (const id of [v, b, c, d, r, o])
+  for (const id of [v, b, c, d, r, o, f])
     await api(id, { clave: cuentas.find((a) => a.id === id).clave }, 200, 'ingresar');
-  return { db, cuentas, api, v, b, c, d, r, o, avanzar: (ms) => (now += ms) };
+  return { db, cuentas, api, v, b, c, d, r, o, f, avanzar: (ms) => (now += ms) };
 }
+
+test('Paneles · permiso del servidor, informe local sin tarifas y operativa de la feria sin datos de red', async (t) => {
+  const { api, v, c, r, o, f } = await entornoFeria(t);
+  const red = await api(o);
+  assert.equal(red.role, 'Superadmin');
+  assert.equal(red.monthly.rows.length, 15);
+  const plan = { kind: 'plan', i: 1, previous: 'inicial', plan: 'pro', period: red.monthly.period };
+  for (const user of [v, c, r, f]) await api(user, { ...plan, role: 'Superadmin', admin: true }, 403);
+  await api(o, plan);
+  const organizador = await api(f, null, 200, 'feria?role=Superadmin&local=p02');
+  assert.equal(organizador.role, 'Organización');
+  assert.equal(organizador.monthly, undefined);
+  assert.equal(organizador.summary.paid, undefined);
+  assert.deepEqual(Object.keys(organizador.summary.rows[0]).sort(), ['active', 'i', 'name', 'visits']);
+  const local = await api(r, null, 200, 'feria?role=Superadmin&local=p02');
+  assert.equal(local.role, 'Responsable');
+  assert.equal(local.summary, undefined);
+  assert.deepEqual(
+    local.monthly.plans.map((p) => p.id),
+    ['inicial'],
+  );
+  assert.deepEqual(
+    local.monthly.rows.map((row) => row.i),
+    [0],
+  );
+  assert.doesNotMatch(JSON.stringify(local.monthly), /"(due|fee|first)"|Nudo Sur/);
+  assert.equal((await api(c)).monthly, undefined);
+  assert.equal((await api(v)).monthly, undefined);
+  assert.equal((await api(o)).monthly.rows[1].plan, 'pro');
+  await api(f, { kind: 'close' });
+  assert.equal((await api(o)).closed, true);
+  await api(f, { kind: 'next' });
+  assert.equal((await api(c)).ed, 2);
+});
+
+test('Rebalance HTTP · un canje confirmado habilita otra emisión y una compra mixta puede cubrir su propio crédito', async (t) => {
+  const { api, v, b, c, d, r, o } = await entornoFeria(t);
+  async function propuesta(user, i, price, n = 0, promo = false) {
+    await api(user, { kind: 'join', i, n, ...(promo && { intent: 'promo', revision: 1 }) });
+    const [{ id }] = (await api(user)).queue;
+    await api(i ? d : c, { kind: 'request', i, id, n, price, ...(promo && { promo: true, revision: 1 }) });
+    return { kind: 'approve', i, id };
+  }
+  await api(b, await propuesta(b, 0, 10000000)); // Agota los $5.000 de Inicial.
+  await api(v, await propuesta(v, 1, 5000000)); // Cinco sellos en otro puesto.
+  const premio = await propuesta(v, 0, 200000, 4, true);
+  assert.equal((await api(c)).quota, 0);
+  assert.equal((await api(r)).monthly.rows[0].promoCount, 0);
+  await api(b, { kind: 'join', i: 0, n: 0 }, 409);
+  await api(v, premio);
+  await api(v, premio, 409);
+  const row = (await api(r)).monthly.rows[0];
+  assert.deepEqual(
+    [row.capacity, row.quota, row.issued, row.used, row.promoCount],
+    [700000, 200000, 500000, 200000, 1],
+  );
+  assert.deepEqual(row.promos, [{ id: 'feria', title: 'Taza de gres', count: 1, used: 200000 }]);
+  assert.equal((await api(d)).quota, 250000);
+  const recarga = await propuesta(b, 0, 4000000);
+  assert.equal((await api(c)).quota, 0);
+  await api(b, recarga);
+  const mixta = await propuesta(v, 0, 550000, 1); // $500 de canje y $250 de crédito.
+  await api(b, { kind: 'join', i: 0, n: 0 }, 409);
+  await api(v, mixta);
+  assert.equal((await api(c)).quota, 25000);
+  const final = (await api(o)).monthly.rows[0];
+  assert.deepEqual([final.issued, final.used, final.due, final.promoCount], [725000, 250000, 975000, 1]);
+  assert.equal((await api(v)).credit, 25000);
+});
 
 test('Membresías · 5% neto, dos puestos, dos fines de semana y cierre por fecha de aprobación argentina', async (t) => {
   const { api, v, c, d, r, o, avanzar } = await entornoFeria(t, Date.parse('2026-02-01T02:59:00Z'));
@@ -75,7 +145,7 @@ test('Membresías · 5% neto, dos puestos, dos fines de semana y cierre por fech
   assert.equal((await api(v)).credit, 37500);
   const [a, b] = (await api(o)).monthly.rows;
   assert.deepEqual([a.paid, a.issued, a.used, a.due, a.remaining], [1200000, 60000, 0, 560000, 440000]);
-  assert.deepEqual([b.paid, b.issued, b.used, b.due, b.remaining], [550000, 27500, 50000, 477500, 472500]);
+  assert.deepEqual([b.paid, b.issued, b.used, b.due, b.remaining], [550000, 27500, 50000, 477500, 522500]);
   assert.equal(a.due + b.due - a.fee - b.fee, 37500);
   await api(o, { kind: 'close' });
   const plan = { kind: 'plan', i: 0, period: '2026-01', plan: 'feria', previous: 'inicial' };
@@ -97,7 +167,8 @@ test('Membresías · 5% neto, dos puestos, dos fines de semana y cierre por fech
   assert.equal(nuevo.rows[0].returning, 0);
   assert.equal(nuevo.history[0].rows.length, 1);
   assert.equal(nuevo.history[0].rows[0].issued, 65000);
-  assert.equal(nuevo.history[0].rows[0].due, 665000);
+  assert.equal(nuevo.history[0].rows[0].due, undefined);
+  assert.equal((await api(o)).monthly.history[0].rows[0].due, 665000);
   assert.equal((await api(v)).credit, 53000);
   await api(o, { ...plan, ed: 2, plan: 'pro', previous: 'feria' }, 409);
   await api(o, { ...plan, ed: 2, period: '2026-02', plan: 'inicial', previous: 'feria' });
@@ -162,23 +233,23 @@ test('Membresías · reserva atómica, vencimiento, permisos, cupo exacto y canj
   await api(b, join, 409);
   await api(v, { ...join, n: 1 });
   const [{ id: canje }] = (await api(c)).queue;
-  await api(c, { ...request, id: canje, n: 1, price: 50100 }, 409);
+  await api(c, { ...request, id: canje, n: 1, price: 1050010 }, 409);
   await api(c, { ...request, id: canje, n: 1, price: 50000 });
   await api(v, { kind: 'approve', i: 0, id: canje });
   assert.equal((await api(v)).credit, 450000);
-  assert.equal((await api(c)).quota, 0);
+  assert.equal((await api(c)).quota, 50000);
   await api(o, plan);
   await api(o, plan, 409);
   await api(v, join);
   const [{ id: otro }] = (await api(c)).queue;
-  await api(c, { ...request, id: otro, price: 100 });
+  await api(c, { ...request, id: otro, price: 1000100 });
   const bajar = { ...plan, plan: 'inicial', previous: 'feria' };
   await api(o, bajar, 409);
   await api(v, { kind: 'approve', i: 0, id: otro });
   await api(o, bajar, 409);
   await instalar(db, cuentas);
   assert.equal((await api(c)).quota, 999995);
-  assert.equal((await api(v)).credit, 450005);
+  assert.equal((await api(v)).credit, 500005);
   const auditoria = await db.query("SELECT valor FROM piloto.feria_eventos WHERE accion='plan'");
   assert.deepEqual(auditoria.rows, [{ valor: 'p01 2026-12 inicial feria' }]);
 });
@@ -568,7 +639,7 @@ test('Feria multiusuario · permisos, canje cruzado, concurrencia y cierre', asy
   await api(d, { ...req, i: 1, id: id2, n: 1, price: 100000 });
   await api(v, { ...accept, id: id2, i: 1 });
   assert.equal((await api(v)).credit, 102500);
-  assert.equal((await api(r)).mine.neto, 150000);
+  assert.equal((await api(r)).monthly.rows[0].issued, 150000);
   const org = await api(o);
   assert.ok(!JSON.stringify(org).includes('Mora') && !org.summary.tx);
   assert.equal(org.summary.rows[1].neto, -47500);

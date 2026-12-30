@@ -33,7 +33,7 @@ npm run --silent test:carga -- --postgres --visitantes 90 --segundos 900 --pausa
 
 ## Qué valida
 
-El ensayo asigna el plan Red a los 15 puestos y respeta el tope de emisión. Una ronda consume $875 por cada grupo de 15 visitantes en cada puesto. Si la prueba supera $450.000 emitidos por puesto, el servidor rechaza la siguiente propuesta que exceda el cupo.
+El ensayo usa Superadmin para asignar el plan Red a los 15 puestos. Cada grupo de 15 visitantes genera por puesto $875 de crédito y $500 en canjes por ronda. El consumo neto del cupo es $375 por grupo. Las compras y los canjes van en dos tandas. El servidor puede rechazar una emisión que exceda el disponible antes de que se confirme la tanda de canjes.
 
 En cada ronda se atienden grupos de 15 visitantes en paralelo, uno por caja. Todos los visitantes y las cajas consultan su estado cada 1,8 s mientras están libres. Organización lo hace cada 4,5 s. El sondeo salta el intervalo si la sesión sigue ocupada. El total de solicitudes depende de la duración de la prueba.
 

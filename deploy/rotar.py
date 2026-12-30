@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -156,11 +157,9 @@ def validar_base(config, ejecutar=docker):
     exigir(ejecutar('inspect', '--format', formato, 'tucliente-feria-api-1') == 'ok')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('puesto', choices=[f'{i:02}' for i in range(1, 16)])
-    parser.add_argument('--reanudar', action='store_true')
-    args = parser.parse_args()
+@contextmanager
+def entorno():
+    """Excluir publicaciones y cambios de accesos mientras se verifica y modifica esta instalación."""
     root = Path.home() / 'feria'
     d = root / 'config'
     os.umask(0o077)
@@ -174,6 +173,15 @@ def main():
         mounts = docker('inspect', '--format', '{{json .Mounts}}', 'tucliente-feria-db-1')
         validar_destino(d, endpoint, json.loads(mounts))
         validar_base(config)
+        yield d, config
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('puesto', choices=[f'{i:02}' for i in range(1, 16)])
+    parser.add_argument('--reanudar', action='store_true')
+    args = parser.parse_args()
+    with entorno() as (d, _):
         rotar(d, args.puesto, leer, actualizar, args.reanudar)
     print('Acceso actualizado. Consultá solo la tarjeta Responsable ' + args.puesto + ' en Accesos.html.')
 

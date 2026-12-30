@@ -2,30 +2,30 @@
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(11px, 2vw, 18px);
+  gap: clamp(12px, 1.6vw, 20px);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .membership dl,
-.membership dd {
+.membership dd,
+.membership ol {
   margin: 0;
+  padding: 0;
 }
 .membership dd {
   font-weight: 700;
 }
 .membership-tools,
 .membership-shop,
-.membership-activity {
+.membership-lines > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: 8px 14px;
 }
-.membership-tools > div {
+.membership-tools > div,
+.membership-shop h3 {
   margin-right: auto;
-}
-.membership h2 {
-  margin-bottom: 5px;
 }
 .membership .membership-tools select,
 .membership .membership-shop select {
@@ -34,130 +34,333 @@
   min-height: 44px;
   padding: 9px;
 }
-.membership-totals {
+.membership-tools button {
+  min-height: 44px;
+}
+.membership-tools > div,
+.membership-lines {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding-block: 16px;
-  border-block: 1px solid var(--line);
+  gap: 7px;
 }
-.membership-totals dt {
+.membership-plan {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  background: #e2eee3;
+  padding: 4px 10px;
+  border-radius: 16px;
+  color: var(--teal);
   font-size: 14px;
-  color: var(--gray);
+  font-weight: 600;
 }
-.membership-totals dd {
-  font: 590 24px Fredoka, sans-serif;
-  margin-top: 4px;
+.membership-metrics,
+.membership-sheet,
+.membership-activity {
+  display: grid;
+  gap: clamp(10px, 1.6cqi, 20px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.membership-metrics > div,
+.membership-quota,
+.membership-ranking,
+.membership .membership-activity,
+.membership-compare,
+.membership details {
+  border-radius: 22px;
+  padding: clamp(16px, 2.4cqi, 28px);
+  background: #fffefa;
+  border: 1px solid var(--line);
+}
+.membership-metrics > div {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 4px;
+}
+.membership-metrics dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal);
+  font-weight: 650;
+}
+.membership-metrics svg {
+  flex: none;
+}
+.membership-metrics dd,
+.membership-quota strong {
+  font:
+    590 clamp(30px, 3.8cqi, 42px) Fredoka,
+    sans-serif;
+}
+.membership-metrics > div:last-child {
+  background: #ffedcf;
+  border-color: #f5e2c6;
+}
+.membership-metrics > div:last-child dt {
+  color: #7f4824;
 }
 .membership-sheet {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 10px 24px;
-  align-items: stretch;
-}
-.membership-sheet > small {
-  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .membership-quota {
+  color: #fff9e8;
+  background: radial-gradient(ellipse at 105% 0, #317b66 0, transparent 72%), var(--teal);
+  border: 0;
   display: grid;
-  align-content: center;
-  gap: 6px;
-  background: #e8f1e9;
-  border-radius: 18px;
-  padding: 18px;
-  color: var(--teal);
+  gap: 10px;
+  align-content: start;
 }
-.membership-quota strong {
-  font: 590 clamp(24px, 3cqi, 33px) Fredoka, sans-serif;
+.membership-quota strong span {
+  font:
+    500 16px Space,
+    sans-serif;
 }
 .membership-quota progress {
   display: block;
   width: 100%;
   height: 10px;
-  margin: 6px 0;
+  margin-bottom: 6px;
   border: none;
   border-radius: 9px;
-  background: #cfdfd3;
+  background: #ffffff38;
   overflow: hidden;
-  accent-color: var(--teal);
+  accent-color: #ffda94;
 }
 .membership-quota progress::-webkit-progress-bar {
-  background: #cfdfd3;
+  background: transparent;
 }
 .membership-quota progress::-webkit-progress-value {
-  background: var(--teal);
+  background: #ffda94;
 }
 .membership-quota progress::-moz-progress-bar {
-  background: var(--teal);
+  background: #ffda94;
 }
-.membership-receipt {
-  display: grid;
-  gap: 8px;
-  align-content: center;
+.membership-lines > div {
+  justify-content: space-between;
+  gap: 3px 8px;
 }
-.membership-receipt > div {
+.membership-quota small {
+  border-top: 1px dashed #ffffff57;
+  padding-top: 12px;
+  color: #e6f3e7;
+  margin-top: 4px;
+}
+.membership-ranking {
   display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.membership-ranking p {
+  color: var(--gray);
+}
+.membership-ranking ol {
+  list-style: none;
+}
+.membership-ranking li {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 10px 0;
 }
-.membership-receipt > div:first-child {
-  border-bottom: 1px dashed var(--line);
-  padding-bottom: 10px;
-}
-.membership-receipt > div:last-child {
+.membership-ranking li + li {
   border-top: 1px solid var(--line);
-  padding-top: 10px;
-  font-weight: 700;
+}
+.membership-ranking li > span {
+  text-align: center;
+  border-radius: 30px;
+  min-width: 29px;
+  line-height: 29px;
+  background: #f4f3e8;
+}
+.membership-ranking li:first-child > span {
+  background: #ffdc9f;
+}
+.membership-ranking li > div {
+  flex: 1 0 105px;
+}
+.membership-ranking strong {
+  font-size: 14px;
   color: var(--teal);
 }
-.membership-activity {
-  justify-content: space-between;
-  padding: 12px 16px;
-  font-size: 15px;
-  background: #f7f4e9;
-  border-radius: 14px;
+.membership-ranking > small {
+  margin-top: auto;
 }
-.membership-edit summary {
-  cursor: pointer;
+.membership-activity > div + div {
+  padding-left: 6%;
+  border-left: 1px solid var(--line);
+}
+.membership-activity dt {
+  color: var(--gray);
+}
+.membership-activity dd {
+  font:
+    590 26px Fredoka,
+    sans-serif;
+}
+.membership-activity span {
+  color: var(--teal);
+  font-size: 18px;
+}
+.membership-compare > small,
+.membership details small {
+  margin-top: 6px;
+}
+.membership-columns,
+.membership-compare button {
+  display: grid;
+  grid-template-columns: minmax(145px, 2fr) repeat(6, minmax(0, 1fr));
+  text-align: right;
+  padding: 9px 12px;
+  gap: 8px;
+  font-size: 14px;
+  width: 100%;
+}
+.membership-columns {
+  margin-top: 15px;
+  background: #f3f4eb;
+  color: var(--gray);
+  border-radius: 12px;
+  font-weight: 650;
+}
+.membership-compare button {
+  min-height: 52px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.membership-columns span:first-child,
+.membership-compare button span:first-child {
+  text-align: left;
+}
+.membership-compare button[aria-pressed='true'],
+.membership-compare button:hover {
+  background: #e5f1e7;
+  color: var(--teal);
+  box-shadow: none;
+}
+.membership-compare button span:not(:first-child) small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.membership-shop {
+  scroll-margin-top: 18px;
+  margin-top: 8px;
+}
+.membership-shop:focus-visible {
+  outline: 3px solid #398bd2;
+  outline-offset: 3px;
+}
+.membership details {
   padding-block: 10px;
-  color: var(--teal);
+}
+.membership summary {
+  cursor: pointer;
+  padding-block: 11px;
   font-weight: 700;
+  color: var(--teal);
 }
-.membership-edit .membership-tools {
-  margin: 4px 0 10px;
+.membership details[open] {
+  padding-bottom: 20px;
 }
-@container (max-width: 630px) {
-  .membership .membership-tools > *,
-  .membership .membership-tools select,
-  .membership .membership-shop select {
-    width: 100%;
+.membership details .membership-tools,
+.membership details .membership-sheet {
+  margin-top: 14px;
+}
+.membership-money .membership-lines {
+  align-content: start;
+  background: #f7f4ea;
+  border-radius: 14px;
+  padding: 15px;
+}
+@container (max-width: 870px) {
+  .membership-columns {
+    display: none;
   }
-  .membership-sheet,
-  .membership-totals {
-    grid-template-columns: minmax(0, 1fr);
+  .membership-compare button {
+    margin-top: 10px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+    text-align: left;
   }
-  .membership-totals {
-    gap: 6px;
-    padding-block: 12px;
-  }
-  .membership-quota {
-    padding: 14px;
-    gap: 4px;
-  }
-  .membership-totals > div {
+  .membership-compare button span:first-child {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
+  }
+  .membership-compare button span:not(:first-child) small {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font-size: 12px;
+  }
+}
+@container (max-width: 680px) {
+  .membership-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .membership-metrics > div {
+    padding: 14px;
+    border-radius: 17px;
+  }
+  .membership-metrics > div:last-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
     align-items: center;
-    gap: 4px 8px;
+    grid-column: 1/-1;
   }
-  .membership-totals dd {
-    font-size: 19px;
-    margin-top: 0;
+  .membership-metrics > div:last-child dd {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
-  .membership-receipt {
-    font-size: 15px;
-    margin-top: 6px;
+  .membership-metrics dd {
+    font-size: clamp(21px, 7.4cqi, 31px);
+  }
+  .membership-metrics dt,
+  .membership-lines,
+  .membership-activity dt {
+    font-size: 14px;
+  }
+  .membership-metrics svg {
+    display: none;
+  }
+  .membership-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .membership .membership-tools select,
+  .membership .membership-shop select,
+  .membership .membership-tools button {
+    width: 100%;
+  }
+  .membership-compare button {
+    padding-inline: 7px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .membership .membership-activity {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .membership-activity > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .membership-activity > div + div {
+    border: 0;
+    padding: 0;
+  }
+  .membership-activity dd {
+    font-size: 20px;
+  }
+}
+@container (max-width:420px) {
+  .membership-compare button {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

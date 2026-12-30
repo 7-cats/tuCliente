@@ -3,7 +3,7 @@ import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { digest } from '../server/accesos.mjs';
-import { tarjetas } from '../feria/piloto.mjs';
+import { tarjetas, tarjetaInterna } from '../feria/piloto.mjs';
 import { dominio, cuentasDePuestos } from './config.mjs';
 
 export async function preparar(host, dest, puerto = '4188') {
@@ -31,6 +31,7 @@ export async function preparar(host, dest, puerto = '4188') {
     0o444,
   );
   await guardar('Accesos.html', tarjetas(cuentas, 'https://' + host, true));
+  await guardar('Superadmin.html', tarjetaInterna(cuentas, 'https://' + host));
   await guardar(
     'feria.env',
     [
@@ -51,6 +52,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(
     'Configuración creada en ' +
       dir +
-      '. Guardá una copia privada fuera del servidor. No compartas Accesos.html.',
+      '. Resguardá Accesos.html y Superadmin.html fuera del servidor. La segunda tarjeta es exclusiva de Seven Cats.',
   );
 }

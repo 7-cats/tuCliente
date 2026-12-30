@@ -223,7 +223,7 @@ async function ejecutar(db, origen, cuentas) {
   const cajas = cajeros.map(() => dispositivo(origen));
   const personas = Array.from({ length: visitantes }, () => dispositivo(origen));
   await juntos([
-    organizacion.entrar(cuentas.find((a) => a.admin).clave),
+    organizacion.entrar(cuentas.find((a) => a.id === 'superadmin').clave),
     ...cajas.map((c, i) => c.entrar(cajeros[i].clave)),
     ...personas.map((v) => v.visitar()),
   ]);

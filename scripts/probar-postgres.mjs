@@ -108,12 +108,14 @@ try {
   const cliente = dispositivo(),
     a = dispositivo(),
     b = dispositivo(),
-    org = dispositivo();
+    org = dispositivo(),
+    red = dispositivo();
   await Promise.all([
     cliente.invitar(),
     a.ingresar('p01c'),
     b.ingresar('p02c'),
     org.ingresar('organizacion'),
+    red.ingresar('superadmin'),
   ]);
 
   async function venta(i, caja, price, n) {
@@ -151,9 +153,11 @@ try {
   const nueva = await cliente.consultar();
   assert.equal(nueva.ed, 2);
   assert.equal(nueva.credit, 37500);
-  const { summary, monthly } = await org.consultar('feria?ed=1');
+  assert.equal((await org.consultar()).monthly, undefined);
+  const { summary, monthly } = await red.consultar('feria?ed=1');
   assert.equal(monthly.rows[0].due, 560000);
   assert.equal(monthly.rows[1].due, 477500);
+  assert.equal(monthly.rows[1].quota, 522500);
   assert.equal(monthly.rows[0].quota, 440000);
   assert.equal(summary.count, 2);
   assert.equal(summary.people, 1);

@@ -5,7 +5,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import { leerPesos } from '../shared/credito.mjs';
 import { initial, change, no, peso as $, S, balance, stats, monto } from './modelo.mjs';
 import { Panorama } from './arte';
-import { Membresias } from './Membresias';
 import { SelectorSellos } from './SelectorSellos';
 import { EscanerPuesto } from './EscanerPuesto';
 import { catalogoVisitante } from './progreso.mjs';
@@ -337,7 +336,7 @@ function Checkout({ s, i, q, send, blocked = false }) {
     offer &&
     (!selected?.offer || n !== selected.cost || (q.revision != null && q.revision !== selected.revision));
   const credit = invalid || exceeds ? 0 : monto(cash - discount, s.rate).credito;
-  const overQuota = s.quota != null && credit > s.quota;
+  const overQuota = s.quota != null && credit > s.quota + discount;
   const dis = invalid || exceeds || n > available || (!n && !credit) || changed || overQuota;
   return (
     <div className="stack">
@@ -366,8 +365,8 @@ function Checkout({ s, i, q, send, blocked = false }) {
           {!s.rate && <small>Devolución en pausa. Solo canjes.</small>}
           {overQuota && (
             <small className="warn" role="alert">
-              El cupo disponible es de {$(s.quota)} y esta compra requiere {$(credit)}.
-              Pedí a la organización que amplíe el plan.
+              Esta compra otorga {$(credit)} de crédito. Con el canje incluido hay {$(s.quota + discount)}{' '}
+              disponibles. Pedí al responsable que consulte una ampliación del cupo.
             </small>
           )}
         </>
@@ -401,8 +400,8 @@ function Checkout({ s, i, q, send, blocked = false }) {
   );
 }
 function Stats({ s, ed, choose, send, modal }) {
-  const st = s.summary ?? stats(s, ed),
-    total = st.credito - st.used;
+  const st = s.summary ?? stats(s, ed);
+  const operativo = s.live && s.role === 'Organización';
   function csv() {
     const lines = [
       ['Puesto', 'Nombre', 'Compras', 'Pagado ARS', 'Aporte ARS', 'Canjes ARS', 'Diferencia ARS'],
@@ -435,7 +434,7 @@ function Stats({ s, ed, choose, send, modal }) {
       </header>
       <div className="tiles">
         {[
-          ['Ventas registradas en dinero', $(st.paid)],
+          operativo ? ['Operaciones confirmadas', st.count] : ['Ventas registradas en dinero', $(st.paid)],
           ['Visitantes con actividad', st.people],
           ['En dos o más puestos', st.cross],
           ['Volvieron de otra edición', st.repeat],
@@ -446,16 +445,17 @@ function Stats({ s, ed, choose, send, modal }) {
           </div>
         ))}
       </div>
-      <Membresias s={s} send={send} />
-      <div className="pair">
-        <section className="card stack">
-          <h2>Actividad de la edición</h2>
-          {row('Aportes', $(st.aporte))}
-          {row('Sellos recibidos', $(st.used))}
-          {st.fee > 0 && row('Comisiones del modelo anterior', $(st.fee))}
-          {row('Variación de billeteras', $(total))}
-          <small>El saldo de los visitantes pasa al fin de semana siguiente.</small>
-        </section>
+      <div className={operativo ? 'stack' : 'pair'}>
+        {!operativo && (
+          <section className="card stack">
+            <h2>Actividad de la edición</h2>
+            {row('Aportes', $(st.aporte))}
+            {row('Sellos recibidos', $(st.used))}
+            {st.fee > 0 && row('Comisiones del modelo anterior', $(st.fee))}
+            {row('Variación de billeteras', $(st.credito - st.used))}
+            <small>El saldo de los visitantes pasa al fin de semana siguiente.</small>
+          </section>
+        )}
         <section className="card stack">
           <h2>
             {ed !== s.ed ? 'Archivo del cierre' : s.closed ? 'Edición cerrada' : 'Operación de la feria'}
@@ -477,9 +477,11 @@ function Stats({ s, ed, choose, send, modal }) {
               {s.closed ? 'Abrir otra edición' : 'Cerrar esta edición'}
             </button>
           )}
-          <button onClick={csv} className="outline">
-            Descargar edición CSV
-          </button>
+          {!operativo && (
+            <button onClick={csv} className="outline">
+              Descargar edición CSV
+            </button>
+          )}
           {(web || s.live) && (
             <button className="outline" onClick={() => window.open(root + '#carteles', '_blank', 'noopener')}>
               <I name="qr" />
@@ -493,9 +495,11 @@ function Stats({ s, ed, choose, send, modal }) {
           <h2>Detalle por puesto</h2>
           <small>{st.count ?? st.tx.length} operaciones</small>
         </header>
-        <small>
-          La diferencia compara los aportes y los canjes de esta edición. La renovación se calcula por mes.
-        </small>
+        {!operativo && (
+          <small>
+            La diferencia compara los aportes y los canjes de esta edición. La renovación se calcula por mes.
+          </small>
+        )}
         <div className="tableBox">
           <table>
             <thead>
@@ -503,10 +507,7 @@ function Stats({ s, ed, choose, send, modal }) {
                 {[
                   'Puesto',
                   'Compras',
-                  'Dinero',
-                  'Aporte',
-                  'Canjes',
-                  'Neto',
+                  ...(operativo ? [] : ['Dinero', 'Aporte', 'Canjes', 'Neto']),
                   ...(ed === s.ed && !s.closed ? ['Estado'] : []),
                 ].map((l) => (
                   <th key={l}>{l}</th>
@@ -520,10 +521,14 @@ function Stats({ s, ed, choose, send, modal }) {
                     {no(r.i)} · {r.name}
                   </td>
                   <td>{r.visits}</td>
-                  <td>{$(r.paid)}</td>
-                  <td>{$(r.aporte)}</td>
-                  <td>{$(r.used)}</td>
-                  <td>{$(r.neto)}</td>
+                  {!operativo && (
+                    <>
+                      <td>{$(r.paid)}</td>
+                      <td>{$(r.aporte)}</td>
+                      <td>{$(r.used)}</td>
+                      <td>{$(r.neto)}</td>
+                    </>
+                  )}
                   {ed === s.ed && !s.closed && (
                     <td>
                       <button
@@ -968,9 +973,7 @@ function App() {
                 {row('Dinero recibido', $(mine.paid))}
                 {row('Aportes', $(mine.aporte))}
                 {row('Sellos aceptados', $(mine.used))}
-                <div className="calc">
-                  {row('Diferencia de la edición', $(mine.neto))}
-                </div>
+                <div className="calc">{row('Diferencia de la edición', $(mine.neto))}</div>
                 <BeneficiosPuesto
                   p={p}
                   i={i}

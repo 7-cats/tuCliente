@@ -59,11 +59,13 @@ install -d -m 700 "$FERIA_ROOT"
 npm run feria:preparar -- tucliente.sevencats.com.ar "$FERIA_ROOT/config" 8184
 ```
 
-El directorio privado `config` contiene `feria.env`, tres contraseñas de PostgreSQL, `staff_hashes` y `Accesos.html` con 31 tarjetas (15 cajas, 15 responsables y Organización). Mantener permisos 0700 en el directorio y los permisos generados en los archivos que leen los contenedores. Guardar copia cifrada fuera del host. Entregar únicamente la tarjeta individual a su titular. El archivo completo y las claves quedan fuera de Git, los carteles públicos y los informes.
+El directorio privado `config` contiene `feria.env`, tres contraseñas de PostgreSQL, `staff_hashes` y `Accesos.html` con 31 tarjetas (15 cajas, 15 responsables y Organización). Las instalaciones nuevas generan aparte `Superadmin.html` para Seven Cats. Mantener permisos 0700 en el directorio y los permisos generados en los archivos que leen los contenedores. Guardar copia cifrada fuera del host. Entregar únicamente la tarjeta individual a su titular. El archivo completo y las claves quedan fuera de Git, los carteles públicos y los informes.
 
 Si se pierde o se expone el acceso de un responsable, seguir la [guía de rotación individual](rotar-responsable.md). Cuando existe `config/.rotacion.json`, completar la recuperación antes de publicar o volver a una versión anterior. Nunca borrar ese archivo para desbloquear un despliegue.
 
 ### Configurar el acceso de visitantes
+
+**Acceso interno en instalaciones existentes.** Se conservan las credenciales de los 31 operadores. Tras desplegar la revisión compatible, realizar el [alta única del Superadmin](superadmin-feria.md#instalación-existente). Sin esa tarjeta la feria puede operar y el panel privado de Seven Cats queda inaccesible. Resguardar juntos el archivo actualizado de hashes y la base. No volver a una revisión que solo admite 31 accesos después de habilitar la nueva cuenta.
 
 El registro con correo y contraseña y el uso como invitado funcionan aunque Google esté desactivado. Al publicar, la migración crea `piloto.feria_cuentas` sin modificar los saldos. Los visitantes con códigos anteriores pueden [cambiar su acceso](../feria/PILOTO.md#guardar-los-sellos-y-volver-a-entrar). Las tarjetas del personal siguen vigentes. La versión de ensayo aún no envía mensajes de verificación ni permite recuperar contraseñas por correo.
 
@@ -198,14 +200,14 @@ Usar una base de ensayo nueva con ambos puestos en Inicial, un invitado nuevo, a
 | Puesto B | Emitió $275, aceptó $500 y su renovación estimada es de $4.775 |
 | Seven Cats | $10.000 en tarifas por A y B. El panel de toda la feria muestra $75.000 si los 15 puestos tienen Inicial. |
 
-5. Rechazar otra operación y comprobar que el saldo no cambia. Cortar y recuperar la conexión. Antes de repetir una carga, cotejar el turno y el historial en ambos equipos. Cerrar la edición de prueba con las filas vacías y revisar el CSV.
+5. Rechazar otra operación y comprobar que el saldo no cambia. Cortar y recuperar la conexión. Antes de repetir una carga, cotejar el turno y el historial en ambos equipos. Cerrar la edición de prueba con las filas vacías. Con Superadmin, revisar el CSV y comprobar que en B quedan 1.045 créditos disponibles de 1.100 tras recibir el canje y otorgar 55. Verificar que Organización no accede a estos datos.
 
 6. Guardar la billetera con un correo ficticio y una contraseña de ensayo. Ingresar en otro navegador y cotejar los $375 y los movimientos. Probar el acceso con Google si se habilitó.
 
 ### Lista de apertura en el predio
 
 - [ ] Confirmar dominio, HTTPS, SHA activo, servicios saludables, copia restaurable, responsable de guardia y conexión alternativa.
-- [ ] En Organización, verificar nombres, puestos activos y promociones. Acordar el valor de **Aporte de prueba** antes de abrir. Arranca en 5% y se puede cambiar entre 0% y 10% sin turnos activos. En una instalación existente se conserva la tasa previa. Para el piloto, verificar el **5% íntegro** sobre lo pagado en dinero y revisar los [planes y cupos mensuales](membresias-feria.md) de los 15 puestos. Si los sellos cubren todo, el crédito nuevo es cero.
+- [ ] En Organización, verificar nombres, puestos activos y promociones. Acordar el valor de **Aporte de prueba** antes de abrir. Arranca en 5% y se puede cambiar entre 0% y 10% sin turnos activos. En una instalación existente se conserva la tasa previa. Para el piloto, verificar el **5% íntegro** sobre lo pagado en dinero y, con el acceso Superadmin, revisar los [planes y cupos mensuales](membresias-feria.md) de los 15 puestos. Si los sellos cubren todo, el crédito nuevo es cero.
 - [ ] Imprimir los 15 QR públicos desde Organización en el dominio definitivo. Probar cada uno desde datos móviles y cotejar el nombre del puesto. Descartar los que apunten a una IP de ensayo. Nunca exponer las tarjetas privadas de acceso.
 - [ ] En cada caja recargar la web y tocar **Activar sonido**. Revisar el volumen, mantener la pestaña visible y verificar la fila si falla la señal. Ver [avisos de caja](../feria/PILOTO.md#avisos-de-caja).
 - [ ] Mantener la leyenda de simulación. Ante una clave expuesta, pausar el puesto y escalar al operador. Antes de otorgar valor real falta resolver el cobro efectivo, la reversión, el tratamiento de datos, la recuperación y revocación de accesos y la liquidación económica.

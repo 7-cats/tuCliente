@@ -22,8 +22,12 @@ const esBeneficio = (id) =>
   id === promoId || (typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id));
 const maxTicket = 999999999;
 const maxSellos = Math.floor(maxTicket / S);
-const rol = (a) =>
-  a.admin ? 'Organización' : a.local_id ? (a.gestiona_promociones ? 'Responsable' : 'Caja') : 'Visitante';
+const esSuperadmin = (a) => a.admin && a.id === 'superadmin';
+function rol(a) {
+  if (a.admin) return esSuperadmin(a) ? 'Superadmin' : 'Organización';
+  if (a.local_id) return a.gestiona_promociones ? 'Responsable' : 'Caja';
+  return 'Visitante';
+}
 export function accesos() {
   const cuentas = [
     { id: 'organizacion', nombre: 'Organización', admin: true },
@@ -41,6 +45,7 @@ export function accesos() {
       });
     }
   });
+  cuentas.push({ id: 'superadmin', nombre: 'Seven Cats', admin: true });
   return cuentas.map((a) => ({ ...a, rol: rol(a), clave: nuevaClave() }));
 }
 export async function instalar(db, usuarios, fecha = new Date()) {
@@ -175,6 +180,60 @@ async function catalogo(tx, actor) {
   }
   return shops;
 }
+// La caja y el organizador de la feria nunca reciben el desglose financiero de Seven Cats.
+// Las consultas del responsable ya se limitan a su puesto en SQL.
+function reporteLocal({ period, plans, rows, history }) {
+  const propios = new Set();
+  function actividad(r) {
+    propios.add(r.plan);
+    const {
+      i,
+      name,
+      plan,
+      cap,
+      capacity,
+      issued,
+      used,
+      remaining,
+      quota,
+      reserved,
+      paid,
+      visits,
+      customers,
+      returning,
+      promos,
+      promoCount,
+    } = r;
+    return {
+      i,
+      name,
+      plan,
+      cap,
+      capacity,
+      issued,
+      used,
+      remaining,
+      quota,
+      reserved,
+      paid,
+      visits,
+      customers,
+      returning,
+      promos,
+      promoCount,
+    };
+  }
+  const actual = rows.map(actividad);
+  const anteriores = history.map((m) => ({ period: m.period, rows: m.rows.map(actividad) }));
+  return {
+    period,
+    rows: actual,
+    history: anteriores,
+    plans: plans
+      .filter((p) => propios.has(p.id))
+      .map(({ id, name, credits, cap }) => ({ id, name, credits, cap })),
+  };
+}
 async function estado(tx, actor, c, fecha, ed) {
   const shops = await catalogo(tx, actor);
   const s = {
@@ -188,7 +247,7 @@ async function estado(tx, actor, c, fecha, ed) {
     queue: [],
   };
   if (actor.admin) {
-    s.monthly = await mensual(tx, shops, fecha);
+    if (esSuperadmin(actor)) s.monthly = await mensual(tx, shops, fecha);
     const n = ed ? Number(ed) : c.ed;
     exigir(Number.isInteger(n) && n >= 1 && n <= c.ed, 400, 'Edición inválida.');
     const registros = (
@@ -209,16 +268,13 @@ async function estado(tx, actor, c, fecha, ed) {
       n,
     );
     s.summary = {
-      ...rest,
+      ...(esSuperadmin(actor) ? rest : { people: rest.people, cross: rest.cross, repeat: rest.repeat }),
       rows: rows.map(({ i, name, active, visits, paid, aporte, used, neto }) => ({
         i,
         name,
         active,
         visits,
-        paid,
-        aporte,
-        used,
-        neto,
+        ...(esSuperadmin(actor) && { paid, aporte, used, neto }),
       })),
       count: list.length,
       ed: n,
@@ -238,7 +294,7 @@ async function estado(tx, actor, c, fecha, ed) {
   if (local) {
     s.i = actor.punto - 1;
     if (actor.gestiona_promociones) {
-      s.monthly = await mensual(tx, shops, fecha, local);
+      s.monthly = reporteLocal(await mensual(tx, shops, fecha, local));
       s.quota = s.monthly.rows[0].quota;
     } else s.quota = (await cupos(tx, fecha, local))(local);
   } else {
@@ -285,30 +341,24 @@ async function estado(tx, actor, c, fecha, ed) {
     paid: last.estado === 'ok' ? last.detalle.paid : null,
     ...(last.detalle?.promo && { offerId: last.detalle.offerId ?? promoId, promo: last.detalle.promo }),
   }));
-  if (!local || actor.gestiona_promociones) {
+  if (!local) {
     const rows = (
       await tx.query(
-        'SELECT numero,ed,local_id,detalle FROM piloto.feria_turnos t WHERE ' +
-          scope +
-          " AND estado='ok' " +
-          (local ? 'AND ed=$2' : '') +
-          ' ORDER BY numero DESC',
-        local ? [key, c.ed] : [key],
+        "SELECT numero,ed,local_id,detalle FROM piloto.feria_turnos WHERE cliente_id=$1 AND estado='ok' ORDER BY numero DESC",
+        [key],
       )
     ).rows;
     const records = rows.map((t) => ({ numero: t.numero, ed: t.ed, i: indice(t.local_id), ...t.detalle }));
-    if (local) s.mine = stats({ ...s, tx: records }).rows[s.i];
-    else
-      s.history = records.map(({ numero, ed, i, paid, used, credito, promo, offerId }) => ({
-        numero,
-        ed,
-        i,
-        paid,
-        used,
-        credito,
-        promo,
-        ...(promo && { offerId: offerId ?? promoId }),
-      }));
+    s.history = records.map(({ numero, ed, i, paid, used, credito, promo, offerId }) => ({
+      numero,
+      ed,
+      i,
+      paid,
+      used,
+      credito,
+      promo,
+      ...(promo && { offerId: offerId ?? promoId }),
+    }));
   }
   return s;
 }
@@ -359,7 +409,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     };
     switch (kind) {
       case 'plan': {
-        permiso(actor.admin);
+        permiso(esSuperadmin(actor));
         exigir(Number.isInteger(i) && base[i], 400, 'Elegí un puesto.');
         await auditar(await cambiarPlan(tx, now, puesto(i), a));
         break;
@@ -554,7 +604,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           const paid = price - n * S;
           const amounts = monto(paid, c.rate);
           exigir(n || amounts.credito, 400, 'La operación debe sumar crédito o canjear sellos.');
-          await exigirCupo(tx, now, t.local_id, amounts.credito);
+          await exigirCupo(tx, now, t.local_id, amounts.credito, null, n * S);
           const detalle = {
             price,
             n,
@@ -585,7 +635,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
               d.aporte === calculo.aporte &&
               d.comision === 0,
           );
-          await exigirCupo(tx, now, t.local_id, d.credito, id);
+          await exigirCupo(tx, now, t.local_id, d.credito, id, d.used);
           const ticket = { tipo: 'Ticket', numero: id, punto: i + 1 };
           if (d.n)
             await confirmarCanjeQr(

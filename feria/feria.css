@@ -1816,6 +1816,62 @@ dialog::backdrop {
 .station {
   gap: 13px;
 }
+.workViews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  width: min(100%, 482px);
+  background: #eae9df;
+  border-radius: 18px;
+  padding: 5px;
+  gap: 4px;
+}
+.workViews button {
+  min-height: 44px;
+  color: var(--gray);
+  font-size: 15px;
+}
+.workViews [aria-pressed="true"] {
+  color: white;
+  background: var(--teal);
+  box-shadow: 0 2px 3px #12342f24;
+}
+.queueCount {
+  background: #ffda92;
+  color: #52351a;
+  border-radius: 18px;
+  min-width: 23px;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+.returnToLine {
+  padding: 10px 15px;
+  background: #ffe8c2;
+  color: #653b0e;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.returnToLine span {
+  margin-right: auto;
+}
+.networkHead {
+  color: var(--teal);
+}
+.networkHead small {
+  font-weight: 700;
+  color: var(--teal);
+}
+.networkHead h1 {
+  margin: 3px 0 0;
+}
+.dailyDesk:not([hidden]) {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0,1fr);
+}
+@media (max-width: 410px) {
+  .station .workViews { grid-template-columns: 2fr 3fr; }
+  .workViews button { font-size: 14px; gap: 4px; }
+}
 .turnAlerts {
   display: flex;
   align-items: center;

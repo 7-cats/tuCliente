@@ -206,73 +206,133 @@ function Turno({ s, q, send, blocked }) {
 }
 function Puesto({ s, send, show, offline, busy }) {
   const [picked, pick] = useState(null);
+  const responsable = s.role === 'Responsable';
+  const [admin, verAdmin] = useState(() => responsable && location.hash === '#administracion');
+  function administrar(abrir) {
+    history.replaceState(null, '', abrir ? '#administracion' : location.pathname);
+    verAdmin(abrir);
+  }
   const q = s.queue.find((t) => t.id === picked) || s.queue[0],
-    m = s.mine,
     p = s.shops[s.i];
   return (
     <div className="stack station">
       <EncabezadoPuesto s={s} i={s.i}>
-        <button className="soft" onClick={() => show('qr')}>
-          <Icon name="qr" /> Ver QR
-        </button>
+        {admin ? (
+          <Icon name="store" size={32} />
+        ) : (
+          <button className="soft" onClick={() => show('qr')}>
+            <Icon name="qr" /> Ver QR
+          </button>
+        )}
       </EncabezadoPuesto>
-      <AlertaTurnos s={s} offline={offline} />
-      <div className="pair">
-        <section className="stack">
-          {!q && <Recibo s={s} />}
-          {q ? (
-            <>
-              {s.queue.length > 1 && (
-                <div className="queue">
-                  {s.queue.map((t) => (
-                    <button key={t.id} aria-pressed={t === q} onClick={() => pick(t.id)}>
-                      #{t.id} · {t.name} · {t.stage === 'wait' ? intencion(t) : 'Esperando'}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <Turno s={s} q={q} send={send} blocked={offline || busy} />
-            </>
-          ) : (
-            <div className="card stack">
-              <h2>
-                {s.closed ? 'Edición cerrada' : !p.active ? 'Puesto en pausa' : 'Sin visitantes en fila'}
-              </h2>
-              {!s.closed && p.active && (
-                <>
-                  <p>
-                    Mostrá el QR. Cuando el cliente envíe su compra, vas a ver el turno y los sellos que
-                    eligió.
-                  </p>
-                  <QRCodeSVG className="qr" value={url(s.i)} size={228} marginSize={4} />
-                </>
-              )}
-            </div>
+      {responsable && (
+        <div role="navigation" className="workViews" aria-label="Secciones del puesto">
+          <button onClick={() => administrar(false)} aria-label="Caja" aria-pressed={!admin}>
+            <Icon name="receipt" /> Caja
+            {!!s.queue.length && <span className="queueCount">{s.queue.length}</span>}
+          </button>
+          <button onClick={() => administrar(true)} aria-pressed={admin}>
+            <Icon name="trend" /> Administración
+          </button>
+        </div>
+      )}
+      {admin && (
+        <section className="stack shopAdmin" aria-label="Administración del puesto">
+          {!!s.queue.length && (
+            <button className="returnToLine" onClick={() => administrar(false)}>
+              <span role="status">
+                {s.queue.length === 1 ? 'Hay un turno en caja' : s.queue.length + ' turnos en caja'}
+              </span>
+              Volver a caja <Icon name="arrowRight" />
+            </button>
           )}
-          {q && <Recibo s={s} />}
+          <Membresias s={s} send={send} />
+          <section className="card">
+            <BeneficiosPuesto
+              p={p}
+              i={s.i}
+              cerrado={s.closed || offline || busy}
+              ocupado={!!s.queue.length}
+              editar={(b) => show('offer', b)}
+            />
+          </section>
         </section>
-        <section className="card stack">
-          <h2>Fin de semana {s.ed}</h2>
-          {m && (
-            <>
-              {row('Compras registradas', m.visits)}
-              {row('Ventas en dinero', $(m.paid))}
-              {row('Aportes', $(m.aporte))}
-              {row('Sellos aceptados', $(m.used))}
-              <div className="calc">{row('Diferencia de la edición', $(m.neto))}</div>
-            </>
-          )}
-          <BeneficiosPuesto
-            p={p}
-            i={s.i}
-            cerrado={s.closed || offline || busy}
-            ocupado={!!s.queue.length}
-            editar={m && ((b) => show('offer', b))}
-          />
-          <small>Pedí el pago en el puesto solo cuando veas la confirmación del turno correcto.</small>
-        </section>
+      )}
+      {/* Conservar el sonido y el importe que se estaba cargando al consultar el informe. */}
+      <div className="dailyDesk" hidden={admin}>
+        <AlertaTurnos s={s} offline={offline} />
+        <div className="pair">
+          <section className="stack">
+            {!q && <Recibo s={s} />}
+            {q ? (
+              <>
+                {s.queue.length > 1 && (
+                  <div className="queue">
+                    {s.queue.map((t) => (
+                      <button key={t.id} aria-pressed={t === q} onClick={() => pick(t.id)}>
+                        #{t.id} · {t.name} · {t.stage === 'wait' ? intencion(t) : 'Esperando'}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <Turno s={s} q={q} send={send} blocked={offline || busy} />
+              </>
+            ) : (
+              <div className="card stack">
+                <h2>
+                  {s.closed ? 'Edición cerrada' : !p.active ? 'Puesto en pausa' : 'Sin visitantes en fila'}
+                </h2>
+                {!s.closed && p.active && (
+                  <>
+                    <p>
+                      Mostrá el QR. Cuando el cliente envíe su compra, vas a ver el turno y los sellos que
+                      eligió.
+                    </p>
+                    <QRCodeSVG className="qr" value={url(s.i)} size={228} marginSize={4} />
+                  </>
+                )}
+              </div>
+            )}
+            {q && <Recibo s={s} />}
+          </section>
+          <section className="card stack">
+            {!admin && <BeneficiosPuesto p={{ ...p, offers: p.offers.filter((b) => b.offer) }} i={s.i} />}
+            <small>Pedí el pago en el puesto solo cuando veas la confirmación del turno correcto.</small>
+          </section>
+        </div>
       </div>
-      <Membresias s={s} send={send} />
+    </div>
+  );
+}
+function Administracion({ s, choose, send, modal }) {
+  const [feria, verFeria] = useState(false);
+  const red = s.role === 'Superadmin';
+  return (
+    <div className="stack">
+      {red && (
+        <>
+          <header className="networkHead">
+            <div>
+              <small>Seven Cats</small>
+              <h1>Panel de la red</h1>
+            </div>
+            <Icon name="network" size={35} />
+          </header>
+          <div role="navigation" className="workViews" aria-label="Secciones de Seven Cats">
+            <button aria-pressed={!feria} onClick={() => verFeria(false)}>
+              <Icon name="trend" /> Reportes
+            </button>
+            <button aria-pressed={feria} onClick={() => verFeria(true)}>
+              <Icon name="store" /> Feria
+            </button>
+          </div>
+        </>
+      )}
+      {red && !feria ? (
+        <Membresias s={s} send={send} />
+      ) : (
+        <Stats s={s} ed={s.summary.ed} choose={choose} send={send} modal={modal} />
+      )}
     </div>
   );
 }
@@ -407,7 +467,7 @@ function App() {
     const poll = () => {
       if (!blocked.current && !reading.current && !document.hidden) refresh();
     };
-    const timer = setInterval(poll, s?.role === 'Organización' ? 4500 : 1800);
+    const timer = setInterval(poll, ['Organización', 'Superadmin'].includes(s?.role) ? 4500 : 1800);
     document.addEventListener('visibilitychange', poll);
     return () => {
       clearInterval(timer);
@@ -415,7 +475,7 @@ function App() {
     };
   }, [s?.role, s === null, offline]);
   const visitor = s?.role === 'Visitante',
-    org = s?.role === 'Organización',
+    org = ['Organización', 'Superadmin'].includes(s?.role),
     q = s?.queue[0],
     choosing = visitor && scanned !== null && !q;
   useEffect(() => {
@@ -513,6 +573,8 @@ function App() {
                   onClick={() =>
                     run(async () => {
                       await api('salir', {});
+                      if (location.hash === '#administracion')
+                        history.replaceState(null, '', location.pathname);
                       hide();
                       set(null);
                     }, true)
@@ -622,9 +684,8 @@ function App() {
                 <Offers s={s} credit={s.credit} open={open} />
               </>
             ) : org ? (
-              <Stats
+              <Administracion
                 s={s}
-                ed={s.summary.ed}
                 choose={(n) => {
                   edition.current = n === s.ed ? null : n;
                   refresh();
@@ -741,7 +802,7 @@ function App() {
               <a href={url(s.i)}>{url(s.i)}</a>
             </>
           )}
-          {modal === 'offer' && s.mine && (
+          {modal === 'offer' && s.role === 'Responsable' && (
             <EditorBeneficio
               i={s.i}
               actual={snapshot.current.beneficio}

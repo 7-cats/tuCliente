@@ -23,7 +23,7 @@ cleanup(){
   if ((rc)); then dc ps || true; fi
   dc --profile pruebas down -v --remove-orphans || true
   if [[ "$tmp" == "$PWD"/.feria-ci-???????? && "$config" == "$tmp/config" && ! -L "$config" ]]; then
-    rm -f -- "$config"/{api_password,db_password,postgres_password,staff_hashes,Accesos.html,feria.env,test.crt}
+    rm -f -- "$config"/{api_password,db_password,postgres_password,staff_hashes,Accesos.html,Superadmin.html,feria.env,test.crt}
     rmdir "$config" "$tmp"
   fi
 }

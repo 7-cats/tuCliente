@@ -24,17 +24,19 @@ test('El despliegue exige dominio, base dedicada y secretos fuera de la web', as
   await assert.rejects(() => preparar(host, dir), { code: 'EEXIST' });
   const config = await leerConfiguracion({ FERIA_DOMAIN: host, PGDATABASE: 'tucliente' }, dir);
   assert.equal(config.host, host);
-  assert.equal(config.users.length, 31);
+  assert.equal(config.users.length, 32);
   const cards = await readFile(join(dir, 'Accesos.html'), 'utf8');
   const env = await readFile(join(dir, 'feria.env'), 'utf8');
   const hashes = await readFile(join(dir, 'staff_hashes'), 'utf8');
   const keys = Array.from(cards.matchAll(/href="https:\/\/feria\.test\/#acceso=([\w-]{32})"/g), (m) => m[1]);
   assert.equal(new Set(keys).size, 31);
-  assert.equal(config.users.filter((a) => a.admin).length, 1);
-  config.users.forEach((a, i) => {
-    assert.equal(a.clave_hash, digest(keys[i]));
-    assert.ok(!a.dni && !a.clave && !hashes.includes(keys[i]) && !env.includes(keys[i]));
-  });
+  assert.equal(config.users.filter((a) => a.admin).length, 2);
+  config.users
+    .filter((a) => a.id !== 'superadmin')
+    .forEach((a, i) => {
+      assert.equal(a.clave_hash, digest(keys[i]));
+      assert.ok(!a.dni && !a.clave && !hashes.includes(keys[i]) && !env.includes(keys[i]));
+    });
 });
 
 test('Readiness verifica PostgreSQL y el servidor público rechaza orígenes incorrectos', async (t) => {

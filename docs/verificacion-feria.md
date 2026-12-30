@@ -1,5 +1,12 @@
 # Verificación local de la entrega
 
+## Paneles por rol y rebalance · 30 de diciembre de 2026
+
+- Pasaron 22 pruebas de interfaz y dominio, 81 de servidor, 18 del modelo y el catálogo, 10 del despliegue automático y 13 de las herramientas de acceso en Linux. También pasaron el chequeo de tipos y la compilación del piloto.
+- En Chrome, el responsable cambió de Caja a Administración y volvió al turno con el importe y el sonido conservados. El reporte mostró el nombre de una promoción efectivamente canjeada. El descuento directo aumentó el cupo sin sumar una promoción. Organización siguió operando la feria sin recibir la información financiera y solo Superadmin pudo administrar planes y descargar el CSV de toda la red.
+- Con un plan de $5.000 de cupo se emitieron $5.000. Se recibió una promoción por cuatro sellos de otro puesto. Mientras el canje de $2.000 estaba pendiente ninguna otra venta pudo usarlo. Al confirmarlo se habilitaron $2.000 adicionales, incluso frente a un reintento de la misma aprobación. Se verificaron el tope de $7.000, la renovación y el reinicio del mes sin duplicar el reintegro.
+- Se probó el acceso interno separado de los 31 accesos operativos, la continuidad de las credenciales anteriores y la recuperación del alta interrumpida. El ensayo local de Docker con HTTPS, PostgreSQL 17 y restauración completó 270 operaciones y 135 canjes sin errores en 15 puestos. Para una instalación existente se requiere el [alta de Superadmin](superadmin-feria.md).
+
 ## Membresías y 5% íntegro · 30 de diciembre de 2026
 
 La economía actual del piloto está en [Membresías de la feria](membresias-feria.md). Las cifras de pruebas más antiguas corresponden al modelo de comisión por compra.

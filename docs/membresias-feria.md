@@ -12,7 +12,7 @@ En **Beneficios de la feria**, el filtro **Con mis sellos** muestra lo que se pu
 
 ## Cómo elegir un plan
 
-Estos son los valores de prueba en pesos argentinos. La columna de ventas supone una devolución del 5% sobre la parte pagada en dinero. El redondeo de cada operación puede modificar levemente la capacidad efectiva.
+Estos son los valores de prueba en pesos argentinos. La columna de ventas supone una devolución del 5% sobre la parte pagada en dinero y muestra el cupo inicial, antes de los canjes recibidos. El redondeo de cada operación puede modificar levemente la capacidad efectiva.
 
 | Plan | Ventas adheridas al mes | Créditos | Sellos equivalentes | Cupo | Tarifa de Seven Cats | Primer abono |
 |---|---:|---:|---:|---:|---:|---:|
@@ -27,16 +27,29 @@ Los 15 puestos comienzan con Inicial. La tarifa incluye una base de $4.500 más 
 
 ## Qué puede hacer cada rol
 
-- **Organización** elige el mes y el puesto en **Membresías**. Puede descargar el CSV mensual y cambiar el plan vigente, incluso entre ediciones. Antes de abrir conviene comprobar la devolución del 5% en **Aporte de prueba**. Se conserva la tasa que ya tuviera una instalación existente.
-- **Responsable** ve su cupo, reservas, canjes, historial y renovación en **Mi membresía**. Los clientes que repitieron son billeteras distintas con al menos dos operaciones confirmadas en ese puesto durante el mes. Si un invitado usa otro navegador sin guardar la cuenta, puede contar como otra billetera.
-- **Caja** recibe el cupo disponible para validar la venta. Cuando una propuesta excede el cupo, se bloquea el envío y se indica cuánto crédito requiere. Organización puede ampliar el plan con el turno abierto.
-- **Visitante** puede ver si el puesto agotó el cupo. Siempre puede pedir una promoción o pagar la compra entera con sellos si tiene saldo suficiente.
+- **Caja** atiende turnos, muestra el QR, carga importes y verifica resultados. Si una propuesta excede el cupo, se bloquea el envío antes de prometer crédito al visitante.
+- **Responsable** entra en Caja. En **Administración** puede ver el reporte de su puesto, elegir otro mes y gestionar las promociones. El plan se identifica por nombre. No se muestran tarifas ni liquidaciones. Puede volver a caja sin perder el importe que estaba escribiendo.
+- **Organización** gestiona ediciones, puestos y carteles. Consulta cantidades de operaciones y visitas. Antes de abrir conviene comprobar la devolución del 5% en **Aporte de prueba**. Se conserva la tasa que ya tuviera una instalación existente.
+- **Superadmin** usa el [acceso privado de Seven Cats](superadmin-feria.md). En **Reportes** puede comparar todos los puestos, elegir un mes, ver el detalle de cada comercio y descargar el CSV. Solo esta cuenta puede ver las liquidaciones o modificar planes. En **Feria** también tiene acceso a las operaciones del evento.
+- **Visitante** puede ver si el puesto agotó el cupo. Podrá canjear promociones o usar sellos en una compra con pago parcial si esos mismos sellos cubren el crédito a emitir.
 
-La propuesta reserva el crédito hasta la aprobación, el rechazo o el vencimiento del turno. El servidor vuelve a validar el saldo, el precio, la tasa y el cupo al aprobar. Un cambio de plan no puede dejar sin respaldo lo ya emitido o reservado. Los canjes recibidos reducen la renovación y no aumentan el cupo del mes en curso.
+### Qué se mide
+
+Los créditos otorgados corresponden al 5% acreditado. Los consumidos incluyen promociones y descuentos directos. Cada promoción aprovechada cuenta una operación aprobada con el nombre y la cantidad vigentes al canjear. Un descuento directo no cuenta como promoción. Una promoción que se pausa después de un canje conserva el historial. Cada sello equivale a 100 créditos.
+
+Los clientes que repitieron son billeteras distintas con al menos dos operaciones confirmadas en ese puesto durante el mes. Si un invitado usa otro navegador sin guardar la cuenta, puede contar como otra billetera.
+
+## Rebalance automático
+
+**Cupo disponible = cupo del plan + créditos consumidos en el puesto − créditos otorgados − reservas pendientes.** Cuenta cada canje confirmado en el mismo puesto y mes, sin importar dónde se originaron los sellos.
+
+Un puesto con 5.000 créditos de base y 2.000 consumidos puede otorgar hasta 7.000 durante el mes. Si ya otorgó 5.000, quedan 2.000. Si el mes termina con 7.000 otorgados y 2.000 consumidos, se reponen 5.000. El reintegro se aplica una sola vez. Al empezar el mes siguiente vuelve a regir el cupo base. Los sellos y el crédito de los visitantes permanecen en sus billeteras.
+
+En una compra mixta, los sellos del propio turno pueden cubrir el crédito de esa operación. Solo se reserva el excedente de lo otorgado sobre lo canjeado. La parte restante del canje se libera para otras ventas al confirmar. Un rechazo o un vencimiento libera la reserva sin generar cupo nuevo. El servidor revalida el saldo, el precio, la tasa y el cupo al aprobar. No se puede bajar a un plan que deje sin respaldo las emisiones y reservas netas.
 
 ## Cierre mensual y ejemplo entre dos puestos
 
-La edición de fin de semana y el mes se cierran por separado. La fecha de aprobación en Argentina determina el mes de cada operación. Las reservas pendientes no entran en el cierre. El plan se mantiene hasta que Organización lo cambia. El cambio se aplica al mes actual y los siguientes sin reescribir meses anteriores.
+La edición de fin de semana y el mes se cierran por separado. La fecha de aprobación en Argentina determina el mes de cada operación. Las reservas pendientes no entran en el cierre. El plan se mantiene hasta que Seven Cats lo cambia. El cambio se aplica al mes actual y los siguientes sin reescribir meses anteriores.
 
 **Renovación estimada con el mismo plan = tarifa + crédito emitido − valor de sellos recibidos.** Se repone solo el cupo utilizado. Si el resultado es negativo, el panel muestra el saldo a favor del puesto.
 
@@ -45,7 +58,7 @@ La edición de fin de semana y el mes se cierran por separado. La fecha de aprob
 | A vende por $12.000 | $12.000 | $600 | $0 | $5.600 |
 | B vende por $6.000 y acepta un sello | $5.500 | $275 | $500 | $4.775 |
 
-El visitante conserva $375. Entre ambos puestos hay $10.375 de renovación estimada, de los cuales $10.000 son tarifas de Seven Cats y $375 reponen el crédito pendiente. Si un puesto Inicial sólo recibe $7.000 en sellos, le quedan $2.000 a favor.
+El visitante conserva $375. Entre ambos puestos hay $10.375 de renovación estimada, de los cuales $10.000 son tarifas de Seven Cats y $375 reponen el crédito pendiente. Si un puesto Inicial solo recibe $7.000 en sellos, le quedan $2.000 a favor.
 
 El CSV mensual separa importes a pagar y a favor. El piloto no ejecuta cobros ni compensa diferencias de dinero real entre planes o períodos. Antes de cobrar habría que acordar cómo liquidar un cambio de plan durante el mes, cómo pagar saldos a favor y cómo conciliar el respaldo del saldo anterior.
 

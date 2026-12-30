@@ -30,7 +30,7 @@ export function Acciones({ s, i, send, blocked }) {
         {s.closed ? 'La edición está cerrada.' : 'Este puesto está en pausa.'} Podés consultar tu billetera.
       </p>
     );
-  const rate = p.canEarn === false ? 0 : s.rate;
+  const rate = p.canEarn === false && !n ? 0 : s.rate;
   return (
     <section className="choices">
       <h2>Tu compra</h2>
@@ -40,7 +40,7 @@ export function Acciones({ s, i, send, blocked }) {
             Sumás <b>{rate}% de crédito</b> sobre lo que pagás en dinero, incluso si usás sellos.
           </>
         ) : p.canEarn === false ? (
-          'Este puesto agotó su cupo por ahora. Podés canjear un beneficio o cubrir la compra entera con sellos.'
+          'Este puesto agotó su cupo. Podés pedir un beneficio o usar sellos para habilitar crédito en tu compra.'
         ) : (
           'La acumulación está en pausa. Podés canjear tus sellos.'
         )}

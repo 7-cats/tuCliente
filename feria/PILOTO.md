@@ -10,8 +10,9 @@ Abrí en la PC el archivo privado `.tucliente-piloto/feria/Accesos.html` desde l
 | --- | --- |
 | Visitante | Anunciarse en un puesto, ver su billetera y movimientos, aprobar o rechazar sus operaciones. |
 | Caja | Ver la fila de su puesto y el descuento elegido por el visitante, cargar el importe, pedir confirmación, cancelar y consultar resultados recientes. |
-| Responsable | Operar su caja, administrar los beneficios y fotos de su puesto y ver los totales de la edición actual. |
-| Organización | Ver datos agregados, imprimir los QR públicos, ajustar el aporte, pausar puestos, cerrar y abrir ediciones y descargar el CSV. |
+| Responsable | Alternar entre Caja y Administración para consultar el reporte mensual de su comercio y gestionar sus promociones. |
+| Organización | Consultar actividad del evento, imprimir los QR públicos, ajustar el aporte, pausar puestos y cerrar y abrir ediciones. |
+| Superadmin | Consultar todos los puestos, comparar promociones, gestionar planes, revisar liquidaciones y descargar el CSV. [Tarjeta interna de Seven Cats](../docs/superadmin-feria.md). |
 
 ## Beneficios de cada puesto
 
@@ -39,7 +40,7 @@ El servidor valida la cantidad y el saldo y rechaza cambios hechos por caja. Al 
 
 En **Beneficios de la feria**, tocá **Con mis sellos** para ver lo que ya podés canjear. La imagen muestra el avance y el texto indica cuánto crédito falta, incluso si todavía no completaste otro sello.
 
-En **Mi membresía**, el responsable ve el cupo, las reservas de caja, los canjes, la renovación estimada y cuántas billeteras volvieron a comprar en su puesto durante el mes. Organización puede cambiar planes y descargar el CSV mensual. El [detalle de las membresías](../docs/membresias-feria.md) explica las cifras. La simulación no genera débitos ni transferencias.
+El responsable puede pasar de **Caja** a **Administración** para consultar su plan, créditos otorgados y consumidos, promociones aprovechadas y clientes recurrentes. Cada canje confirmado aumenta el cupo disponible del puesto por el resto del mes. Seven Cats gestiona planes y descarga el CSV en **Reportes** con la cuenta Superadmin. El [detalle de las membresías](../docs/membresias-feria.md) explica las cifras. La simulación no genera débitos ni transferencias.
 
 ## Avisos de caja
 
@@ -68,7 +69,7 @@ Podés descargar el [recorrido de cliente y caja](../docs/tuCliente-dos-pantalla
 1. Abrí Caja 01 y Responsable 02 en dos celulares. Usá otro celular con un navegador limpio para el visitante. Con dos celulares, cambiá de cuenta en el segundo cuando termine la primera compra. Abrí Organización en la PC haciendo clic en su tarjeta.
 2. Activá el sonido en ambos puestos. Escaneá el QR público de Tierra Roja. Verificá que la caja siga vacía. Tocá **Enviar a caja** y cotejá el número de turno al escuchar el aviso. La caja carga $28.000, pide confirmación y el visitante confirma. Se acredita el 5% íntegro. Quedan dos sellos completos y $400 de avance.
 3. Cerrá la pestaña y escaneá el QR de Nudo Sur con el mismo navegador. Desde el celular del visitante, elegí un sello con **+** y tocá **Enviar a caja**. En caja, verificá el descuento de $500 y cargá $1.000. El visitante revisa y aprueba. La caja debe ver el turno confirmado por $500. El sistema suma automáticamente $25 por los $500 que se pagan en dinero. Si los sellos cubren toda la compra, el crédito nuevo es cero. La billetera conserva un sello y $425 de avance en este ejemplo. El dinero se cobra por fuera de la aplicación.
-4. Si el mes comenzó sin operaciones y ambos tienen Inicial, Organización verá una renovación estimada de $6.400 para Tierra Roja y $4.525 para Nudo Sur. Seven Cats suma $10.000 de tarifas entre ambos. La variación de billeteras es $925. El cierre de edición es operativo y no ejecuta la liquidación bancaria mensual.
+4. Si el mes comenzó sin operaciones y ambos tienen Inicial, en Administración de Nudo Sur habrá 5 créditos otorgados y 100 consumidos. El cupo disponible queda en 1.095 créditos. Con la cuenta Superadmin, en Liquidación mensual se verá una renovación estimada de $6.400 para Tierra Roja y $4.525 para Nudo Sur. Seven Cats suma $10.000 de tarifas entre ambos. La variación de billeteras es $925. El cierre de edición es operativo y no ejecuta la liquidación bancaria mensual.
 5. Probá rechazar una operación y comprobar que no cambia el saldo. Cada etapa del turno dura cinco minutos. Una vez vacías las filas, cerrá y abrí otra edición. El saldo continúa. El porcentaje es provisorio y se cambia desde Organización con los turnos resueltos.
 
 Si se corta la señal, esperá la reconexión y verificá el número de turno en ambas pantallas antes de volver a cargar. No hay operación sin conexión. En la caja se muestran hasta cinco resultados recientes. Si no abre la web, revisá que el teléfono esté en la misma Wi-Fi, que no use datos móviles en lugar de Wi-Fi y que la dirección de la PC siga siendo la misma.
