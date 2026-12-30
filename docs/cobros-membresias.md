@@ -1,13 +1,42 @@
 # Seguimiento de membresías y cobros
 
-**Propuesta para el piloto de 15 puestos · 30 de diciembre de 2026**
+**Piloto de 15 puestos · 30 de diciembre de 2026**
 [Probar la maqueta](cobros-membresias.html) · [Planes y rebalance actuales](membresias-feria.md) · [Accesos](usuarios-feria.md)
 
 Cada comercio tiene **una cuenta corriente de membresía**, aunque use varias cajas o cambie de responsable. En la renovación ve cuánto necesita transferir, cómo se calculó y hasta cuándo puede pagar. Seven Cats puede saber qué se acreditó, qué falta, quién debe intervenir y qué se hizo por última vez.
 
-La maqueta usa datos inventados de enero de 2027. Los botones permiten ensayar efectos en el navegador. No hay cobros, mensajes, conexiones bancarias ni cambios en la app. Al recargar se reinicia el ejemplo.
+## Cómo probarlo en la aplicación
 
-## Recorrido para evaluar en cinco minutos
+Las cuentas se guardan en PostgreSQL en Docker y en la base local del piloto al ejecutar `npm run feria`. Las transferencias son de ensayo. Usá datos ficticios. Los avisos y las respuestas se leen dentro del portal. No hay conexión bancaria, envío de mensajes externos, débito automático ni facturación fiscal.
+
+1. Con **Superadmin**, elegí el plan en **Reportes** y abrí **Cobros**. Cada puesto empieza en modo de prueba. Las operaciones anteriores al alta se conservan en el historial de la feria y en las billeteras, sin generar deuda, descuentos ni consumo del cupo contratado.
+2. Elegí **Empezar el próximo mes** o **Activar cobranza**. Podés cancelar el inicio programado antes del día 1. El alta inmediata cobra el mes completo, sin prorrateo, y requiere terminar los turnos pendientes. La primera cuota vence el día 5 o el día del alta si es posterior. El programa queda en pausa para ese puesto hasta cubrir la primera cuota.
+3. Desde otro dispositivo, con la cuenta de responsable, entrá en **Administración → Mi membresía**. Revisá cuota, vencimiento y referencia. Podés **Reclamar una diferencia** o **Informar pago**. Superadmin puede responder el reclamo o verificar el aviso. Ambos quedan en el historial. Ninguno acredita dinero.
+4. En **Cobros → Registrar transferencia** cargá el movimiento de ensayo a mano o elegí **Completar desde un CSV de ensayo**. Verificá la referencia de la cuota, el identificador del movimiento, el importe y la fecha. Si hay dudas, dejalo en revisión. Hasta resolverla quedan bloqueados los nuevos ingresos de esa orden. Un pago de $4.000 sobre una cuota de $10.000 deja $6.000 por pagar.
+5. Confirmá el resto con otra referencia. El comercio ve la constancia y la estimación del próximo mes. Los excedentes quedan a favor del comercio y se descuentan de las próximas cuotas. Una baja conserva el saldo hasta una nueva alta. En **Cobros** podés programar el próximo plan o la baja, registrar gestiones privadas, preparar recordatorios, exportar el CSV y revertir con motivo una transferencia del período abierto.
+
+### Formato del extracto de ensayo
+
+El archivo se lee en el navegador. Solo se envía el movimiento elegido al confirmar la acción. Copiá la referencia exacta de la cuota, usá una operación distinta para cada ingreso y expresá los importes en pesos sin separador de miles. La fecha tiene que estar entre la emisión y hoy. Si la referencia aparece varias veces, verificá cada ingreso y registralo individualmente.
+
+```csv
+referencia;operacion;importe;fecha
+TC-202612-01;PRUEBA-001;4000,00;2026-12-02
+```
+
+### Ciclo y persistencia
+
+- El día 1 a medianoche de Buenos Aires, el sistema descarta el cupo base sin usar, cancela los turnos pendientes del ciclo y aplica los canjes sin reutilizar y el saldo monetario anterior una sola vez. Conserva los sellos y el crédito de los visitantes.
+- Las renovaciones vencen el día 5. Hasta entonces se cubre primero la tarifa de Seven Cats y se habilita el cupo respaldado. El día 4 queda un aviso en el portal si corresponde. El día 6 se pausan las operaciones con deuda pendiente. El responsable conserva acceso al portal. Si el mes termina impago, la deuda permanece abierta y se evita sumar cuotas nuevas hasta regularizar y reactivar.
+- La API de Docker revisa los cambios al iniciar y cada minuto. Tanto la versión local como Docker actualizan también al consultar y operar. Los cierres de edición de la feria y el calendario de pagos son independientes.
+- La ruta `/api/feria/cobros` verifica el rol en cada solicitud. Solo Superadmin administra toda la red. La cuenta responsable accede exclusivamente a su local. Caja, Organización y visitantes no reciben datos de cobro.
+- Las tablas del esquema `piloto` son `feria_contratos`, `feria_cuotas`, `feria_cierres`, `feria_pagos`, `feria_pagos_eventos` y `feria_gestiones`. Los movimientos se confirman en una transacción con control de versión. La referencia bancaria es única en el extracto de ensayo y cada intento tiene una clave para reintentos. Las notas privadas quedan fuera de la vista del comercio. Las copias incluyen todas las tablas.
+
+## Diseño de referencia y alcance futuro
+
+Las secciones siguientes documentan el diseño original, incluidas las propuestas de integración con un proveedor y conciliación automática pendientes. La [maqueta independiente](cobros-membresias.html) usa datos inventados de enero de 2027 y se reinicia al recargar. Solo el portal de la aplicación guarda las gestiones.
+
+### Recorrido por la maqueta en cinco minutos
 
 | Elegí | Probá | Qué debería pasar |
 |---|---|---|
@@ -172,4 +201,4 @@ El piloto [calcula estimaciones](../feria/membresias.mjs) y tiene un [ensayo de 
 2. **Automatización.** Proveedor en ambiente de prueba, notificaciones verificadas, consulta de movimientos, conciliación diaria, avisos y gestión de incidencias. Probar eventos duplicados, tardíos y fuera de orden, dos operadores simultáneos, caída durante la aplicación, titular distinto, excedente gastado, reversión, baja y restauración de copia.
 3. **Antes de habilitar dinero.** Producto y Seven Cats definen vencimiento, alta corta, prioridad de tarifa, trato de la mora, pagos en exceso y tratamiento del saldo a la baja. Operaciones define responsables y tiempos de revisión. Integración valida destino y titularidad con el proveedor elegido. Asesoría contable y legal revisa contrato, custodia, reintegros, facturación e impuestos. Habilitar solo después de conciliar saldos iniciales y ensayar el cierre completo sin diferencias.
 
-**Verificado en la maqueta.** Se probaron en Chrome ambas vistas, cambios de fecha, búsqueda, filtro, seguimiento interno, aviso del local, pago parcial con centavos, confirmación repetida, excedente, rechazo, reversión, recuperación y CSV. Se revisó el ancho de 320 a 1360 píxeles. La maqueta muestra un ciclo con desglose del anterior. Los avisos, permanencia, control de permisos, reglas de caja y conciliación bancaria requieren implementación y pruebas de servidor. No hubo estudio con comerciantes reales.
+**Verificado en la maqueta.** Se probaron en Chrome ambas vistas, cambios de fecha, búsqueda, filtro, seguimiento interno, aviso del local, pago parcial con centavos, confirmación repetida, excedente, rechazo, reversión, recuperación y CSV. Se revisó el ancho de 320 a 1360 píxeles. La maqueta muestra un ciclo con desglose del anterior. En la aplicación ya se probaron las gestiones, la persistencia, los permisos y las reglas de caja. La conciliación bancaria automática sigue pendiente. No hubo estudio con comerciantes reales.

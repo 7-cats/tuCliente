@@ -150,4 +150,25 @@ assert.equal(monthly.rows[0].quota, 440000);
 assert.equal(summary.fee, 0);
 assert.equal(summary.rows[0].neto, 60000);
 assert.equal(summary.rows[1].neto, -22500);
+const responsable = sesion();
+await responsable('/api/ingresar', { clave: claves[1] });
+const cuentaCorriente = '/api/feria/cobros';
+for (const perfil of [a, org, v]) await perfil(cuentaCorriente, null, 403);
+function gestion(panel, kind, valores = {}) {
+  const { version, orders } = panel.rows[0];
+  return { i: 0, version, ref: orders[0]?.ref ?? '', kind, requestId: randomBytes(16).toString('hex'), ...valores };
+}
+const alta = await red(cuentaCorriente, gestion(await red(cuentaCorriente), 'activate'));
+assert.equal(alta.rows[0].suspended, true);
+const aviso = await responsable(cuentaCorriente, gestion(alta, 'report', { note: 'Pago de prueba' }));
+assert.equal(aviso.rows.length, 1);
+assert.equal(aviso.rows[0].orders[0].paid, 0);
+const pago = gestion(aviso, 'payment', { amount: 1000000, id: 'CI-VALIDA-01', date: aviso.today, observed: false });
+await red(cuentaCorriente, pago);
+await red(cuentaCorriente, pago);
+const [local] = (await responsable(cuentaCorriente)).rows;
+assert.equal(local.orders[0].paid, 1000000);
+assert.equal(local.suspended, false);
+assert.equal((await red('/api/feria')).monthly.rows[0].quota, 500000);
+console.log('Cobro verificado por HTTPS con permisos, aviso, alta y reintento de transferencia.');
 console.log('HTTPS verificado con CA de prueba, roles, registro del invitado, ingreso por correo, canje cruzado y saldos correctos.');

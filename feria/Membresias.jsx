@@ -56,6 +56,7 @@ function download({ period, rows }, plans) {
       'Cupo vencido ARS',
       'Cuota a renovar ARS',
       'Saldo a favor anterior ARS',
+      'Cobranza',
     ],
     ...rows.map((r) => [
       period,
@@ -87,6 +88,7 @@ function download({ period, rows }, plans) {
       r.expired == null ? '' : money(r.expired),
       money(r.renewalPrice),
       money(r.carryIn),
+      r.managed ? (r.sinRenovacion ? 'Sin renovación' : 'Con renovación') : 'Simulación',
     ]),
   ];
   const csv = '\uFEFF' + lines.map((line) => line.join(';')).join('\r\n');
@@ -181,7 +183,7 @@ function Quota({ row: r, current }) {
       <strong>
         {cr(free)} <span>de {cr(r.capacity)} créditos</span>
       </strong>
-      <progress aria-label="Créditos disponibles" value={free} max={r.capacity} />
+      <progress aria-label="Créditos disponibles" value={free} max={r.capacity || 1} />
       <dl className="membership-lines">
         <div>
           <dt>Cupo del plan</dt>
@@ -298,14 +300,21 @@ function Compare({ rows, plans, selected, choose }) {
   );
 }
 
-function Settlement({ rows, row: r }) {
+function Settlement({ rows: all, row: r }) {
+  const gestionados = all.filter((item) => item.managed);
+  const rows = gestionados.length ? gestionados : all;
   const sum = (value) => $(rows.reduce((total, item) => total + value(item), 0));
   return (
     <details className="membership-money">
       <summary>Liquidación mensual</summary>
       <small>
-        La próxima cuota se reduce por los canjes sin reutilizar y el saldo a favor anterior.
-        El excedente queda para futuras cuotas del mismo puesto.
+        {gestionados.length
+          ? 'Proyección para los puestos con cobranza activada. Consultá las cuotas emitidas en Cobros.'
+          : 'Simulación de la red. Todavía no se activaron las cobranzas en este período.'}
+      </small>
+      <small>
+        La próxima cuota se reduce por los canjes sin reutilizar y el saldo a favor anterior. El excedente
+        queda para futuras cuotas del mismo puesto.
       </small>
       <div className="membership-sheet">
         <dl className="membership-lines">
@@ -340,7 +349,9 @@ function Settlement({ rows, row: r }) {
         </dl>
         <dl className="membership-lines">
           <div>
-            <dt>{r.name} · Ventas</dt>
+            <dt>
+              {r.name} · Ventas{!r.managed && ' · Simulación'}
+            </dt>
             <dd>{$(r.paid)}</dd>
           </div>
           <div>
@@ -461,13 +472,19 @@ export function Membresias({ s, send }) {
               {planLabel}
             </div>
           )}
+          {row.corte && (
+            <small>El reporte de este mes cuenta los movimientos desde el alta de la membresía.</small>
+          )}
           <Indicators rows={[row]} />
           <div className="membership-sheet">
             <Quota row={row} current={current} />
             <Promotions promos={row.promos} />
           </div>
           <Activity row={row} />
-          {admin && current && (
+          {admin && current && row.managed && (
+            <small>Este puesto ya tiene historial de cobros. Gestioná su membresía desde Cobros.</small>
+          )}
+          {admin && current && !row.managed && (
             <PlanEditor
               key={period + '-' + row.i + '-' + row.plan}
               row={row}

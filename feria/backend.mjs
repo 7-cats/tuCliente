@@ -15,6 +15,7 @@ import { instalarFotos, guardarFoto, urlFoto, leerFoto } from './fotos.mjs';
 import { instalarCuentas, perfil } from './cuentas.mjs';
 import { acceso, referencia, rutasAcceso } from './acceso.mjs';
 import { instalarMembresias, cupos, cambiarPlan, exigirCupo, mensual, periodo } from './membresias.mjs';
+import { instalarCobros, cobros, avanzarCobros, diaLocal } from './cobros.mjs';
 
 const puesto = (i) => 'p' + no(i);
 const promoId = 'feria';
@@ -102,6 +103,7 @@ export async function instalar(db, usuarios, fecha = new Date()) {
       fecha,
       base.map((_, i) => puesto(i)),
     );
+    await instalarCobros(tx);
     for (const a of usuarios) {
       await tx.query(
         'INSERT INTO piloto.cuentas(id,nombre,clave_hash,dni,local_id,gestiona_promociones,admin) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
@@ -159,20 +161,23 @@ function validarImporte(price, n) {
 async function catalogo(tx, actor) {
   // El estado se consulta con frecuencia. Solo viaja la URL de cada foto.
   const { rows } = await tx.query(
-    `SELECT l.id AS local,l.nombre AS name,l.rubro AS type,l.activo AS active,
+    `SELECT l.id AS local,l.nombre AS name,l.rubro AS type,
+            (l.activo AND NOT coalesce(c.suspendido,false)) AS active, c.suspendido,
             p.id,p.titulo AS title,p.activa AS offer,p.sellos AS cost,p.revision,p.foto_id
      FROM piloto.locales l JOIN piloto.promociones p ON p.local_id=l.id
+     LEFT JOIN piloto.feria_contratos c ON c.local_id=l.id
      WHERE l.id=ANY($1::text[]) ORDER BY l.punto,(p.id=$2) DESC,p.titulo,p.id`,
     [base.map((_, i) => puesto(i)), promoId],
   );
   const shops = [];
-  for (const { local, name, type, active, id, title, offer, cost, revision, foto_id } of rows) {
+  for (const { local, name, type, active, suspendido, id, title, offer, cost, revision, foto_id } of rows) {
     if (!esBeneficio(id)) continue;
     const i = indice(local);
     const visible = (active && offer) || (actor.local_id === local && actor.gestiona_promociones);
     if (id === promoId) {
       // Mantener la forma que entienden los celulares con la versión anterior abierta.
       shops[i] = { name, type, active, offer: false, offers: [] };
+      if (actor.admin && suspendido) shops[i].unavailable = true;
       if (visible) Object.assign(shops[i], { title, offer, cost, revision });
     }
     if (visible)
@@ -203,6 +208,7 @@ function reporteLocal({ period, plans, rows, history }) {
       returning,
       promos,
       promoCount,
+      corte,
     } = r;
     return {
       i,
@@ -221,6 +227,7 @@ function reporteLocal({ period, plans, rows, history }) {
       returning,
       promos,
       promoCount,
+      corte,
     };
   }
   const actual = rows.map(actividad);
@@ -365,8 +372,17 @@ async function estado(tx, actor, c, fecha, ed) {
 
 async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
   return db.transaction(async (tx) => {
-    const c = await uno(tx, 'SELECT ed,rate,closed FROM piloto.feria_config FOR ' + (a ? 'UPDATE' : 'SHARE'));
+    const revisar =
+      a ||
+      (await uno(tx, 'SELECT 1 FROM piloto.feria_contratos WHERE proxima_revision<=$1 LIMIT 1', [
+        diaLocal(reloj()),
+      ]));
+    const c = await uno(
+      tx,
+      'SELECT ed,rate,closed FROM piloto.feria_config FOR ' + (revisar ? 'UPDATE' : 'SHARE'),
+    );
     const now = reloj();
+    if (revisar) await avanzarCobros(tx, now);
     await comprobarInvitado(tx, actor, now);
     if (!a) return estado(tx, actor, c, now, ed);
     const local = actor.local_id,
@@ -400,11 +416,11 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       exigir(esBeneficio(beneficio), 400, 'Elegí un beneficio válido.');
       const p = await uno(
         tx,
-        'SELECT l.activo,p.* FROM piloto.locales l JOIN piloto.promociones p ON l.id=p.local_id WHERE l.id=$1 AND p.id=$2',
+        'SELECT l.activo,b.suspendido,p.* FROM piloto.locales l JOIN piloto.promociones p ON l.id=p.local_id JOIN piloto.feria_contratos b ON b.local_id=l.id WHERE l.id=$1 AND p.id=$2',
         [puesto(i), beneficio],
       );
       vigente(p);
-      exigir(p.activo, 409, 'El puesto está en pausa.');
+      exigir(p.activo && !p.suspendido, 409, 'El puesto está en pausa.');
       return p;
     };
     switch (kind) {
@@ -681,4 +697,15 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     return { ok: true };
   });
 }
-export const feria = { alta, atender, iniciar, identificar, acceso, rutasAcceso, perfil, duracion, foto: leerFoto };
+export const feria = {
+  alta,
+  atender,
+  iniciar,
+  identificar,
+  acceso,
+  rutasAcceso,
+  perfil,
+  duracion,
+  foto: leerFoto,
+  cobros,
+};

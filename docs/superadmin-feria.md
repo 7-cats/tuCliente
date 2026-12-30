@@ -1,6 +1,6 @@
 # Acceso de Seven Cats a la feria
 
-**Superadmin** es una cuenta independiente para consultar la red completa y gestionar sus planes. **Organización** conserva su credencial para operar el evento. Los responsables acceden únicamente al reporte de su puesto. Nunca entregues la tarjeta de Seven Cats a la organización ni al equipo de caja.
+**Superadmin** es una cuenta independiente para consultar la red completa y gestionar sus planes. **Organización** conserva su credencial para operar el evento. Los responsables acceden al reporte y la cuenta corriente de su propio puesto. En **Cobros**, Seven Cats controla las altas, transferencias, reclamos y renovaciones de toda la red. Consultá la [guía de cobranzas](cobros-membresias.md). Nunca entregues la tarjeta de Seven Cats a la organización ni al equipo de caja.
 
 En el primer ingreso, abrí la tarjeta interna y elegí **Crear contraseña**. El usuario es `superadmin`. Después usá **Ingresar** en la portada. La tarjeta queda deshabilitada. Consultá la [guía de cuentas](usuarios-feria.md) y el [procedimiento de recuperación](rotar-responsable.md).
 

@@ -62,6 +62,23 @@ function vigente(lista, id, mes) {
   return lista.find((p) => p.local_id === id && p.periodo <= mes) ?? planes[0];
 }
 
+export function liquidarCanjes(cap, issued, used) {
+  const reused = Math.max(0, issued - cap);
+  return { reused, discount: Math.max(0, used - reused) };
+}
+
+async function limites(tx, local) {
+  const { rows } = await tx.query(
+    `SELECT local_id,estado,habilitado,suspendido,programado,remanente FROM piloto.feria_contratos
+    WHERE ($1::text IS NULL OR local_id=$1) AND estado<>'prueba'`,
+    [local],
+  );
+  return new Map(rows.map((r) => [r.local_id, r]));
+}
+function libre(contrato, cap, ocupado) {
+  return contrato?.suspendido ? 0 : Math.max(0, (contrato?.habilitado ?? cap) - ocupado);
+}
+
 // Una compra mixta puede financiar su propio crédito. El excedente del canje
 // solo queda disponible para otros turnos cuando se confirma la operación.
 async function ocupacion(tx, fecha, local, excluir = null) {
@@ -71,7 +88,8 @@ async function ocupacion(tx, fecha, local, excluir = null) {
       SUM(GREATEST(neto,0)) FILTER (WHERE estado='approve') AS reservado
     FROM (
       SELECT local_id,estado,(detalle->>'credito')::bigint - (detalle->>'used')::bigint AS neto
-      FROM piloto.feria_turnos WHERE ($1::text IS NULL OR local_id=$1) AND
+      FROM piloto.feria_turnos t WHERE ($1::text IS NULL OR local_id=$1) AND
+        t.numero>coalesce((SELECT desde_turno FROM piloto.feria_contratos c WHERE c.local_id=t.local_id),0) AND
         ((estado='ok' AND periodo=$2) OR
          (estado='approve' AND vence>$3 AND numero IS DISTINCT FROM $4::int))
     ) movimientos
@@ -95,7 +113,8 @@ export async function cupos(tx, fecha, local = null, excluir = null) {
   const mes = periodo(fecha);
   const lista = await contratos(tx, mes, local);
   const ocupado = await ocupacion(tx, fecha, local, excluir);
-  return (id) => Math.max(0, vigente(lista, id, mes).cap - ocupado(id).total);
+  const gestion = await limites(tx, local);
+  return (id) => libre(gestion.get(id), vigente(lista, id, mes).cap, ocupado(id).total);
 }
 export async function exigirCupo(tx, fecha, id, credito, excluir, used = 0) {
   if (credito <= used) return;
@@ -108,6 +127,7 @@ export async function exigirCupo(tx, fecha, id, credito, excluir, used = 0) {
 }
 
 export async function cambiarPlan(tx, fecha, id, accion) {
+  exigir(!(await limites(tx, id)).has(id), 409, 'Programá el cambio del próximo mes en Cobros.');
   const mes = periodo(fecha);
   const nuevo = planes.find((p) => p.id === accion.plan);
   exigir(nuevo, 400, 'Elegí un plan válido.');
@@ -130,6 +150,12 @@ export async function cambiarPlan(tx, fecha, id, accion) {
     SET plan=excluded.plan,cupo=excluded.cupo,tarifa=excluded.tarifa`,
     [id, mes, nuevo.id, nuevo.cap, nuevo.fee],
   );
+  const version = await tx.query(
+    `UPDATE piloto.feria_contratos SET version=version+1
+    WHERE local_id=$1 AND proxima_revision IS NULL RETURNING version`,
+    [id],
+  );
+  exigir(version.rows.length, 409, 'Cancelá el inicio programado en Cobros antes de cambiar de plan.');
   return [id, mes, actual.id, nuevo.id].join(' ');
 }
 
@@ -139,7 +165,8 @@ async function promocionesUsadas(tx, mes, local) {
   const { rows } = await tx.query(
     `SELECT periodo,local_id,COALESCE(detalle->>'offerId','feria') AS id,detalle->>'promo' AS titulo,
       COUNT(*) AS cantidad,SUM((detalle->>'used')::bigint) AS consumido
-    FROM piloto.feria_turnos WHERE estado='ok' AND periodo<=$1
+    FROM piloto.feria_turnos t WHERE estado='ok' AND periodo<=$1
+      AND numero>coalesce((SELECT desde_turno FROM piloto.feria_cuotas c WHERE c.local_id=t.local_id AND c.periodo=t.periodo),0)
       AND ($2::text IS NULL OR local_id=$2) AND detalle->>'promo'<>''
     GROUP BY periodo,local_id,id,titulo
     ORDER BY cantidad DESC,titulo,id`,
@@ -162,6 +189,22 @@ async function promocionesUsadas(tx, mes, local) {
 export async function mensual(tx, shops, fecha, local = null) {
   const mes = periodo(fecha);
   const lista = await contratos(tx, mes, local);
+  const gestion = await limites(tx, local);
+  const facturado = (
+    await tx.query(
+      `SELECT c.local_id,c.periodo,c.inicial,c.tarifa,c.cupo,c.importe,c.abonado,c.desde_turno,
+    coalesce(f.saldo_favor,c.saldo_favor) AS saldo_favor
+    FROM piloto.feria_cuotas c LEFT JOIN piloto.feria_cierres f ON f.ref=c.ref
+    WHERE ($1::text IS NULL OR c.local_id=$1)`,
+      [local],
+    )
+  ).rows;
+  const ordenes = new Map(facturado.map((c) => [c.periodo + c.local_id, c]));
+  const inicioCobro = new Map();
+  for (const c of facturado) {
+    if (!inicioCobro.has(c.local_id) || c.periodo < inicioCobro.get(c.local_id))
+      inicioCobro.set(c.local_id, c.periodo);
+  }
   // Un visitante cuenta una vez por puesto y mes, aunque vuelva en distintas ediciones.
   const { rows } = await tx.query(
     `SELECT periodo,local_id,COUNT(*) AS customers,
@@ -171,7 +214,8 @@ export async function mensual(tx, shops, fecha, local = null) {
       SELECT periodo,local_id,cliente_id,COUNT(*) AS visitas,
         SUM((detalle->>'paid')::bigint) AS pago, SUM((detalle->>'credito')::bigint) AS emitido,
         SUM((detalle->>'used')::bigint) AS canje
-      FROM piloto.feria_turnos WHERE estado='ok' AND periodo<=$1
+      FROM piloto.feria_turnos t WHERE estado='ok' AND periodo<=$1
+        AND numero>coalesce((SELECT desde_turno FROM piloto.feria_cuotas c WHERE c.local_id=t.local_id AND c.periodo=t.periodo),0)
         AND ($2::text IS NULL OR local_id=$2) GROUP BY periodo,local_id,cliente_id
     ) por_persona GROUP BY periodo,local_id`,
     [mes, local],
@@ -194,8 +238,14 @@ export async function mensual(tx, shops, fecha, local = null) {
     shops.flatMap(({ name }, i) => {
       const id = 'p' + no(i);
       if (local && id !== local) return [];
-      const { id: plan, cap, fee } = vigente(lista, id, period);
+      const planVigente = vigente(lista, id, period);
       const r = resumen.get(period + id);
+      const contrato = gestion.get(id);
+      const orden = ordenes.get(period + id);
+      const gestionado = !!contrato && period >= inicioCobro.get(id);
+      const { id: plan } = planVigente;
+      const cap = gestionado && !orden ? 0 : planVigente.cap;
+      const fee = gestionado && !orden ? 0 : planVigente.fee;
       const issued = Number(r?.emitido ?? 0),
         used = Number(r?.canje ?? 0),
         capacity = cap + used,
@@ -204,12 +254,31 @@ export async function mensual(tx, shops, fecha, local = null) {
         promos = promociones.get(period + id) ?? [];
       // La cuota incluye el cupo del mes. Solo al agotarlo se empiezan a reutilizar
       // los canjes. Una reserva sin confirmar no genera consumo ni descuento.
-      const reused = Math.max(0, issued - cap);
-      const discount = Math.max(0, used - reused);
+      const { reused, discount } = liquidarCanjes(cap, issued, used);
       const first = fee + cap;
-      const renovacion = vigente(lista, id, siguiente);
-      const renewalPrice = renovacion.fee + renovacion.cap;
-      const carryIn = saldos.get(id) ?? 0;
+      const proxima = ordenes.get(siguiente + id);
+      // Un alta posterior a una baja no fue una renovación. Los meses sin
+      // servicio no crean obligaciones. El saldo retenido se imputa al reactivar.
+      const renueva =
+        period === mes
+          ? contrato?.estado === 'activo' &&
+            contrato.programado !== 'baja' &&
+            orden &&
+            Number(orden.abonado) >= Number(orden.importe)
+          : proxima && !proxima.inicial;
+      const cambio = period === mes ? contrato?.programado : null;
+      const renovacion = planes.find((p) => p.id === cambio) ?? vigente(lista, id, siguiente);
+      const renewalPrice =
+        gestionado && !renueva
+          ? 0
+          : gestionado && period !== mes
+            ? proxima.tarifa + proxima.cupo
+            : renovacion.fee + renovacion.cap;
+      const carryIn = orden
+        ? Number(orden.saldo_favor)
+        : gestionado && period === mes
+          ? Number(contrato.remanente)
+          : (saldos.get(id) ?? 0);
       const due = renewalPrice - discount - carryIn;
       const carryOut = Math.max(0, -due);
       saldos.set(id, carryOut);
@@ -235,7 +304,8 @@ export async function mensual(tx, shops, fecha, local = null) {
           carryIn,
           carryOut,
           due,
-          ...(period === mes && { quota: Math.max(0, remaining - reserved) }),
+          ...(gestionado && { managed: true, sinRenovacion: !renueva, corte: !!orden?.desde_turno }),
+          ...(period === mes && { quota: libre(contrato, cap, issued - used + reserved) }),
           paid: Number(r?.pago ?? 0),
           visits: Number(r?.visitas ?? 0),
           customers: Number(r?.customers ?? 0),

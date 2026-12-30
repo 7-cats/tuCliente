@@ -1,5 +1,6 @@
 import { abrirBase } from '../server/db.mjs';
 import { instalar } from '../feria/backend.mjs';
+import { revisarCobros } from '../feria/cobros.mjs';
 import { crearGoogle } from '../feria/google.mjs';
 import { servidor } from '../feria/piloto.mjs';
 import { leerConfiguracion } from './config.mjs';
@@ -26,6 +27,14 @@ async function iniciar() {
     );
     process.exit(1);
   }
+  await revisarCobros(db);
+  let revision;
+  const ciclos = setInterval(() => {
+    if (revision) return;
+    revision = revisarCobros(db)
+      .catch((e) => console.error('No se pudo revisar el ciclo de membresías.', e.code || e.name))
+      .finally(() => { revision = null; });
+  }, 60000).unref();
   const app = servidor(db, null, { host, secure: true, google });
   const datos = { solicitudes: 0, errores5xx: 0, lentas: 0 };
   app.prependListener('request', (req, res) => {
@@ -44,8 +53,10 @@ async function iniciar() {
   await new Promise((ok, fail) => app.once('error', fail).listen(3000, '0.0.0.0', ok));
   console.log('API de feria disponible para ' + host);
   function stop() {
+    clearInterval(ciclos);
     setTimeout(() => process.exit(1), 15000).unref();
     app.close(async () => {
+      await revision;
       await db.close();
       process.exit(0);
     });

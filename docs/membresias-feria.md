@@ -1,6 +1,6 @@
 # Membresías de la feria
 
-Para el seguimiento de pagos, consultá el [diseño de la cuenta corriente](cobros-membresias.md) y la [maqueta interactiva de cobros](cobros-membresias.html). Son una propuesta para la próxima etapa.
+Para activar una cuenta y registrar pagos de ensayo, consultá [Cobros y cuenta corriente](cobros-membresias.md).
 
 El piloto simula el abono y la renovación de cada puesto. El cliente recibe **el 5% de lo que paga en dinero** en compras adheridas. Seven Cats cobra una tarifa fija por plan en la simulación. La aplicación no genera facturas, débitos ni transferencias.
 
@@ -30,9 +30,9 @@ Los 15 puestos comienzan con Inicial. La tarifa incluye una base de $4.500 más 
 ## Qué puede hacer cada rol
 
 - **Caja** atiende turnos, muestra el QR, carga importes y verifica resultados. Si una propuesta excede el cupo, se bloquea el envío antes de prometer crédito al visitante.
-- **Responsable** entra en Caja. En **Administración** puede ver el reporte de su puesto, elegir otro mes y gestionar las promociones. El plan se identifica por nombre. No se muestran tarifas ni liquidaciones. Puede volver a caja sin perder el importe que estaba escribiendo.
+- **Responsable** entra en Caja. En **Administración** puede ver el reporte de su puesto, elegir otro mes y gestionar las promociones. El plan se identifica por nombre. En **Mi membresía** puede consultar las cuotas de su comercio, informar un pago, reclamar una diferencia y descargar la constancia. Puede volver a caja sin perder el importe que estaba escribiendo.
 - **Organización** gestiona ediciones, puestos y carteles. Consulta cantidades de operaciones y visitas. Antes de abrir conviene comprobar la devolución del 5% en **Aporte de prueba**. Se conserva la tasa que ya tuviera una instalación existente.
-- **Superadmin** usa el [acceso privado de Seven Cats](superadmin-feria.md). En **Reportes** puede comparar todos los puestos, elegir un mes, ver el detalle de cada comercio y descargar el CSV. Solo esta cuenta puede ver las liquidaciones o modificar planes. En **Feria** también tiene acceso a las operaciones del evento.
+- **Superadmin** usa el [acceso privado de Seven Cats](superadmin-feria.md). En **Reportes** puede comparar todos los puestos, elegir un mes, ver el detalle de cada comercio y descargar el CSV. En **Cobros** habilita la cuenta corriente por puesto, registra pagos y programa cambios de plan y bajas. En **Feria** también tiene acceso a las operaciones del evento.
 - **Visitante** puede ver si el puesto agotó el cupo. Podrá canjear promociones o usar sellos en una compra con pago parcial si esos mismos sellos cubren el crédito a emitir.
 
 ### Qué se mide
@@ -66,7 +66,7 @@ Por ejemplo, Tierra Roja tiene el plan Inicial de $10.000, que incluye 1.000 cr�
 
 El visitante conserva $375. Entre ambos puestos la renovación estimada suma $19.500. Un comercio Inicial sin ventas, canjes ni saldo a favor renueva por $10.000. Si solo recibe $7.000 en sellos, paga $3.000. Si recibe $12.000 y no reutiliza ningún canje, la renovación queda cubierta y le quedan $2.000 a favor. La siguiente cuota baja a $8.000 si mantiene el mismo plan y no recibe nuevos canjes.
 
-El CSV de Superadmin separa canjes recibidos, reutilizados, descuento, monto a pagar y saldo a favor. El cupo vencido se muestra al cerrar el mes. La [propuesta de cobranzas](cobros-membresias.md) distingue el descuento por canjes de los pagos aplicados a una orden. El piloto no ejecuta cobros ni transferencias.
+El CSV de Superadmin separa canjes recibidos, reutilizados, descuento, monto a pagar y saldo a favor. El cupo vencido se muestra al cerrar el mes. La [cuenta corriente](cobros-membresias.md) distingue el descuento por canjes de los pagos aplicados a una orden. El piloto no ejecuta cobros ni transferencias.
 
 ## Actualización de una feria en curso
 

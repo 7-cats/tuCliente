@@ -531,14 +531,18 @@ function Stats({ s, ed, choose, send, modal }) {
                   )}
                   {ed === s.ed && !s.closed && (
                     <td>
-                      <button
-                        className="tag"
-                        onClick={() =>
-                          send({ kind: 'active', i: r.i }, r.active ? 'Puesto en pausa' : 'Puesto habilitado')
-                        }
-                      >
-                        {r.active ? 'Pausar' : 'Activar'}
-                      </button>
+                      {s.shops[r.i].unavailable ? (
+                        <small>En pausa · Consultá a Seven Cats</small>
+                      ) : (
+                        <button
+                          className="tag"
+                          onClick={() =>
+                            send({ kind: 'active', i: r.i }, r.active ? 'Puesto en pausa' : 'Puesto habilitado')
+                          }
+                        >
+                          {r.active ? 'Pausar' : 'Activar'}
+                        </button>
+                      )}
                     </td>
                   )}
                 </tr>

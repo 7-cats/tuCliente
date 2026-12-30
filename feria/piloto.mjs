@@ -74,6 +74,7 @@ export function servidor(
         '/api/sesion',
         '/api/feria',
         '/api/feria/foto',
+        '/api/feria/cobros',
         '/api/feria/invitado',
         ...feria.rutasAcceso,
       ].includes(url.pathname)

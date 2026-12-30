@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Icon, Seal } from '../src/components/Icon';
 import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
 import { Membresias } from './Membresias';
+import { Cobros } from './Cobros';
 import { SelectorSellos } from './SelectorSellos';
 import { Acceso, Credenciales } from './Acceso';
 import { AlertaTurnos } from './AlertaTurnos';
@@ -207,10 +208,17 @@ function Turno({ s, q, send, blocked }) {
 function Puesto({ s, send, show, offline, busy }) {
   const [picked, pick] = useState(null);
   const responsable = s.role === 'Responsable';
-  const [admin, verAdmin] = useState(() => responsable && location.hash === '#administracion');
+  const [admin, verAdmin] = useState(
+    () => responsable && ['#administracion', '#membresia'].includes(location.hash),
+  );
+  const [cuotas, verCuotas] = useState(() => location.hash === '#membresia');
   function administrar(abrir) {
-    history.replaceState(null, '', abrir ? '#administracion' : location.pathname);
+    history.replaceState(null, '', abrir ? (cuotas ? '#membresia' : '#administracion') : location.pathname);
     verAdmin(abrir);
+  }
+  function membresia(abrir) {
+    history.replaceState(null, '', abrir ? '#membresia' : '#administracion');
+    verCuotas(abrir);
   }
   const q = s.queue.find((t) => t.id === picked) || s.queue[0],
     p = s.shops[s.i];
@@ -246,16 +254,30 @@ function Puesto({ s, send, show, offline, busy }) {
               Volver a caja <Icon name="arrowRight" />
             </button>
           )}
-          <Membresias s={s} send={send} />
-          <section className="card">
-            <BeneficiosPuesto
-              p={p}
-              i={s.i}
-              cerrado={s.closed || offline || busy}
-              ocupado={!!s.queue.length}
-              editar={(b) => show('offer', b)}
-            />
-          </section>
+          <div className="workViews" role="navigation" aria-label="Administración del comercio">
+            <button aria-pressed={!cuotas} onClick={() => membresia(false)}>
+              Reporte y promos
+            </button>
+            <button aria-pressed={cuotas} onClick={() => membresia(true)}>
+              Mi membresía
+            </button>
+          </div>
+          {cuotas ? (
+            <Cobros s={s} api={api} />
+          ) : (
+            <>
+              <Membresias s={s} send={send} />
+              <section className="card">
+                <BeneficiosPuesto
+                  p={p}
+                  i={s.i}
+                  cerrado={s.closed || offline || busy}
+                  ocupado={!!s.queue.length}
+                  editar={(b) => show('offer', b)}
+                />
+              </section>
+            </>
+          )}
         </section>
       )}
       {/* Conservar el sonido y el importe que se estaba cargando al consultar el informe. */}
@@ -305,8 +327,12 @@ function Puesto({ s, send, show, offline, busy }) {
   );
 }
 function Administracion({ s, choose, send, modal }) {
-  const [feria, verFeria] = useState(false);
   const red = s.role === 'Superadmin';
+  const [vista, elegir] = useState(() => (location.hash === '#cobros' ? 'cobros' : 'reportes'));
+  function cambiar(val) {
+    history.replaceState(null, '', val === 'cobros' ? '#cobros' : location.pathname);
+    elegir(val);
+  }
   return (
     <div className="stack">
       {red && (
@@ -318,17 +344,22 @@ function Administracion({ s, choose, send, modal }) {
             </div>
             <Icon name="network" size={35} />
           </header>
-          <div role="navigation" className="workViews" aria-label="Secciones de Seven Cats">
-            <button aria-pressed={!feria} onClick={() => verFeria(false)}>
+          <div role="navigation" className="workViews networkViews" aria-label="Secciones de Seven Cats">
+            <button aria-pressed={vista === 'reportes'} onClick={() => cambiar('reportes')}>
               <Icon name="trend" /> Reportes
             </button>
-            <button aria-pressed={feria} onClick={() => verFeria(true)}>
+            <button aria-pressed={vista === 'cobros'} onClick={() => cambiar('cobros')}>
+              <Icon name="wallet" /> Cobros
+            </button>
+            <button aria-pressed={vista === 'feria'} onClick={() => cambiar('feria')}>
               <Icon name="store" /> Feria
             </button>
           </div>
         </>
       )}
-      {red && !feria ? (
+      {red && vista === 'cobros' ? (
+        <Cobros s={s} api={api} />
+      ) : red && vista === 'reportes' ? (
         <Membresias s={s} send={send} />
       ) : (
         <Stats s={s} ed={s.summary.ed} choose={choose} send={send} modal={modal} />
@@ -596,7 +627,7 @@ function App() {
                   onClick={() =>
                     run(async () => {
                       await api('salir', {});
-                      if (location.hash === '#administracion')
+                      if (['#administracion', '#membresia', '#cobros'].includes(location.hash))
                         history.replaceState(null, '', location.pathname);
                       hide();
                       set(null);

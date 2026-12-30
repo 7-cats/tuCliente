@@ -229,6 +229,10 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
       if (req.method === 'GET' && url.pathname === '/api/sesion') return send(200, cuenta(actor));
       const ruta = url.pathname, metodo = req.method;
       if (feria) {
+        if (ruta === '/api/feria/cobros' && ['GET', 'POST'].includes(metodo)) {
+          const datos = metodo === 'POST' ? await json(req) : null;
+          return send(200, await feria.cobros({ db, actor, datos, reloj }));
+        }
         if (ruta === '/api/feria/foto' && metodo === 'GET') {
           const { datos, etag } = await feria.foto(db, actor, url.searchParams, req.headers['if-none-match']);
           res.writeHead(datos ? 200 : 304, {
@@ -236,7 +240,7 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
           });
           return res.end(datos);
         }
-        exigir(ruta === '/api/feria' && ['GET','POST'].includes(metodo), 404, 'Operación fuera de la feria.');
+        exigir(ruta === '/api/feria' && ['GET', 'POST'].includes(metodo), 404, 'Operación fuera de la feria.');
         const datos = metodo === 'POST' ? await json(req, !!actor.local_id && actor.gestiona_promociones) : null;
         const estado = await feria.atender({ db, actor, datos, reloj, acreditar, ed: url.searchParams.get('ed') });
         if (metodo === 'GET') estado.cuenta = feria.perfil(actor, token);

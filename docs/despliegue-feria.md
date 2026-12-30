@@ -2,6 +2,10 @@
 
 **Cada push a `main`, incluido un merge, inicia el despliegue de la feria en [tucliente.sevencats.com.ar](https://tucliente.sevencats.com.ar/).** El piloto admite 15 puestos, invitados sin registro y sellos de prueba. Usar datos ficticios. La aplicación no cobra ni transfiere dinero.
 
+**Migración de cobros.** Hacé la copia previa y verificá su restauración. El arranque crea las tablas de membresías en el esquema `piloto` y conserva accesos, ventas y billeteras. Los puestos sin contrato quedan en prueba. Confirmá con Superadmin que aparezcan 15 cuentas en **Cobros** y con un responsable que **Administración → Mi membresía** muestre únicamente su puesto. Evitá activar puestos operativos para probar el despliegue. El alta inmediata genera una cuota y pausa el programa hasta cubrirla.
+
+La API revisa vencimientos al iniciar, cada minuto y al operar. Verificá que el reloj esté sincronizado. No hay que configurar tareas externas ni credenciales bancarias. Los controles de restauración comparan también cuotas, contratos, cierres, pagos, eventos y gestiones. Una copia anterior al cambio sigue siendo verificable. Consultá la [guía de cobranzas](cobros-membresias.md) para el ensayo separado.
+
 | Tarea | Procedimiento |
 |---|---|
 | Publicar una actualización | Revisar el cambio y seguir el paso 1. |

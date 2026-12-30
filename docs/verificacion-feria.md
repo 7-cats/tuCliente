@@ -1,5 +1,11 @@
 # Verificación local de la entrega
 
+## Cobros de membresías · 30 de diciembre de 2026
+
+- En Chrome, `python -B feria/cobros.test.py` verifica inicio programado y cancelación, activación, reclamo y respuesta, aviso del responsable, transferencia por CSV de ensayo, saldo parcial, segundo pago, habilitación del puesto y descarga de constancia. Comprueba permisos de Caja y Organización y separación entre dos responsables.
+- `node --test server/tests/cobros-feria.test.mjs` reproduce los cortes de Buenos Aires, el ejemplo de Tierra Roja, las pausas sin pérdida de sellos, el cambio de plan y la baja. También cubre centavos, pagos simultáneos, reintentos, revisión, reversión, saldo a favor, recuperación en disco y meses sin acumular nuevas cuotas en mora.
+- La prueba HTTPS de `deploy/ci/ensayo.sh` registra un cobro de $10.000 en PostgreSQL 17, repite la solicitud y comprueba que se aplicó una sola vez. Se verificaron la restauración en otra base y la persistencia tras reiniciar la API. El ensayo de carga separado completó 270 operaciones con 135 canjes. Todos los importes son ficticios.
+
 ## Cuota mensual y vencimiento del cupo · 30 de diciembre de 2026
 
 El [cálculo vigente](membresias-feria.md) reemplaza las estimaciones anteriores por reposición. Se probó que un plan de $10.000 con $5.000 de cupo y $2.000 en canjes renueva por $8.000, $9.000 o $10.000 si otorgó $4.000, $6.000 o $7.000 respectivamente. El cupo base sin usar vence. El cliente conserva sus sellos y su crédito parcial. Los descuentos y el cupo vencido se distinguen en la liquidación de Superadmin y su CSV. El piloto sigue sin cobrar dinero.

@@ -40,6 +40,8 @@ El servidor valida la cantidad y el saldo y rechaza cambios hechos por caja. Al 
 
 En **Beneficios de la feria**, tocá **Con mis sellos** para ver lo que ya podés canjear. La imagen muestra el avance y el texto indica cuánto crédito falta, incluso si todavía no completaste otro sello.
 
+Para probar cobranzas con dos dispositivos, elegí un puesto de ensayo en **Superadmin → Cobros**. El alta inmediata pausa sus operaciones hasta cubrir la primera cuota. También podés programarla para el próximo mes. Con la cuenta de responsable entrá en **Administración → Mi membresía** y usá **Informar pago**. En Superadmin verificá el aviso y registrá una transferencia ficticia. Revisá el saldo en ambos dispositivos y la constancia cuando se complete la cuota. Consultá la [guía de cobranzas](../docs/cobros-membresias.md) antes del alta.
+
 El responsable puede pasar de **Caja** a **Administración** para consultar su plan, créditos otorgados y consumidos, promociones aprovechadas y clientes recurrentes. Cada canje confirmado aumenta el cupo disponible del puesto por el resto del mes. Se utiliza primero el cupo del plan. Al cierre, ese cupo vence y los canjes sin reutilizar descuentan la siguiente cuota. Seven Cats gestiona planes y descarga el CSV en **Reportes** con la cuenta Superadmin. El [detalle de las membresías](../docs/membresias-feria.md) explica las cifras. La simulación no genera débitos ni transferencias.
 
 ## Avisos de caja
