@@ -170,7 +170,7 @@ def probar_beneficios(browser, datos, visitante, caja, errores):
         if os.getenv('FERIA_PREVIEW'):
             p.screenshot(path=str(Path(os.environ['FERIA_PREVIEW']) / (nombre + '.png')))
 
-    caja.locator('input[inputmode=decimal]').fill('60.000')
+    caja.locator('input[inputmode=decimal]').fill('54.000')
     click(caja, 'Pedir confirmación')
     click(visitante, 'Confirmar compra')
     ver(visitante, '$200 de $500')
@@ -204,6 +204,7 @@ def probar_beneficios(browser, datos, visitante, caja, errores):
       }
       return c.toDataURL('image/png').split(',')[1];
     }"""))
+    click(puesto, 'Administración')
     click(puesto, 'Agregar beneficio')
     puesto.get_by_label('Nombre', exact=True).fill('Pulsera de hilo')
     puesto.get_by_label('Precio en sellos').fill('2')
@@ -244,6 +245,10 @@ def probar_beneficios(browser, datos, visitante, caja, errores):
     assert not visitante.locator('.pager').count()
     ver(visitante, '$200 de $500')
     verificar(visitante, 'billetera-3-sellos')
+    puesto.locator('.membership-ranking').get_by_text('Pulsera de hilo',exact=True).wait_for()
+    verificar(puesto, 'canjes-promociones')
+    if os.getenv('FERIA_PREVIEW'):
+        puesto.screenshot(path=str(Path(os.environ['FERIA_PREVIEW']) / 'reporte-con-canje.png'),full_page=True)
     puesto.get_by_role('button', name='Editar beneficio Pulsera de hilo').click()
     click(puesto, 'Quitar foto')
     puesto.get_by_label('Publicado en el catálogo').uncheck()

@@ -1,4 +1,5 @@
 import json
+import re
 import secrets
 import tempfile
 import unittest
@@ -16,14 +17,22 @@ class Rotacion(unittest.TestCase):
         self.archivo = self.dir / 'staff_hashes'
         self.tarjetas = self.dir / 'Accesos.html'
         self.clave = secrets.token_urlsafe(24)
-        self.antes = {'p01r': sha256(self.clave.encode()).hexdigest(),
-                      'p01c': secrets.token_hex(32), 'organizacion': secrets.token_hex(32)}
+        self.claves = {k: secrets.token_urlsafe(24) for k in rotar.PERSONAL}
+        self.claves['p01r'] = self.clave
+        self.antes = {k: sha256(v.encode()).hexdigest() for k, v in self.claves.items()}
         self.archivo.write_text(json.dumps(self.antes))
         self.archivo.chmod(0o444)
-        self.caja = '<section><b>Caja</b><br>01 · Tierra Roja</section>'
-        self.tarjetas.write_text('<section><b>Responsable</b><br>01 · Tierra Roja<br>'
-                                 f'<a href="/#acceso={self.clave}">QR</a><code>{self.clave}</code></section>' + self.caja)
+        def tarjeta(cuenta, rol, nombre):
+            clave = self.claves[cuenta]
+            return (f'<section><b>{rol}</b><br>{nombre}<br>'
+                    f'<a href="/#acceso={clave}">QR</a><code>{clave}</code></section>')
+        self.caja = tarjeta('p01c', 'Caja', '01 · Tierra Roja')
+        self.tarjetas.write_text(tarjeta('p01r', 'Responsable', '01 · Tierra Roja') + self.caja
+                                 + tarjeta('organizacion', 'Organización', 'Organización')
+                                 + tarjeta('p15c', 'Caja', '15 · Prueba'))
         self.tarjetas.chmod(0o600)
+        self.interna = self.dir / 'Superadmin.html'
+        self.interna.write_text(tarjeta('superadmin', 'Superadmin', 'Seven Cats'))
         self.db = self.antes.copy()
 
     def cambiar(self, puesto, antes, despues):
@@ -50,11 +59,62 @@ class Rotacion(unittest.TestCase):
             raise TimeoutError()
         with self.assertRaises(TimeoutError):
             rotar.rotar(self.dir, '01', lambda: self.db, fallo)
+        # También se puede terminar una rotación iniciada por la versión anterior.
+        pendiente = self.dir / '.rotacion.json'
+        plan = json.loads(pendiente.read_text())
+        plan['puesto'] = plan.pop('cuenta')[1:3]
+        pendiente.write_text(json.dumps(plan))
         with self.assertRaises(ValueError):
             rotar.rotar(self.dir, '01', lambda: self.db, fallo)
+        with self.assertRaises(ValueError):
+            rotar.recuperar(self.dir, 'p01c', lambda: self.db, fallo, True)
         rotar.rotar(self.dir, '01', lambda: self.db, fallo, True)
         self.assertEqual(json.loads(self.archivo.read_text()), self.db)
+        self.assertFalse(pendiente.exists())
+
+    def test_recuperar_personal_sin_mezclar_tarjetas(self):
+        for cuenta in ('p15c', 'organizacion', 'superadmin', 'p01c', 'p01r', 'superadmin', 'p01c'):
+            interna = cuenta == 'superadmin'
+            destino, otra = (self.interna, self.tarjetas) if interna else (self.tarjetas, self.interna)
+            previa, intocable = destino.read_text(), otra.read_text()
+            def cambiar(usuario, antes, despues):
+                self.assertEqual(usuario, cuenta)
+                self.assertEqual(antes, self.db)
+                self.assertEqual([k for k in antes if antes[k] != despues[k]], [cuenta])
+                self.db = despues.copy()
+            rotar.recuperar(self.dir, cuenta, lambda: self.db, cambiar)
+            html = destino.read_text()
+            self.assertEqual(destino.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(otra.read_text(), intocable)
+            self.assertNotIn(self.claves[cuenta], html)
+            self.assertIn('Usuario ' + cuenta, html)
+            nueva, = set(re.findall('<code>(.*?)</code>', html)) - set(re.findall('<code>(.*?)</code>', previa))
+            self.assertEqual(sha256(nueva.encode()).hexdigest(), self.db[cuenta])
+            self.assertNotIn(nueva, intocable)
+            self.claves[cuenta] = nueva
+
+    def test_superadmin_provisionado_y_reanudacion(self):
+        clave = self.claves['superadmin']
+        self.interna.write_text('<h1>Seven Cats · Superadmin</h1>'
+                                f'<a href="/#acceso={clave}">Abrir</a><code>{clave}</code>')
+        def fallo(usuario, antes, despues):
+            self.db = despues.copy()
+            raise TimeoutError()
+        with self.assertRaises(TimeoutError):
+            rotar.recuperar(self.dir, 'superadmin', lambda: self.db, fallo)
+        with self.assertRaises(ValueError):
+            rotar.recuperar(self.dir, 'organizacion', lambda: self.db, fallo, True)
+        rotar.recuperar(self.dir, 'superadmin', lambda: self.db, fallo, True)
+        self.assertNotIn(clave, self.interna.read_text())
+        self.assertNotIn('#acceso=', self.interna.read_text())
+
+    def test_rechaza_clientes_y_tarjeta_desfasada(self):
+        self.tarjetas.write_text(self.tarjetas.read_text().replace(self.claves['p01c'], self.clave))
+        for usuario in ('v1', 'p00r', 'p16r', 'p01', 'admin', 'p01c'):
+            with self.assertRaises(ValueError):
+                rotar.recuperar(self.dir, usuario, lambda: self.db, self.cambiar)
         self.assertFalse((self.dir / '.rotacion.json').exists())
+        self.assertEqual(self.db, self.antes)
 
     def test_rechaza_desfase_o_rol_invalido(self):
         for p in ['00', '16', 'p01c', 'organizacion', '1']:
@@ -73,7 +133,11 @@ class Rotacion(unittest.TestCase):
         sql, valores = consultas[0]
         self.assertEqual(valores['cuenta'], 'p01r')
         self.assertIn('gestiona_promociones', sql)
-        self.assertIn('DELETE FROM piloto.sesiones', sql)
+        self.assertIn('AND habilitada AND dni IS NULL', sql)
+        for tabla in ('feria_cuentas', 'sesiones'):
+            borrar = sql.index(f"DELETE FROM piloto.{tabla} WHERE cuenta_id = :'modificada';")
+            self.assertLess(sql.index('RETURNING id AS modificada'), borrar)
+            self.assertLess(borrar, sql.index('COMMIT;'))
         self.assertNotIn(self.clave, sql)
 
     def test_bloqueo_publicacion(self):

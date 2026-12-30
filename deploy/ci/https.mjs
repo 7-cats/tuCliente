@@ -14,6 +14,9 @@ const claves = Array.from(
   (m) => m[1],
 );
 assert.equal(claves.length, 31);
+const privada = await readFile(join(carpeta, 'Superadmin.html'), 'utf8');
+const claveRed = privada.match(/#acceso=([a-zA-Z0-9_-]{32})/u)?.[1];
+assert.ok(claveRed && !cartas.includes(claveRed));
 function sesion() {
   const cookies = new Map();
   return async function llamar(path, body, status = 200, origin = 'https://feria.test') {
@@ -67,14 +70,15 @@ function sesion() {
 const v = sesion(),
   a = sesion(),
   b = sesion(),
-  org = sesion();
+  org = sesion(),
+  red = sesion();
 const html = await v('/');
 assert.equal(await v('/deploy-revision.txt'), revision + '\n');
 assert.equal(await v('/healthz'), 'ok\n');
 assert.ok(html.includes('/feria.js') && !html.includes('#acceso='));
 assert.ok((await v('/feria.js')).includes('feria/invitado'));
 assert.equal((await v('/health/ready')).ok, true);
-for (const path of ['/Accesos.html', '/feria.env', '/api/feria/alta', '/.env', '/staff_hashes'])
+for (const path of ['/Accesos.html', '/Superadmin.html', '/feria.env', '/api/feria/alta', '/.env', '/staff_hashes'])
   await v(path, null, 404);
 await v('/api/feria', null, 401);
 await v('/api/feria/invitado', {}, 403, 'https://otra.test');
@@ -82,6 +86,21 @@ await v('/api/feria/invitado', {});
 await a('/api/ingresar', { clave: claves[2] });
 await b('/api/ingresar', { clave: claves[4] });
 await org('/api/ingresar', { clave: claves[0] });
+await red('/api/ingresar', { clave: claveRed });
+assert.equal((await org('/api/feria')).monthly, undefined);
+const inicioRed = await red('/api/feria');
+assert.equal(inicioRed.role, 'Superadmin');
+assert.equal(inicioRed.cuenta.usuario, 'superadmin');
+assert.equal(inicioRed.cuenta.tienePassword, false);
+const accesoRed = { usuario: inicioRed.cuenta.usuario, password: randomBytes(24).toString('base64url') };
+await red('/api/feria/credenciales', { ...accesoRed, referencia: inicioRed.cuenta.referencia });
+await red('/api/salir', {});
+await red('/api/ingresar', { clave: claveRed }, 401);
+await red('/api/feria/ingresar', accesoRed);
+const redActivada = await red('/api/feria');
+assert.equal(redActivada.role, 'Superadmin');
+assert.equal(redActivada.cuenta.tienePassword, true);
+await org('/api/feria', {kind:'plan',ed:1,i:0,plan:'feria'},403);
 assert.equal((await v('/api/feria')).guest, true);
 assert.equal((await a('/api/feria')).role, 'Caja');
 async function compra(visitante, i, caja, price, n) {
@@ -103,7 +122,7 @@ async function compra(visitante, i, caja, price, n) {
 // La compra inicial pertenece al invitado. Al registrarse conserva también el crédito parcial.
 await compra(v, 0, a, 1200000, 0);
 const antes = await v('/api/feria');
-assert.equal(antes.credit, 54000);
+assert.equal(antes.credit, 60000);
 assert.ok(antes.billetera);
 const cuenta = { email: 'visitante@example.test', password: randomBytes(20).toString('base64url') };
 await v('/api/feria/registrar', { ...cuenta, billetera: antes.billetera });
@@ -120,10 +139,36 @@ for (const navegador of [v, otro]) {
 }
 // En el otro navegador la cuenta sin DNI canjea un sello y suma por el importe que paga.
 await compra(otro, 1, b, 600000, 1);
-assert.equal((await otro('/api/feria')).credit, 28750);
-assert.equal((await v('/api/feria')).credit, 28750);
-const { summary } = await org('/api/feria');
-assert.equal(summary.fee, 8750);
+assert.equal((await otro('/api/feria')).credit, 37500);
+assert.equal((await v('/api/feria')).credit, 37500);
+const { summary, monthly } = await red('/api/feria');
+assert.equal(monthly.rows[0].due, 1000000);
+assert.equal(monthly.rows[1].due, 950000);
+assert.equal(monthly.rows[1].discount, 50000);
+assert.equal(monthly.rows[1].quota, 522500);
+assert.equal(monthly.rows[0].quota, 440000);
+assert.equal(summary.fee, 0);
 assert.equal(summary.rows[0].neto, 60000);
 assert.equal(summary.rows[1].neto, -22500);
+const responsable = sesion();
+await responsable('/api/ingresar', { clave: claves[1] });
+const cuentaCorriente = '/api/feria/cobros';
+for (const perfil of [a, org, v]) await perfil(cuentaCorriente, null, 403);
+function gestion(panel, kind, valores = {}) {
+  const { version, orders } = panel.rows[0];
+  return { i: 0, version, ref: orders[0]?.ref ?? '', kind, requestId: randomBytes(16).toString('hex'), ...valores };
+}
+const alta = await red(cuentaCorriente, gestion(await red(cuentaCorriente), 'activate'));
+assert.equal(alta.rows[0].suspended, true);
+const aviso = await responsable(cuentaCorriente, gestion(alta, 'report', { note: 'Pago de prueba' }));
+assert.equal(aviso.rows.length, 1);
+assert.equal(aviso.rows[0].orders[0].paid, 0);
+const pago = gestion(aviso, 'payment', { amount: 1000000, id: 'CI-VALIDA-01', date: aviso.today, observed: false });
+await red(cuentaCorriente, pago);
+await red(cuentaCorriente, pago);
+const [local] = (await responsable(cuentaCorriente)).rows;
+assert.equal(local.orders[0].paid, 1000000);
+assert.equal(local.suspended, false);
+assert.equal((await red('/api/feria')).monthly.rows[0].quota, 500000);
+console.log('Cobro verificado por HTTPS con permisos, aviso, alta y reintento de transferencia.');
 console.log('HTTPS verificado con CA de prueba, roles, registro del invitado, ingreso por correo, canje cruzado y saldos correctos.');

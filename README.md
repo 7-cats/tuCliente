@@ -6,7 +6,7 @@
 
 **Para probar por Wi-Fi**, ejecutá `npm ci` y `npm run feria` con Node 22. El visitante escanea el QR, elige cuántos sellos usar y envía el turno. Caja recibe el descuento, carga el total original y espera la aprobación. La parte pagada en dinero suma crédito automáticamente. Todas las operaciones son simuladas.
 
-[Guía de celulares](feria/PILOTO.md) · [Recorrido de cliente y caja para descargar](docs/tuCliente-dos-pantallas.html) · [Verificación](docs/verificacion-feria.md) · [Carga](docs/carga-feria.md) · [Copias y restauración](deploy/backup/README.md)
+[Usuarios y contraseñas](docs/usuarios-feria.md) · [Acceso interno de Seven Cats](docs/superadmin-feria.md) · [Membresías, cupos y renovación del piloto](docs/membresias-feria.md) · [Cobros y cuenta corriente](docs/cobros-membresias.md) · [Guía de celulares](feria/PILOTO.md) · [Recorrido de cliente y caja para descargar](docs/tuCliente-dos-pantallas.html) · [Verificación](docs/verificacion-feria.md) · [Carga](docs/carga-feria.md) · [Copias y restauración](deploy/backup/README.md)
 
 ## Otras versiones de tuCliente
 

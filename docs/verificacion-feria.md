@@ -1,5 +1,40 @@
 # Verificación local de la entrega
 
+## Cobros de membresías · 30 de diciembre de 2026
+
+- En Chrome, `python -B feria/cobros.test.py` verifica inicio programado y cancelación, activación, reclamo y respuesta, aviso del responsable, transferencia por CSV de ensayo, saldo parcial, segundo pago, habilitación del puesto y descarga de constancia. Comprueba permisos de Caja y Organización y separación entre dos responsables.
+- `node --test server/tests/cobros-feria.test.mjs` reproduce los cortes de Buenos Aires, el ejemplo de Tierra Roja, las pausas sin pérdida de sellos, el cambio de plan y la baja. También cubre centavos, pagos simultáneos, reintentos, revisión, reversión, saldo a favor, recuperación en disco y meses sin acumular nuevas cuotas en mora.
+- La prueba HTTPS de `deploy/ci/ensayo.sh` registra un cobro de $10.000 en PostgreSQL 17, repite la solicitud y comprueba que se aplicó una sola vez. Se verificaron la restauración en otra base y la persistencia tras reiniciar la API. El ensayo de carga separado completó 270 operaciones con 135 canjes. Todos los importes son ficticios.
+
+## Cuota mensual y vencimiento del cupo · 30 de diciembre de 2026
+
+El [cálculo vigente](membresias-feria.md) reemplaza las estimaciones anteriores por reposición. Se probó que un plan de $10.000 con $5.000 de cupo y $2.000 en canjes renueva por $8.000, $9.000 o $10.000 si otorgó $4.000, $6.000 o $7.000 respectivamente. El cupo base sin usar vence. El cliente conserva sus sellos y su crédito parcial. Los descuentos y el cupo vencido se distinguen en la liquidación de Superadmin y su CSV. El piloto sigue sin cobrar dinero.
+
+## Ingreso por usuario y contraseña · 30 de diciembre de 2026
+
+- Pasaron 22 pruebas de interfaz y dominio, 87 de servidor, 18 del modelo y el catálogo de la feria, 10 del despliegue automático y 16 de las herramientas de acceso en Linux. También pasaron el chequeo de tipos y la compilación.
+- En Chrome se verificaron Superadmin, Organización, Responsable y Caja en pantallas de 320, 390 y 1152 píxeles. La tarjeta permite crear la contraseña. Una vez guardada, el código ya no permite entrar. El ingreso por usuario conserva el rol y el puesto. Se probó la continuidad tras reiniciar con PGlite en disco.
+- Una cuenta de prueba con el esquema anterior conservó su contraseña, correo e identidad de Google al agregar un usuario. El invitado convertido en cliente recuperó su saldo y movimientos desde otro navegador. Se probaron alias ocupados, contraseña actual incorrecta, revocación de sesiones y denegación de cuentas deshabilitadas. Google se probó con una identidad simulada.
+- En Docker con PostgreSQL 17 y HTTPS, se activó Superadmin y se volvió a ingresar por usuario. La compra y el canje cruzado conservaron sus importes. Se verificaron la copia y la restauración en una base independiente. Las 270 operaciones del ensayo de carga incluyeron 135 canjes sin errores. No se modificaron accesos reales.
+
+Para repetir las pruebas de ingreso ejecutá `node --test server/tests/usuarios-feria.test.mjs` y `python -B feria/acceso.test.py` con Chrome y Playwright. Consultá el [procedimiento de activación](usuarios-feria.md) antes de probar en una instalación existente.
+
+## Paneles por rol y rebalance · 30 de diciembre de 2026
+
+- Pasaron 22 pruebas de interfaz y dominio, 81 de servidor, 18 del modelo y el catálogo, 10 del despliegue automático y 13 de las herramientas de acceso en Linux. También pasaron el chequeo de tipos y la compilación del piloto.
+- En Chrome, el responsable cambió de Caja a Administración y volvió al turno con el importe y el sonido conservados. El reporte mostró el nombre de una promoción efectivamente canjeada. El descuento directo aumentó el cupo sin sumar una promoción. Organización siguió operando la feria sin recibir la información financiera y solo Superadmin pudo administrar planes y descargar el CSV de toda la red.
+- Con un plan de $5.000 de cupo se emitieron $5.000. Se recibió una promoción por cuatro sellos de otro puesto. Mientras el canje de $2.000 estaba pendiente ninguna otra venta pudo usarlo. Al confirmarlo se habilitaron $2.000 adicionales, incluso frente a un reintento de la misma aprobación. Se verificaron el tope de $7.000, la renovación y el reinicio del mes sin duplicar el reintegro.
+- Se probó el acceso interno separado de los 31 accesos operativos, la continuidad de las credenciales anteriores y la recuperación del alta interrumpida. El ensayo local de Docker con HTTPS, PostgreSQL 17 y restauración completó 270 operaciones y 135 canjes sin errores en 15 puestos. Para una instalación existente se requiere el [alta de Superadmin](superadmin-feria.md).
+
+## Membresías y 5% íntegro · 30 de diciembre de 2026
+
+La economía actual del piloto está en [Membresías de la feria](membresias-feria.md). Las cifras de pruebas más antiguas corresponden al modelo de comisión por compra.
+
+- Pasaron el chequeo de tipos, la compilación, 22 pruebas de interfaz y dominio, 77 de servidor, 15 del modelo y el catálogo y 17 de herramientas de despliegue. Se probaron el cierre a medianoche argentina, la reserva simultánea, la migración de una base previa, los permisos, los meses sin ventas y el caso de un puesto con saldo a favor.
+- En Chrome, una compra de $28.000 dejó $1.400 de crédito. Después se canjeó un sello en otro puesto y se abonaron $500. El saldo final fue de un sello y $425. El responsable vio la renovación de su puesto y Organización descargó el CSV de los 15 puestos y cambió el plan del segundo.
+- El ensayo aislado de Docker verificó la web, la API, HTTPS, PostgreSQL 17, copia, restauración y reinicio. La carga con 45 visitantes y 15 puestos completó 270 operaciones, incluidos 135 canjes, con cero errores y saldos conciliados. Otra prueba en PGlite, con 90 visitantes, completó 180 operaciones sin errores.
+- Se comprobó la permanencia de la billetera al registrarse con correo y con una identidad simulada de Google. Para probar el proveedor real falta configurar el ID de cliente web autorizado.
+
 ## Cantidad elegida en el celular · 28 de diciembre de 2026
 
 El piloto ahora ofrece una sola compra con descuento opcional. Pasaron 22 pruebas de interfaz y dominio, 52 de servidor y 9 del modelo. En Chrome se eligió un sello en el celular, se cambió a dos en el mismo turno, se bloqueó una compra de $900 frente a un descuento de $1.000 y se recuperó el turno al volver a abrir la pantalla. Al volver a un sello, caja mantuvo el importe cargado y el cliente pudo confirmar el detalle.

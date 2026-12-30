@@ -22,7 +22,8 @@ function movimiento(row) {
 const detalles = `SELECT c.*, l.nombre AS local, s.nombre AS cliente FROM piloto.compras c
   JOIN piloto.locales l ON l.id=c.local_id JOIN piloto.cuentas s ON s.id=c.cliente_id`;
 const seleccionarCuenta = (feria) => `SELECT a.id,a.nombre,a.dni,a.local_id,a.gestiona_promociones,a.admin,l.nombre AS local,l.punto
-  ${feria ? `, CASE WHEN f.cuenta_id IS NULL THEN NULL WHEN f.google_sub IS NULL THEN 'correo'
+  ${feria ? `, f.usuario, f.email IS NOT NULL AS con_correo, f.password_hash IS NOT NULL AS con_password,
+    CASE WHEN f.cuenta_id IS NULL THEN NULL WHEN f.email IS NULL THEN 'usuario' WHEN f.google_sub IS NULL THEN 'correo'
     WHEN f.password_hash IS NULL THEN 'google' ELSE 'ambos' END AS acceso` : ''}
   FROM piloto.cuentas a LEFT JOIN piloto.locales l ON l.id=a.local_id
   ${feria ? 'LEFT JOIN piloto.feria_cuentas f ON f.cuenta_id=a.id' : ''}`;
@@ -179,6 +180,11 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
           if (acceso?.local_id) await tx.query('SELECT id FROM piloto.locales WHERE id=$1 FOR SHARE',[acceso.local_id]);
           const fila = (await tx.query(camposCuenta + ' WHERE a.clave_hash=$1' + habilitada + ' FOR SHARE OF a', [hash])).rows[0];
           exigir(fila,401,'La clave de acceso es incorrecta o está deshabilitada.');
+          if (feria) {
+            // Una tarjeta solo sirve hasta la primera activación. Leer después de adquirir el bloqueo.
+            const activada = await tx.query('SELECT 1 FROM piloto.feria_cuentas WHERE cuenta_id=$1', [fila.id]);
+            exigir(!activada.rows.length,401,'La clave de acceso es incorrecta o está deshabilitada.');
+          }
           await tx.query('INSERT INTO piloto.sesiones(hash,cuenta_id,vence) VALUES($1,$2,$3)', [digest(nueva),fila.id,new Date(+ahora + dia).toISOString()]);
           return fila;
         });
@@ -206,7 +212,7 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
         }
         if (feria.rutasAcceso.includes(url.pathname) && req.method === 'POST') {
           const result = await feria.acceso({
-            db, actor, ruta: url.pathname, datos: await json(req), ahora, google, intento: leerCookie(prefijoGoogle),
+            db, actor, ruta: url.pathname, datos: await json(req), ahora, google, intento: leerCookie(prefijoGoogle), token,
           });
           const cookies = [];
           if (result.convertida) cookies.push(cookie('', 0, prefijoInvitado));
@@ -223,6 +229,10 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
       if (req.method === 'GET' && url.pathname === '/api/sesion') return send(200, cuenta(actor));
       const ruta = url.pathname, metodo = req.method;
       if (feria) {
+        if (ruta === '/api/feria/cobros' && ['GET', 'POST'].includes(metodo)) {
+          const datos = metodo === 'POST' ? await json(req) : null;
+          return send(200, await feria.cobros({ db, actor, datos, reloj }));
+        }
         if (ruta === '/api/feria/foto' && metodo === 'GET') {
           const { datos, etag } = await feria.foto(db, actor, url.searchParams, req.headers['if-none-match']);
           res.writeHead(datos ? 200 : 304, {
@@ -230,9 +240,10 @@ export function crearApi(db, { reloj = () => new Date(), secure = false, feria =
           });
           return res.end(datos);
         }
-        exigir(ruta === '/api/feria' && ['GET','POST'].includes(metodo), 404, 'Operación fuera de la feria.');
+        exigir(ruta === '/api/feria' && ['GET', 'POST'].includes(metodo), 404, 'Operación fuera de la feria.');
         const datos = metodo === 'POST' ? await json(req, !!actor.local_id && actor.gestiona_promociones) : null;
         const estado = await feria.atender({ db, actor, datos, reloj, acreditar, ed: url.searchParams.get('ed') });
+        if (metodo === 'GET') estado.cuenta = feria.perfil(actor, token);
         if (metodo === 'GET' && estado.role === 'Visitante') estado.googleDisponible = !!google;
         return send(200, estado);
       }

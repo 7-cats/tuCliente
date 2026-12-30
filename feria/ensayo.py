@@ -1,5 +1,5 @@
 """Recorrido local con cuentas separadas y base efímera. Desde el repo, python feria/ensayo.py."""
-import json, os, secrets, subprocess as sp
+import csv, json, os, secrets, subprocess as sp
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -20,8 +20,7 @@ try:
     port, keys = json.loads(server.stdout.readline())
     url = 'http://127.0.0.1:%s/' % port
     with TemporaryDirectory(prefix='tucliente-invitado-') as perfil, sync_playwright() as pw:
-        chrome = Path('C:/Program Files/Google/Chrome/Application/chrome.exe')
-        browser = pw.chromium.launch(executable_path=str(chrome) if chrome.exists() else None)
+        browser = pw.chromium.launch(channel='chrome')
         errors = []
         def page(user=None,w=390):
             p=browser.new_context(viewport=dict(width=w,height=844),is_mobile=True,has_touch=True).new_page()
@@ -67,7 +66,7 @@ try:
             see(p,'Sonido activo')
             assert p.evaluate('window.notas')==2
         def invitado():
-            ctx=pw.chromium.launch_persistent_context(perfil,executable_path=str(chrome) if chrome.exists() else None,
+            ctx=pw.chromium.launch_persistent_context(perfil,channel='chrome',
                                                       viewport=dict(width=390,height=844),is_mobile=True,has_touch=True)
             p=ctx.pages[0]
             p.set_default_timeout(8500)
@@ -105,9 +104,9 @@ try:
         see(v,'#1')
         shot(v,'turno-invitado')
         c=page('p01c',360)
-        c.locator('[inputmode=decimal]').fill('30.000')
+        c.locator('[inputmode=decimal]').fill('28.000')
         assert not c.locator('.turn input[type=checkbox]').count()
-        see(c,'+$1.350')
+        see(c,'+$1.400')
         shot(c,'caja')
         assert not c.get_by_text('Editar beneficio').count()
         click(c,'Pedir confirmación')
@@ -116,7 +115,7 @@ try:
         assert r1.evaluate('window.notas')==4
         pair(3,v,r1)
         click(v,'Confirmar compra')
-        see(v,'$350 de $500')
+        see(v,'$400 de $500')
         c.get_by_text('Confirmado.',exact=False).wait_for()
         r1.get_by_text('Confirmado.',exact=False).wait_for()
         pair(4,v,r1)
@@ -126,10 +125,12 @@ try:
         # Cerrar el proceso y volver a abrir el perfil, sin inyectar cookies.
         v.context.close()
         v=invitado()
-        see(v,'$350 de $500')
+        see(v,'$400 de $500')
         shot(v,'billetera')
         r=page('p02r')
-        see(r,'Editar beneficio')
+        see(r,'Sin visitantes en fila')
+        assert not r.get_by_text('Editar beneficio').count()
+        assert not r.locator('.membership').count()
         activar(r)
         click(r,'Ver QR')
         link=r.locator('dialog a').get_attribute('href')
@@ -153,7 +154,14 @@ try:
         assert not r.get_by_role('button',name='Quitar sello').count()
         r.locator('[inputmode=decimal]').fill('1.000')
         assert not r.locator('.turn input[type=checkbox]').count()
-        see(r,'+$22,50')
+        see(r,'+$25')
+        click(r,'Administración')
+        see(r,'Reporte mensual')
+        r.locator('.returnToLine').wait_for()
+        assert not r.locator('.dailyDesk').is_visible()
+        click(r,'Caja')
+        assert r.locator('[inputmode=decimal]').input_value()=='1.000'
+        see(r,'Sonido activo')
         pair(6,v,r)
         # El cliente puede cambiar la selección sin perder el turno ni el importe ingresado.
         click(v,'Cambiar cantidad')
@@ -174,29 +182,76 @@ try:
         see(r,'Usa 1 sello')
         assert r.locator('[inputmode=decimal]').input_value()=='900'
         r.locator('[inputmode=decimal]').fill('1.000')
-        see(r,'+$22,50')
+        see(r,'+$25')
         click(r,'Pedir confirmación')
         see(v,'Aprobar canje')
         assert not v.get_by_role('button',name='Cambiar cantidad').count()
-        see(v,'+$22,50')
+        see(v,'+$25')
         see(r,'Esperando confirmación del visitante')
         pair(7,v,r)
         shot(v,'canje')
         click(v,'Aprobar canje')
-        see(v,'$372,50 de $500')
-        see(r,'$475')
+        see(v,'$425 de $500')
+        r.get_by_text('Confirmado.',exact=False).first.wait_for()
         pair(8,v,r)
         assert r.evaluate('window.notas')==4
         org=page('organizacion')
-        see(org,'$152,50')
+        see(org,'Panel de la feria')
+        assert not org.locator('.membership').count()
+        assert not org.get_by_text('Tarifa de Seven Cats').count()
+        assert not c.locator('.membership').count()
+        assert not c.get_by_role('button',name='Administración').count()
+        assert not v.locator('.membership').count()
+        shot(r,'caja-responsable')
+        click(r,'Administración')
+        see(r,'Plan Inicial')
+        see(r,'Editar beneficio')
+        for title in ['Reporte mensual','Créditos otorgados','Créditos consumidos','Promociones aprovechadas']:
+            see(r,title)
+        assert not r.locator('.membership-edit').count()
+        assert not r.locator('.membership-money').count()
+        assert '$9.500' not in r.locator('body').inner_text()
+        shot(r,'responsable')
         shot(org,'organizacion')
+        red=page('superadmin',1280)
+        see(red,'Resumen de la red')
+        assert red.locator('.membership-compare button').count()==15
+        shot(red,'red')
+        with red.expect_download() as export:
+            click(red,'Descargar CSV')
+        with export.value.path().open(encoding='utf-8-sig') as stream:
+            filas=list(csv.DictReader(stream,delimiter=';'))
+        assert len(filas)==15 and filas[0]['Neto renovación ARS']=='10000,00'
+        assert filas[1]['Neto renovación ARS']=='9500,00' and filas[1]['Canjes recibidos ARS']=='500,00'
+        assert filas[1]['A pagar ARS']=='9500,00' and filas[1]['A favor ARS']=='0,00'
+        assert filas[1]['Canjes reutilizados ARS']=='0,00' and filas[1]['Descuento por canjes ARS']=='500,00'
+        assert all(fila['Cupo vencido ARS']=='' for fila in filas)
+        assert filas[1]['Cuota a renovar ARS']=='10000,00' and filas[1]['Saldo a favor anterior ARS']=='0,00'
+        assert float(filas[1]['Créditos disponibles'].replace(',','.'))==1095
+        red.locator('.membership-shop select').select_option('1')
+        red.locator('.membership-money summary').click()
+        liquidacion=red.locator('.membership-money')
+        liquidacion.get_by_text('$9.500',exact=True).wait_for()
+        assert 'Canjes reutilizados' in liquidacion.inner_text()
+        assert 'Cupo del plan sin usar' in liquidacion.inner_text()
+        red.locator('.membership-edit summary').click()
+        red.get_by_label('Nuevo plan').select_option('feria')
+        click(red,'Aplicar plan')
+        see(r,'Plan Feria')
+        liquidacion.get_by_text('$20.500',exact=True).wait_for()
+        assert '$20.500' not in r.locator('body').inner_text()
+        click(red,'Feria')
+        see(red,'Panel de la feria')
+        click(red,'Reportes')
+        see(red,'Resumen de la red')
         click(org,'Cerrar esta edición')
         click(org,'Confirmar')
         click(org,'Abrir otra edición')
         click(org,'Confirmar')
         see(org,'Cerrar esta edición')
+        see(r,'Plan Feria')
         v.reload()
-        see(v,'$372,50 de $500')
+        see(v,'$425 de $500')
         see(v,'No pierdas tus sellos')
         click(v,'Crear una cuenta')
         see(v,'Creá tu cuenta')
@@ -207,7 +262,7 @@ try:
         v.locator('[name=password]').fill(recovery)
         click(v,'Crear mi cuenta')
         see(v,'Visitante')
-        see(v,'$372,50 de $500')
+        see(v,'$425 de $500')
         assert not v.locator('.guestSave').count()
         click(v,'Salir')
         see(v,'Entrá a la feria')
@@ -224,7 +279,7 @@ try:
         other.locator('[name=email]').fill('LUNA@example.test')
         other.locator('[name=password]').fill(recovery)
         click(other,'Ingresar')
-        see(other,'$372,50 de $500')
+        see(other,'$425 de $500')
         click(other,'Movimientos')
         other.get_by_text('#1 · Tierra Roja',exact=False).wait_for()
         other.get_by_text('#2 · Nudo Sur',exact=False).wait_for()
@@ -249,7 +304,7 @@ try:
         see(other,'Aprobar canje')
         click(other,'Rechazar')
         see(other,'Volver a elegir')
-        see(other,'$372,50 de $500')
+        see(other,'$425 de $500')
         assert other.locator('.stamp').count()==1
         click(other,'Volver a elegir')
         click(other,'Enviar a caja')

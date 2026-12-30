@@ -20,11 +20,14 @@ export async function leerConfiguracion(env, dir = '/run/secrets') {
   const password = (await readFile(join(dir, 'api_password'), 'utf8')).trim();
   if (!/^[a-f0-9]{64}$/.test(password)) throw Error('Credencial de PostgreSQL inválida.');
   const hashes = JSON.parse(await readFile(join(dir, 'staff_hashes'), 'utf8'));
-  const users = cuentasDePuestos().map(({ clave, ...a }) => {
-    const hash = hashes[a.id];
-    if (!/^[a-f0-9]{64}$/.test(hash)) throw Error('Falta el acceso de ' + a.id);
-    return { ...a, clave_hash: hash };
-  });
+  // Los 31 accesos existentes siguen funcionando antes de que Seven Cats dé de alta su propia cuenta.
+  const users = cuentasDePuestos()
+    .filter((a) => a.id !== 'superadmin' || Object.hasOwn(hashes, a.id))
+    .map(({ clave, ...a }) => {
+      const hash = hashes[a.id];
+      if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) throw Error('Falta el acceso de ' + a.id);
+      return { ...a, clave_hash: hash };
+    });
   if (new Set(users.map((a) => a.clave_hash)).size !== users.length) throw Error('Accesos repetidos.');
   return { host, users, url: 'postgresql://tucliente_api:' + password + '@db:5432/' + database };
 }

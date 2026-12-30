@@ -188,7 +188,7 @@ test('Feria HTTP · Google conserva el saldo al registrar y comprueba contexto, 
   await caja.operar({ kind: 'request', i: 0, id, price: 1200000, n: 0 });
   await v.operar({ kind: 'approve', i: 0, id });
   const antes = await v.estado();
-  assert.equal(antes.credit, 54000);
+  assert.equal(antes.credit, 60000);
   await v.api('feria/google/iniciar', { modo: 'guardar', billetera: 'otra' }, 409);
   const intento = await v.iniciar('guardar', billetera);
   await otro.api('feria/google', { ...intento, billetera: null }, 401);
@@ -216,7 +216,7 @@ test('Feria HTTP · Google conserva el saldo al registrar y comprueba contexto, 
   assert.ok(!JSON.stringify(turno).includes('@example.test'));
   await caja.operar({ kind: 'request', i: 0, id: turno.id, price: 50000, n: 1 });
   await otro.operar({ kind: 'approve', i: 0, id: turno.id });
-  assert.equal((await otro.estado()).credit, 4000);
+  assert.equal((await otro.estado()).credit, 10000);
 });
 
 test('Feria HTTP · vincular Google exige iniciar sesión y no absorbe otra billetera invitada', async (t) => {

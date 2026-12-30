@@ -23,7 +23,7 @@ cleanup(){
   if ((rc)); then dc ps || true; fi
   dc --profile pruebas down -v --remove-orphans || true
   if [[ "$tmp" == "$PWD"/.feria-ci-???????? && "$config" == "$tmp/config" && ! -L "$config" ]]; then
-    rm -f -- "$config"/{api_password,db_password,postgres_password,staff_hashes,Accesos.html,feria.env,test.crt}
+    rm -f -- "$config"/{api_password,db_password,postgres_password,staff_hashes,Accesos.html,Superadmin.html,feria.env,test.crt}
     rmdir "$config" "$tmp"
   fi
 }
@@ -45,6 +45,7 @@ dc exec -T backup sh /ops/test-restore.sh latest
 dc restart api
 dc up -d --wait --no-build --wait-timeout 120
 dc exec -T db psql -U postgres -d tucliente -Atc "SELECT count(*) FROM piloto.feria_turnos WHERE estado='ok'" | grep -qx 2
+dc exec -T db psql -U postgres -d tucliente -Atc "SELECT sum(abonado) FROM piloto.feria_cuotas" | grep -qx 1000000
 dc run --rm pruebas integracion
 dc exec -T db-test createdb -U postgres feria_test_carga
 dc run --rm pruebas carga --visitantes "${CARGA_VISITANTES:-45}" --pausa-ms "${CARGA_PAUSA_MS:-1000}" --segundos "${CARGA_SEGUNDOS:-20}" --p95-ms "${CARGA_P95_MS:-4000}"

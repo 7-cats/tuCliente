@@ -1,14 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { Icon } from '../src/components/Icon';
 import { Product } from './arte';
-import { no, S, catalogoInicial, maxBeneficios, maxFotoBytes, ladoFoto } from './modelo.mjs';
+import { no, S, peso, maxBeneficios, maxFotoBytes, ladoFoto } from './modelo.mjs';
+import { beneficios, catalogoVisitante, progreso } from './progreso.mjs';
+export { beneficios };
 
 export const fmt = (n) => n + ' sello' + (n === 1 ? '' : 's');
-
-// Los ensayos guardados antes del catálogo tenían un solo beneficio por puesto.
-export function beneficios(p) {
-  return p.offers ?? catalogoInicial(p);
-}
 
 export function Foto({ src, i, alt = '' }) {
   const [fallida, marcar] = useState(null);
@@ -19,31 +16,38 @@ export function Foto({ src, i, alt = '' }) {
   );
 }
 
+export function FotoConProgreso({ b, i, porcentaje }) {
+  const parcial = porcentaje > 0 && porcentaje < 100;
+  return (
+    <>
+      <Foto src={b.photo} i={i} />
+      <span
+        aria-hidden="true"
+        className={parcial ? 'offerProgress partial' : 'offerProgress'}
+        style={{ '--avance': porcentaje + '%' }}
+      />
+    </>
+  );
+}
+
 export function ElegirBeneficios({ p, i, credit, pedir, bloqueado }) {
-  const publicados = beneficios(p).filter((b) => b.offer);
+  const publicados = catalogoVisitante([p], credit);
   if (!publicados.length) return null;
   return (
     <div className="shopOffers">
       <h3>Beneficios del puesto</h3>
-      {publicados.map((b) => {
-        const faltan = b.cost - Math.floor(credit / S);
-        return (
-          <button className="reward" key={b.id} disabled={bloqueado || faltan > 0} onClick={() => pedir(b)}>
-            <span className="offerThumb">
-              <Foto src={b.photo} i={i} />
-            </span>
-            <span>
-              <strong>{b.title}</strong>
-              {faltan > 0 && <small>{fmt(b.cost)}</small>}
-            </span>
-            <b>
-              {faltan > 0
-                ? (faltan === 1 ? 'Te falta ' : 'Te faltan ') + fmt(faltan)
-                : 'Pedir por ' + fmt(b.cost)}
-            </b>
-          </button>
-        );
-      })}
+      {publicados.map(({ b, falta, porcentaje, mensaje }) => (
+        <button className="reward" key={b.id} disabled={bloqueado || falta > 0} onClick={() => pedir(b)}>
+          <span className="offerThumb">
+            <FotoConProgreso b={b} i={i} porcentaje={porcentaje} />
+          </span>
+          <span>
+            <strong>{b.title}</strong>
+            {falta > 0 && <small>{mensaje}</small>}
+          </span>
+          <b>{falta ? fmt(b.cost) : 'Pedir por ' + fmt(b.cost)}</b>
+        </button>
+      ))}
     </div>
   );
 }
@@ -254,11 +258,11 @@ export function DetalleBeneficio({ i, p, elegido, credit, pedir, volver, bloquea
         </button>
       </>
     );
-  const faltan = actual.cost - Math.floor(credit / S);
+  const { falta, porcentaje, mensaje } = progreso(actual.cost, credit);
   return (
     <>
       <div className="drawing offerDetail">
-        <Foto src={actual.photo} i={i} />
+        <FotoConProgreso b={actual} i={i} porcentaje={porcentaje} />
       </div>
       <small>
         Puesto {no(i)} · {p.name}
@@ -266,15 +270,13 @@ export function DetalleBeneficio({ i, p, elegido, credit, pedir, volver, bloquea
       <h2>{actual.title}</h2>
       <div className="row">
         <strong>{fmt(actual.cost)}</strong>
-        <span>Tenés {fmt(Math.floor(credit / S))}</span>
+        <span>
+          Tenés {fmt(Math.floor(credit / S))}
+          {credit % S > 0 && ' + ' + peso(credit % S)}
+        </span>
       </div>
-      {faltan > 0 && (
-        <p>
-          {faltan === 1 ? 'Te falta ' : 'Te faltan '}
-          {fmt(faltan)} para canjearlo.
-        </p>
-      )}
-      <button className="cta" disabled={bloqueado || faltan > 0} onClick={() => pedir(actual)}>
+      {falta > 0 && <p>{mensaje} para canjearlo.</p>}
+      <button className="cta" disabled={bloqueado || falta > 0} onClick={() => pedir(actual)}>
         Pedir por {fmt(actual.cost)}
       </button>
       <button className="outline" onClick={volver}>

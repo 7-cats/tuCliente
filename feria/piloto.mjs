@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { createElement } from 'react';
@@ -73,6 +74,7 @@ export function servidor(
         '/api/sesion',
         '/api/feria',
         '/api/feria/foto',
+        '/api/feria/cobros',
         '/api/feria/invitado',
         ...feria.rutasAcceso,
       ].includes(url.pathname)
@@ -85,11 +87,24 @@ export function servidor(
   });
 }
 export function tarjetas(usuarios, origin, redPublica = false) {
+  const instrucciones = redPublica
+    ? 'Cada QR es una credencial privada. Entregá únicamente el acceso que corresponde a cada persona. Al entrar, anotá tu usuario y creá tu contraseña en Mi cuenta. Así se desactiva la tarjeta. Los carteles públicos se generan desde Organización.'
+    : 'Escaneá solo la tarjeta de tu rol desde la misma red. Cada QR da acceso a una cuenta. No compartas esta página ni la uses como cartel público.</p><p>Para empezar, abrí Mora, Caja 01 y Caja 02 en tres celulares. El personal puede crear su contraseña en Mi cuenta para reemplazar la tarjeta. Los carteles públicos están en Organización.';
+  return plantilla(usuarios.filter((a) => a.id !== 'superadmin'), origin, instrucciones);
+}
+export function tarjetaInterna(usuarios, origin) {
+  const internas = usuarios.filter((a) => a.id === 'superadmin' && a.admin && !a.local_id);
+  if (internas.length !== 1) throw Error('Se necesita una cuenta interna de Seven Cats.');
+  return plantilla(
+    internas,
+    origin,
+    'Acceso interno de Seven Cats. Esta tarjeta permite consultar todos los puestos y gestionar sus planes. No la entregues a la feria. Al ingresar, creá la contraseña de superadmin en Mi cuenta. La tarjeta dejará de funcionar.',
+  );
+}
+function plantilla(usuarios, origin, instrucciones) {
   return (
     '<!doctype html><meta charset="utf-8"><title>tuCliente · Accesos privados</title><style>body{font:16px system-ui;background:#f7f3ea;color:#163e36;margin:3vw}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:16px}section{background:white;border-radius:18px;text-align:center;padding:18px;break-inside:avoid}a{color:inherit}code{display:block;font-size:12px}</style><h1>tuCliente · Ensayo privado</h1><p>' +
-    (redPublica
-      ? 'Cada QR es una credencial privada. Entregá únicamente el acceso que corresponde a cada persona. Los carteles públicos se generan desde Organización.'
-      : 'Escaneá solo la tarjeta de tu rol desde la misma red. Cada QR da acceso a una cuenta. No compartas esta página ni la uses como cartel público.</p><p>Para empezar, abrí Mora, Caja 01 y Caja 02 en tres celulares. Los carteles públicos están en Organización.') +
+    instrucciones +
     '</p><main>' +
     usuarios
       .map((a) => {
@@ -114,6 +129,28 @@ export function tarjetas(usuarios, origin, redPublica = false) {
     '</main>'
   );
 }
+// Con el bloqueo local de abrirBase ya tomado, migrar una sola vez sin rotar las tarjetas previas.
+export async function cuentasLocales(directorio) {
+  const file = join(directorio, 'cuentas.json');
+  let usuarios;
+  try {
+    usuarios = JSON.parse(await readFile(file, 'utf8'));
+    if (usuarios.some((a) => a.id === 'superadmin')) return usuarios;
+    usuarios.push(accesos().find((a) => a.id === 'superadmin'));
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw Error('Revisá el archivo privado de cuentas de la feria.');
+    usuarios = accesos();
+  }
+  const temporal = join(directorio, '.cuentas-' + randomUUID());
+  await writeFile(temporal, JSON.stringify(usuarios), { flag: 'wx', mode: 0o600, flush: true });
+  try {
+    await rename(temporal, file);
+  } catch (error) {
+    await unlink(temporal);
+    throw error;
+  }
+  return usuarios;
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const host = process.env.FERIA_HOST || '127.0.0.1',
     port = Number(process.env.FERIA_PORT || 4186);
@@ -123,18 +160,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { armar } = await import('./armar.mjs');
   const html = await armar('Real.jsx');
   const db = await abrirBase({ url: '', directorio });
-  const file = join(directorio, 'cuentas.json');
-  try {
-    await writeFile(file, JSON.stringify(accesos()), { flag: 'wx', mode: 0o600 });
-  } catch (e) {
-    if (e.code !== 'EEXIST') throw e;
-  }
-  const usuarios = JSON.parse(await readFile(file, 'utf8'));
+  const usuarios = await cuentasLocales(directorio);
   await instalar(db, usuarios);
   const origin = 'http://' + host + ':' + port;
   const app = servidor(db, html, { host: host + ':' + port });
   await new Promise((ok, fail) => app.once('error', fail).listen(port, host, ok));
   await writeFile(join(directorio, 'Accesos.html'), tarjetas(usuarios, origin), { mode: 0o600 });
+  await writeFile(join(directorio, 'Superadmin.html'), tarjetaInterna(usuarios, origin), { mode: 0o600 });
   console.log('Feria de ensayo disponible en ' + origin);
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => app.close(() => db.close()));
 }

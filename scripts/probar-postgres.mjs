@@ -108,12 +108,14 @@ try {
   const cliente = dispositivo(),
     a = dispositivo(),
     b = dispositivo(),
-    org = dispositivo();
+    org = dispositivo(),
+    red = dispositivo();
   await Promise.all([
     cliente.invitar(),
     a.ingresar('p01c'),
     b.ingresar('p02c'),
     org.ingresar('organizacion'),
+    red.ingresar('superadmin'),
   ]);
 
   async function venta(i, caja, price, n) {
@@ -133,9 +135,9 @@ try {
   }
 
   await venta(0, a, 1200000, 0);
-  assert.equal((await cliente.consultar()).credit, 54000);
+  assert.equal((await cliente.consultar()).credit, 60000);
   await venta(1, b, 600000, 1);
-  assert.equal((await cliente.consultar()).credit, 28750);
+  assert.equal((await cliente.consultar()).credit, 37500);
   await org.operar({ kind: 'close' });
 
   // El servidor y su pool se recrean sobre los datos existentes.
@@ -143,27 +145,33 @@ try {
   await arrancar();
   const estado = await cliente.consultar();
   assert.equal(estado.guest, true);
-  assert.equal(estado.credit, 28750);
+  assert.equal(estado.credit, 37500);
   assert.equal(estado.history.length, 2);
   assert.equal(estado.closed, true);
   await cliente.operar({ kind: 'join', i: 0 }, [409]);
   await org.operar({ kind: 'next' });
   const nueva = await cliente.consultar();
   assert.equal(nueva.ed, 2);
-  assert.equal(nueva.credit, 28750);
-  const { summary } = await org.consultar('feria?ed=1');
+  assert.equal(nueva.credit, 37500);
+  assert.equal((await org.consultar()).monthly, undefined);
+  const { summary, monthly } = await red.consultar('feria?ed=1');
+  assert.equal(monthly.rows[0].due, 1000000);
+  assert.equal(monthly.rows[1].due, 950000);
+  assert.equal(monthly.rows[1].discount, 50000);
+  assert.equal(monthly.rows[1].quota, 522500);
+  assert.equal(monthly.rows[0].quota, 440000);
   assert.equal(summary.count, 2);
   assert.equal(summary.people, 1);
   assert.equal(summary.cross, 1);
   assert.equal(summary.rows[0].neto, 60000);
   assert.equal(summary.rows[1].neto, -22500);
-  assert.equal(summary.fee, 8750);
+  assert.equal(summary.fee, 0);
   const {
     rows: [libro],
   } = await db.query(
     'SELECT count(*)::int AS movimientos, sum(credito)::int AS saldo FROM piloto.movimientos_billetera',
   );
-  assert.deepEqual(libro, { movimientos: 3, saldo: 28750 });
+  assert.deepEqual(libro, { movimientos: 3, saldo: 37500 });
   console.log('PostgreSQL 17 OK · invitado, compra, canje cruzado, doble confirmación, cierre y reapertura.');
 } finally {
   await parar();

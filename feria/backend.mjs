@@ -12,8 +12,10 @@ import { exigir } from '../server/error-api.mjs';
 import { confirmarCanjeQr } from '../server/canjes.mjs';
 import { base, no, S, monto, stats, maxBeneficios } from './modelo.mjs';
 import { instalarFotos, guardarFoto, urlFoto, leerFoto } from './fotos.mjs';
-import { instalarCuentas } from './cuentas.mjs';
+import { instalarCuentas, perfil } from './cuentas.mjs';
 import { acceso, referencia, rutasAcceso } from './acceso.mjs';
+import { instalarMembresias, cupos, cambiarPlan, exigirCupo, mensual, periodo } from './membresias.mjs';
+import { instalarCobros, cobros, avanzarCobros, diaLocal } from './cobros.mjs';
 
 const puesto = (i) => 'p' + no(i);
 const promoId = 'feria';
@@ -21,8 +23,12 @@ const esBeneficio = (id) =>
   id === promoId || (typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id));
 const maxTicket = 999999999;
 const maxSellos = Math.floor(maxTicket / S);
-const rol = (a) =>
-  a.admin ? 'Organización' : a.local_id ? (a.gestiona_promociones ? 'Responsable' : 'Caja') : 'Visitante';
+const esSuperadmin = (a) => a.admin && a.id === 'superadmin';
+function rol(a) {
+  if (a.admin) return esSuperadmin(a) ? 'Superadmin' : 'Organización';
+  if (a.local_id) return a.gestiona_promociones ? 'Responsable' : 'Caja';
+  return 'Visitante';
+}
 export function accesos() {
   const cuentas = [
     { id: 'organizacion', nombre: 'Organización', admin: true },
@@ -40,9 +46,10 @@ export function accesos() {
       });
     }
   });
+  cuentas.push({ id: 'superadmin', nombre: 'Seven Cats', admin: true });
   return cuentas.map((a) => ({ ...a, rol: rol(a), clave: nuevaClave() }));
 }
-export async function instalar(db, usuarios) {
+export async function instalar(db, usuarios, fecha = new Date()) {
   await db.transaction(async (tx) => {
     for (const sql of [
       esquemaInvitados,
@@ -91,6 +98,12 @@ export async function instalar(db, usuarios) {
         [id, promoId, titulo, sellos],
       );
     }
+    await instalarMembresias(
+      tx,
+      fecha,
+      base.map((_, i) => puesto(i)),
+    );
+    await instalarCobros(tx);
     for (const a of usuarios) {
       await tx.query(
         'INSERT INTO piloto.cuentas(id,nombre,clave_hash,dni,local_id,gestiona_promociones,admin) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
@@ -148,26 +161,85 @@ function validarImporte(price, n) {
 async function catalogo(tx, actor) {
   // El estado se consulta con frecuencia. Solo viaja la URL de cada foto.
   const { rows } = await tx.query(
-    `SELECT l.id AS local,l.nombre AS name,l.rubro AS type,l.activo AS active,
+    `SELECT l.id AS local,l.nombre AS name,l.rubro AS type,
+            (l.activo AND NOT coalesce(c.suspendido,false)) AS active, c.suspendido,
             p.id,p.titulo AS title,p.activa AS offer,p.sellos AS cost,p.revision,p.foto_id
      FROM piloto.locales l JOIN piloto.promociones p ON p.local_id=l.id
+     LEFT JOIN piloto.feria_contratos c ON c.local_id=l.id
      WHERE l.id=ANY($1::text[]) ORDER BY l.punto,(p.id=$2) DESC,p.titulo,p.id`,
     [base.map((_, i) => puesto(i)), promoId],
   );
   const shops = [];
-  for (const { local, name, type, active, id, title, offer, cost, revision, foto_id } of rows) {
+  for (const { local, name, type, active, suspendido, id, title, offer, cost, revision, foto_id } of rows) {
     if (!esBeneficio(id)) continue;
     const i = indice(local);
     const visible = (active && offer) || (actor.local_id === local && actor.gestiona_promociones);
     if (id === promoId) {
       // Mantener la forma que entienden los celulares con la versión anterior abierta.
       shops[i] = { name, type, active, offer: false, offers: [] };
+      if (actor.admin && suspendido) shops[i].unavailable = true;
       if (visible) Object.assign(shops[i], { title, offer, cost, revision });
     }
     if (visible)
       shops[i].offers.push({ id, title, cost, offer, revision, photo: urlFoto(local, id, foto_id) });
   }
   return shops;
+}
+// La caja y el organizador de la feria nunca reciben el desglose financiero de Seven Cats.
+// Las consultas del responsable ya se limitan a su puesto en SQL.
+function reporteLocal({ period, plans, rows, history }) {
+  const propios = new Set();
+  function actividad(r) {
+    propios.add(r.plan);
+    const {
+      i,
+      name,
+      plan,
+      cap,
+      capacity,
+      issued,
+      used,
+      remaining,
+      quota,
+      reserved,
+      paid,
+      visits,
+      customers,
+      returning,
+      promos,
+      promoCount,
+      corte,
+    } = r;
+    return {
+      i,
+      name,
+      plan,
+      cap,
+      capacity,
+      issued,
+      used,
+      remaining,
+      quota,
+      reserved,
+      paid,
+      visits,
+      customers,
+      returning,
+      promos,
+      promoCount,
+      corte,
+    };
+  }
+  const actual = rows.map(actividad);
+  const anteriores = history.map((m) => ({ period: m.period, rows: m.rows.map(actividad) }));
+  return {
+    period,
+    rows: actual,
+    history: anteriores,
+    plans: plans
+      .filter((p) => propios.has(p.id))
+      .map(({ id, name, credits, cap }) => ({ id, name, credits, cap })),
+  };
 }
 async function estado(tx, actor, c, fecha, ed) {
   const shops = await catalogo(tx, actor);
@@ -182,6 +254,7 @@ async function estado(tx, actor, c, fecha, ed) {
     queue: [],
   };
   if (actor.admin) {
+    if (esSuperadmin(actor)) s.monthly = await mensual(tx, shops, fecha);
     const n = ed ? Number(ed) : c.ed;
     exigir(Number.isInteger(n) && n >= 1 && n <= c.ed, 400, 'Edición inválida.');
     const registros = (
@@ -202,16 +275,13 @@ async function estado(tx, actor, c, fecha, ed) {
       n,
     );
     s.summary = {
-      ...rest,
+      ...(esSuperadmin(actor) ? rest : { people: rest.people, cross: rest.cross, repeat: rest.repeat }),
       rows: rows.map(({ i, name, active, visits, paid, aporte, used, neto }) => ({
         i,
         name,
         active,
         visits,
-        paid,
-        aporte,
-        used,
-        neto,
+        ...(esSuperadmin(actor) && { paid, aporte, used, neto }),
       })),
       count: list.length,
       ed: n,
@@ -228,8 +298,17 @@ async function estado(tx, actor, c, fecha, ed) {
   const local = actor.local_id,
     scope = local ? 't.local_id=$1' : 't.cliente_id=$1',
     key = local || actor.id;
-  if (local) s.i = actor.punto - 1;
-  else {
+  if (local) {
+    s.i = actor.punto - 1;
+    if (actor.gestiona_promociones) {
+      s.monthly = reporteLocal(await mensual(tx, shops, fecha, local));
+      s.quota = s.monthly.rows[0].quota;
+    } else s.quota = (await cupos(tx, fecha, local))(local);
+  } else {
+    const disponible = await cupos(tx, fecha);
+    shops.forEach((p, i) => {
+      if (!disponible(puesto(i))) p.canEarn = false;
+    });
     s.credit = await saldoCliente(tx, key);
     s.billetera = referencia(actor);
     if (!actor.guest) s.acceso = actor.acceso || 'anterior';
@@ -269,38 +348,41 @@ async function estado(tx, actor, c, fecha, ed) {
     paid: last.estado === 'ok' ? last.detalle.paid : null,
     ...(last.detalle?.promo && { offerId: last.detalle.offerId ?? promoId, promo: last.detalle.promo }),
   }));
-  if (!local || actor.gestiona_promociones) {
+  if (!local) {
     const rows = (
       await tx.query(
-        'SELECT numero,ed,local_id,detalle FROM piloto.feria_turnos t WHERE ' +
-          scope +
-          " AND estado='ok' " +
-          (local ? 'AND ed=$2' : '') +
-          ' ORDER BY numero DESC',
-        local ? [key, c.ed] : [key],
+        "SELECT numero,ed,local_id,detalle FROM piloto.feria_turnos WHERE cliente_id=$1 AND estado='ok' ORDER BY numero DESC",
+        [key],
       )
     ).rows;
     const records = rows.map((t) => ({ numero: t.numero, ed: t.ed, i: indice(t.local_id), ...t.detalle }));
-    if (local) s.mine = stats({ ...s, tx: records }).rows[s.i];
-    else
-      s.history = records.map(({ numero, ed, i, paid, used, credito, promo, offerId }) => ({
-        numero,
-        ed,
-        i,
-        paid,
-        used,
-        credito,
-        promo,
-        ...(promo && { offerId: offerId ?? promoId }),
-      }));
+    s.history = records.map(({ numero, ed, i, paid, used, credito, promo, offerId }) => ({
+      numero,
+      ed,
+      i,
+      paid,
+      used,
+      credito,
+      promo,
+      ...(promo && { offerId: offerId ?? promoId }),
+    }));
   }
   return s;
 }
 
 async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
   return db.transaction(async (tx) => {
-    const c = await uno(tx, 'SELECT ed,rate,closed FROM piloto.feria_config FOR ' + (a ? 'UPDATE' : 'SHARE'));
+    const revisar =
+      a ||
+      (await uno(tx, 'SELECT 1 FROM piloto.feria_contratos WHERE proxima_revision<=$1 LIMIT 1', [
+        diaLocal(reloj()),
+      ]));
+    const c = await uno(
+      tx,
+      'SELECT ed,rate,closed FROM piloto.feria_config FOR ' + (revisar ? 'UPDATE' : 'SHARE'),
+    );
     const now = reloj();
+    if (revisar) await avanzarCobros(tx, now);
     await comprobarInvitado(tx, actor, now);
     if (!a) return estado(tx, actor, c, now, ed);
     const local = actor.local_id,
@@ -312,7 +394,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       [now],
     );
     vigente(a.ed === c.ed);
-    if (kind !== 'next') exigir(!c.closed, 409, 'La edición está cerrada.');
+    if (kind !== 'next' && kind !== 'plan') exigir(!c.closed, 409, 'La edición está cerrada.');
     const libre = async (puestoId) => {
       const q = await uno(
         tx,
@@ -334,14 +416,20 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       exigir(esBeneficio(beneficio), 400, 'Elegí un beneficio válido.');
       const p = await uno(
         tx,
-        'SELECT l.activo,p.* FROM piloto.locales l JOIN piloto.promociones p ON l.id=p.local_id WHERE l.id=$1 AND p.id=$2',
+        'SELECT l.activo,b.suspendido,p.* FROM piloto.locales l JOIN piloto.promociones p ON l.id=p.local_id JOIN piloto.feria_contratos b ON b.local_id=l.id WHERE l.id=$1 AND p.id=$2',
         [puesto(i), beneficio],
       );
       vigente(p);
-      exigir(p.activo, 409, 'El puesto está en pausa.');
+      exigir(p.activo && !p.suspendido, 409, 'El puesto está en pausa.');
       return p;
     };
     switch (kind) {
+      case 'plan': {
+        permiso(esSuperadmin(actor));
+        exigir(Number.isInteger(i) && base[i], 400, 'Elegí un puesto.');
+        await auditar(await cambiarPlan(tx, now, puesto(i), a));
+        break;
+      }
       case 'next':
       case 'close':
       case 'rate':
@@ -441,6 +529,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           exigir(n === p.sellos, 400, 'Revisá la cantidad de sellos de la promoción.');
         }
         validarSeleccion(n, n ? await saldoCliente(tx, actor.id) : 0, c.rate);
+        if (!n) await exigirCupo(tx, now, puesto(i), 1);
         exigir(
           !(await uno(tx, 'SELECT 1 FROM piloto.feria_turnos WHERE cliente_id=$1 AND ' + activos, [
             actor.id,
@@ -495,6 +584,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           validarCantidad(a.previous);
           exigir(a.previous === n, 409, 'Ya cambió la cantidad de sellos. Revisá tu selección.');
           validarSeleccion(a.n, Number(t.saldo), c.rate);
+          if (!a.n) await exigirCupo(tx, now, t.local_id, 1);
           await tx.query('UPDATE piloto.feria_turnos SET sellos_elegidos=$2, intent=$3 WHERE numero=$1', [
             id,
             a.n,
@@ -530,6 +620,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           const paid = price - n * S;
           const amounts = monto(paid, c.rate);
           exigir(n || amounts.credito, 400, 'La operación debe sumar crédito o canjear sellos.');
+          await exigirCupo(tx, now, t.local_id, amounts.credito, null, n * S);
           const detalle = {
             price,
             n,
@@ -553,6 +644,14 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           vigente(d.n === n && !!d.promo === promo && (a.n === undefined || a.n === n));
           validarImporte(d.price, n);
           vigente(d.used === n * S && d.paid === d.price - d.used && (!promo || d.price === d.used));
+          const calculo = monto(d.paid, c.rate);
+          vigente(
+            d.rate === c.rate &&
+              d.credito === calculo.credito &&
+              d.aporte === calculo.aporte &&
+              d.comision === 0,
+          );
+          await exigirCupo(tx, now, t.local_id, d.credito, id, d.used);
           const ticket = { tipo: 'Ticket', numero: id, punto: i + 1 };
           if (d.n)
             await confirmarCanjeQr(
@@ -572,7 +671,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
                 vence: t.vence,
                 total: d.promo ? null : d.price,
               },
-              reloj,
+              () => now,
             );
           if (d.credito)
             await acreditar(
@@ -584,7 +683,11 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
               (paid) => monto(paid, d.rate),
               actor.guest ? 'invitado' : actor.acceso ? 'cuenta' : 'dni',
             );
-          await tx.query("UPDATE piloto.feria_turnos SET estado='ok',fin=$2 WHERE numero=$1", [id, now]);
+          await tx.query("UPDATE piloto.feria_turnos SET estado='ok',fin=$2,periodo=$3 WHERE numero=$1", [
+            id,
+            now,
+            periodo(now),
+          ]);
         }
         break;
       }
@@ -594,4 +697,15 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
     return { ok: true };
   });
 }
-export const feria = { alta, atender, iniciar, identificar, acceso, rutasAcceso, duracion, foto: leerFoto };
+export const feria = {
+  alta,
+  atender,
+  iniciar,
+  identificar,
+  acceso,
+  rutasAcceso,
+  perfil,
+  duracion,
+  foto: leerFoto,
+  cobros,
+};

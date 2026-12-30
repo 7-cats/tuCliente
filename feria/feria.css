@@ -1,3 +1,5 @@
+@import './membresias.css';
+@import './cobros.css';
 @font-face {
   font-family: Fredoka;
   src: url(fredoka.woff2);
@@ -1536,6 +1538,37 @@ dialog::backdrop {
   min-height: 64px;
   padding-block: 9px;
 }
+.accountButton {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding-inline: 8px;
+  font-size: 14px;
+  color: var(--teal);
+}
+.accountButton small {
+  color: var(--gray);
+  font-size: 12px;
+  font-weight: 500;
+}
+.accountButton:hover {
+  background: var(--paper);
+}
+.activateAccount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.activateAccount p {
+  flex: 1 1 300px;
+}
+.activateAccount .outline {
+  width: auto;
+  font-size: 14px;
+  padding: 8px 14px;
+}
 .scan,
 .customerTurn {
   max-width: 510px;
@@ -1815,6 +1848,68 @@ dialog::backdrop {
 .station {
   gap: 13px;
 }
+.workViews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  width: min(100%, 482px);
+  background: #eae9df;
+  border-radius: 18px;
+  padding: 5px;
+  gap: 4px;
+}
+.workViews button {
+  min-height: 44px;
+  color: var(--gray);
+  font-size: 15px;
+}
+.workViews.networkViews {
+  grid-template-columns: 1.2fr 1fr .9fr;
+}
+@media (max-width: 390px) {
+  .networkViews svg { display: none; }
+}
+.workViews [aria-pressed="true"] {
+  color: white;
+  background: var(--teal);
+  box-shadow: 0 2px 3px #12342f24;
+}
+.queueCount {
+  background: #ffda92;
+  color: #52351a;
+  border-radius: 18px;
+  min-width: 23px;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+.returnToLine {
+  padding: 10px 15px;
+  background: #ffe8c2;
+  color: #653b0e;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.returnToLine span {
+  margin-right: auto;
+}
+.networkHead {
+  color: var(--teal);
+}
+.networkHead small {
+  font-weight: 700;
+  color: var(--teal);
+}
+.networkHead h1 {
+  margin: 3px 0 0;
+}
+.dailyDesk:not([hidden]) {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0,1fr);
+}
+@media (max-width: 410px) {
+  .station .workViews { grid-template-columns: 2fr 3fr; }
+  .workViews button { font-size: 14px; gap: 4px; }
+}
 .turnAlerts {
   display: flex;
   align-items: center;
@@ -1985,4 +2080,84 @@ dialog::backdrop {
     padding-inline: 9px;
     font-size: 13px;
   }
+}
+
+/* Progreso del visitante en el catálogo, el detalle y las opciones del puesto. */
+.offerFilter {
+  width: fit-content;
+  margin-top: 8px;
+}
+.deal {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+.deal .desc {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.deal .desc span {
+  margin-top: auto;
+  text-wrap: balance;
+}
+.deal .yes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.reward .offerThumb {
+  position: relative;
+}
+.offerProgress {
+  position: absolute;
+  inset: 0;
+}
+.offerProgress.partial {
+  /* Un centavo de diferencia sigue siendo visible incluso en una tarjeta angosta. */
+  --avance-visible: clamp(4px, var(--avance), 100% - 4px);
+}
+.deal .offerProgress.partial {
+  background: linear-gradient(to right, transparent var(--avance-visible), #faf8f275 var(--avance-visible));
+}
+.offerProgress::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: linear-gradient(
+    to right,
+    var(--teal) var(--avance-visible, var(--avance)),
+    #e4e5da var(--avance-visible, var(--avance))
+  );
+  border-top: 1px solid #ffffffab;
+}
+.offerThumb .offerProgress::after {
+  height: 4px;
+}
+.authFields .authHint {
+  display: block;
+  margin-top: 6px;
+}
+.ownCredentials .accountRole {
+  color: var(--teal);
+  font-size: 15px;
+}
+.ownCredentials input[name='usuario'] {
+  margin-top: 8px;
+}
+.ownCredentials input[readonly] {
+  background: #eef5ec;
+  color: var(--teal);
+  border-color: transparent;
+  font-weight: 700;
+}
+.ownCredentials .accountNotice {
+  background: #fff1da;
+  color: #65431c;
+  padding: 10px 13px;
+  border-radius: 14px;
 }

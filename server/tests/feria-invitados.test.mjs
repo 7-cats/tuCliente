@@ -78,7 +78,7 @@ test('Feria · billetera sin cuenta y registro posterior en el mismo celular', a
   await otra.operar(aprobar, 403);
   assert.equal((await visita.estado()).credit, 0);
   await visita.operar(aprobar);
-  assert.equal((await visita.estado()).credit, 54000);
+  assert.equal((await visita.estado()).credit, 60000);
   const titular = (await db.query('SELECT cliente_id FROM piloto.compras WHERE numero=$1', [id])).rows[0]
     .cliente_id;
   assert.equal((await db.query('SELECT dni FROM piloto.cuentas WHERE id=$1', [titular])).rows[0].dni, null);
@@ -87,7 +87,7 @@ test('Feria · billetera sin cuenta y registro posterior en el mismo celular', a
   ahora += 25 * 3600000;
   const renovada = await visita.api('feria/invitado', {});
   assert.ok(renovada.setCookies.some((s) => s.startsWith('tc_feria_inv=') && /Max-Age=34560000\b/i.test(s)));
-  assert.equal((await visita.estado()).credit, 54000);
+  assert.equal((await visita.estado()).credit, 60000);
   await segunda.entrar('p02c');
   await visita.operar({ kind: 'join', i: 1, n: 1 });
   const turno = (await segunda.estado()).queue[0];
@@ -98,11 +98,11 @@ test('Feria · billetera sin cuenta y registro posterior en el mismo celular', a
   await visita.operar(cambiar);
   assert.equal((await segunda.estado()).queue[0].n, 0);
   await visita.operar({ ...cambiar, n: 1, previous: 0 });
-  assert.equal((await visita.estado()).credit, 54000);
+  assert.equal((await visita.estado()).credit, 60000);
   await segunda.operar({ kind: 'request', i: 1, id: turno.id, price: 600000, n: 1, earn: true });
   await visita.operar({ kind: 'approve', i: 1, id: turno.id });
   const antes = await visita.estado();
-  assert.equal(antes.credit, 28750);
+  assert.equal(antes.credit, 37500);
   assert.equal(antes.history.length, 2);
   assert.deepEqual((await otra.estado()).history, []);
 

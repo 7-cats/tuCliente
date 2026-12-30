@@ -11,6 +11,19 @@ export async function instalarCuentas(tx) {
     password_hash text, google_sub text UNIQUE,
     CHECK (password_hash IS NOT NULL OR google_sub IS NOT NULL)
   )`);
+  // Las cuentas de correo y Google ya existentes conservan su identidad y su hash.
+  await tx.query(`ALTER TABLE piloto.feria_cuentas
+    ALTER COLUMN email DROP NOT NULL,
+    ADD COLUMN IF NOT EXISTS usuario text CHECK (usuario ~ '^[a-z][a-z0-9._-]{2,31}$')`);
+  await tx.query(`CREATE UNIQUE INDEX IF NOT EXISTS feria_usuario
+    ON piloto.feria_cuentas (usuario) WHERE usuario IS NOT NULL`);
+  await tx.query(`DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='piloto.feria_cuentas'::regclass
+      AND conname='feria_identificador') THEN
+      ALTER TABLE piloto.feria_cuentas ADD CONSTRAINT feria_identificador
+        CHECK ((email IS NOT NULL OR usuario IS NOT NULL) AND (google_sub IS NULL OR email IS NOT NULL));
+    END IF;
+  END $$`);
 }
 
 const scryptAsync = promisify(scrypt);
@@ -18,7 +31,7 @@ const parametros = { N: 32768, r: 8, p: 3, maxmem: 48 * 1024 * 1024 };
 const version = ['scrypt', parametros.N, parametros.r, parametros.p].join('-');
 const intentos = new WeakMap();
 let enCurso = 0;
-const denegado = 'El correo o la contraseña son incorrectos.';
+const denegado = 'El usuario, el correo o la contraseña son incorrectos.';
 const ocupado = 'Hay muchos intentos en este momento. Probá de nuevo en unos minutos.';
 const existente = 'Ya hay una cuenta con ese correo. Ingresá con tu método habitual.';
 const permiso = (ok) => exigir(ok, 403, 'Esta opción es solo para visitantes.');
@@ -43,8 +56,52 @@ function correo(email) {
   return valor;
 }
 
-// Una sola API por feria. Limitar memoria, trabajo simultáneo y reintentos por correo
-// incluso si el correo no existe. No guardar contraseñas ni correos en el contador.
+function nombreUsuario(valor, registro = false) {
+  const usuario = typeof valor === 'string' ? valor.trim().toLowerCase() : '';
+  exigir(
+    /^[a-z][a-z0-9._-]{2,31}$/.test(usuario),
+    400,
+    'Elegí un usuario de 3 a 32 caracteres. Empezá con una letra y usá letras sin acentos, números, punto, guion o guion bajo.',
+  );
+  if (registro)
+    exigir(
+      !/^(?:admin|superadmin|organizacion|p[0-9]+[cr])$/.test(usuario),
+      400,
+      'Ese usuario está reservado. Elegí otro.',
+    );
+  return usuario;
+}
+
+function validarPassword(password) {
+  const largo = typeof password === 'string' && password.isWellFormed() ? [...password].length : 0;
+  exigir(largo >= 10 && largo <= 128 && password.trim(), 400, 'Usá una contraseña de 10 a 128 caracteres.');
+}
+
+async function crearHash(password) {
+  const sal = randomBytes(16);
+  const clave = await scryptAsync(password, sal, 32, parametros);
+  return [version, sal.toString('base64url'), clave.toString('base64url')].join('$');
+}
+
+async function comprobarPassword(password, hash) {
+  const [tipo, sal, guardada] = (hash || '').split('$');
+  // También se ejecuta para identificadores desconocidos y cuentas sin contraseña.
+  const clave = await scryptAsync(
+    password,
+    sal ? Buffer.from(sal, 'base64url') : randomBytes(16),
+    32,
+    parametros,
+  );
+  const esperada = guardada ? Buffer.from(guardada, 'base64url') : Buffer.alloc(32);
+  exigir(
+    esperada.length === clave.length && timingSafeEqual(clave, esperada) && tipo === version,
+    401,
+    denegado,
+  );
+}
+
+// Una sola API por feria. Limitar memoria, trabajo simultáneo y reintentos por identificador.
+// El contador no conserva el texto de los identificadores.
 function reservar(db, email, ahora) {
   if (!intentos.has(db)) intentos.set(db, new Map());
   const lista = intentos.get(db),
@@ -65,16 +122,12 @@ function reservar(db, email, ahora) {
   };
 }
 
-async function conCorreo(db, datos, ahora, fn) {
-  const email = correo(datos?.email),
-    password = datos?.password;
-  const largo = typeof password === 'string' && password.isWellFormed() ? [...password].length : 0;
-  exigir(largo >= 10 && largo <= 128 && password.trim(), 400, 'Usá una contraseña de 10 a 128 caracteres.');
+async function conLimite(db, identificador, ahora, fn) {
   exigir(enCurso < 4, 429, ocupado);
-  const limpiar = reservar(db, email, ahora);
+  const limpiar = reservar(db, identificador, ahora);
   enCurso++;
   try {
-    const resultado = await fn(email, password);
+    const resultado = await fn();
     limpiar();
     return resultado;
   } finally {
@@ -104,7 +157,7 @@ async function permitirCambio(tx, actor, ahora) {
   exigir(!rows.length, 409, 'Terminá o cancelá tu turno antes de cambiar de billetera.');
 }
 
-async function alta(tx, actor, ahora, email, hash, sub) {
+async function alta(tx, actor, ahora, email, hash, sub, usuario = null) {
   const id = actor?.id ?? randomUUID();
   const inaccesible = digest(nuevaClave());
   if (actor) {
@@ -126,8 +179,8 @@ async function alta(tx, actor, ahora, email, hash, sub) {
     ]);
   }
   await tx.query(
-    'INSERT INTO piloto.feria_cuentas(cuenta_id,email,password_hash,google_sub) VALUES($1,$2,$3,$4)',
-    [id, email, hash, sub],
+    'INSERT INTO piloto.feria_cuentas(cuenta_id,email,password_hash,google_sub,usuario) VALUES($1,$2,$3,$4,$5)',
+    [id, email, hash, sub, usuario],
   );
   return nuevaSesion(tx, id, ahora, !!actor?.guest);
 }
@@ -136,49 +189,131 @@ async function guardar(db, fn) {
   try {
     return await db.transaction(fn);
   } catch (e) {
-    if (e.code === '23505') throw new ErrorApi(409, existente);
+    if (e.code === '23505')
+      throw new ErrorApi(
+        409,
+        e.constraint === 'feria_usuario' ? 'Ese usuario ya está en uso. Elegí otro.' : existente,
+      );
     throw e;
   }
 }
 
+// El registro público crea exclusivamente visitantes, con correo, usuario o ambos.
 export async function registrarCorreo(db, actor, datos, ahora) {
   permiso(!actor || ((actor.guest || actor.dni) && !actor.admin && !actor.local_id));
-  return conCorreo(db, datos, ahora, async (email, password) => {
-    const sal = randomBytes(16);
-    const clave = await scryptAsync(password, sal, 32, parametros);
-    const hash = [version, sal.toString('base64url'), clave.toString('base64url')].join('$');
-    return guardar(db, (tx) => alta(tx, actor, ahora, email, hash, null));
+  const usuario = datos?.usuario == null ? null : nombreUsuario(datos.usuario, true);
+  const email = usuario && datos.email == null ? null : correo(datos?.email);
+  validarPassword(datos.password);
+  return conLimite(db, email || usuario, ahora, async () => {
+    const hash = await crearHash(datos.password);
+    return guardar(db, (tx) => alta(tx, actor, ahora, email, hash, null, usuario));
   });
+}
+
+// El usuario de personal se asigna desde la cuenta aprovisionada, nunca desde el formulario.
+const personal = (a) => !!(a.admin || a.local_id);
+async function bloquearCuenta(tx, id) {
+  const { rows } = await tx.query(
+    `SELECT a.id,a.admin,a.local_id FROM piloto.cuentas a
+     WHERE a.id=$1 AND a.habilitada AND (a.local_id IS NULL OR EXISTS
+       (SELECT 1 FROM piloto.locales l WHERE l.id=a.local_id AND l.activo)) FOR UPDATE OF a`,
+    [id],
+  );
+  exigir(rows.length, 401, denegado);
+  return rows[0];
 }
 
 export async function ingresarCorreo(db, actor, datos, ahora) {
   permiso(!actor || actor.guest);
-  return conCorreo(db, datos, ahora, async (email, password) => {
-    const { rows } = await db.query('SELECT password_hash FROM piloto.feria_cuentas WHERE email=$1', [email]);
-    const hash = rows[0]?.password_hash;
-    const [tipo, sal, guardada] = (hash || '').split('$');
-    // Ejecutar la misma derivación para correos no registrados o cuentas solo de Google.
-    const clave = await scryptAsync(
-      password,
-      sal ? Buffer.from(sal, 'base64url') : randomBytes(16),
-      32,
-      parametros,
+  exigir(datos?.usuario == null || datos.email == null, 400, 'Ingresá solo tu usuario o tu correo.');
+  const identificador = datos?.usuario == null ? correo(datos?.email) : nombreUsuario(datos.usuario);
+  validarPassword(datos.password);
+  return conLimite(db, identificador, ahora, async () => {
+    const {
+      rows: [cuenta],
+    } = await db.query(
+      'SELECT cuenta_id,password_hash FROM piloto.feria_cuentas WHERE email=$1 OR usuario=$1',
+      [identificador],
     );
-    const esperada = guardada ? Buffer.from(guardada, 'base64url') : Buffer.alloc(32);
-    exigir(
-      esperada.length === clave.length && timingSafeEqual(clave, esperada) && tipo === version,
-      401,
-      denegado,
-    );
+    await comprobarPassword(datos.password, cuenta?.password_hash);
     return db.transaction(async (tx) => {
       await permitirCambio(tx, actor, ahora);
-      const { rows } = await tx.query(
-        `SELECT a.id FROM piloto.feria_cuentas f JOIN piloto.cuentas a ON a.id=f.cuenta_id
-         WHERE f.email=$1 AND f.password_hash=$2 AND ${activo} FOR SHARE`,
-        [email, hash],
+      const a = await bloquearCuenta(tx, cuenta.cuenta_id);
+      // Volver a leer después de bloquear la cuenta. Una rotación puede haber invalidado el hash.
+      const {
+        rows: [perfil],
+      } = await tx.query(
+        `SELECT usuario,email FROM piloto.feria_cuentas WHERE cuenta_id=$1
+         AND (email=$2 OR usuario=$2) AND password_hash=$3 FOR SHARE`,
+        [a.id, identificador, cuenta.password_hash],
       );
-      exigir(rows.length, 401, denegado);
-      return nuevaSesion(tx, rows[0].id, ahora);
+      exigir(perfil && (!personal(a) || (perfil.usuario === a.id && perfil.email === null)), 401, denegado);
+      return nuevaSesion(tx, a.id, ahora);
+    });
+  });
+}
+
+export function perfil(actor, token) {
+  if (!actor || !token || actor.guest || (!personal(actor) && !actor.acceso)) return;
+  return {
+    usuario: personal(actor) ? actor.id : actor.usuario,
+    correo: !!actor.con_correo,
+    tienePassword: !!actor.con_password,
+    referencia: digest('cuenta:' + token),
+  };
+}
+
+export async function cambiarCredenciales(db, actor, datos, ahora, token) {
+  const cuenta = perfil(actor, token);
+  exigir(cuenta, 403, 'Ingresá a tu cuenta para definir una contraseña.');
+  exigir(datos.referencia === cuenta.referencia, 409, 'Cambió la sesión. Volvé a abrir Mi cuenta.');
+  const usuarioIngresado = datos.usuario === undefined ? cuenta.usuario : datos.usuario;
+  let usuario;
+  if (personal(actor)) {
+    exigir(usuarioIngresado === actor.id, 403, 'El usuario del personal es fijo.');
+    usuario = actor.id;
+  } else {
+    usuario =
+      cuenta.correo && (usuarioIngresado == null || usuarioIngresado === '')
+        ? null
+        : nombreUsuario(usuarioIngresado, true);
+    exigir(cuenta.correo || usuario === cuenta.usuario, 403, 'Este usuario es el único acceso a tu cuenta.');
+  }
+  const cambiar = datos.password !== undefined && datos.password !== '';
+  if (cambiar || !cuenta.tienePassword) validarPassword(datos.password);
+  exigir(cambiar || usuario !== cuenta.usuario, 400, 'No hay cambios para guardar.');
+  return conLimite(db, 'editar:' + actor.id, ahora, async () => {
+    const {
+      rows: [antes],
+    } = await db.query('SELECT password_hash FROM piloto.feria_cuentas WHERE cuenta_id=$1', [actor.id]);
+    if (antes?.password_hash) {
+      exigir(typeof datos.actual === 'string' && datos.actual.length <= 256, 401, denegado);
+      await comprobarPassword(datos.actual, antes.password_hash);
+    }
+    const hash = cambiar ? await crearHash(datos.password) : antes?.password_hash;
+    return guardar(db, async (tx) => {
+      const a = await bloquearCuenta(tx, actor.id);
+      const { rows } = await tx.query(
+        'SELECT 1 FROM piloto.sesiones WHERE cuenta_id=$1 AND hash=$2 AND vence>$3 FOR UPDATE',
+        [actor.id, digest(token), ahora],
+      );
+      exigir(rows.length && personal(a) === personal(actor), 401, 'La sesión venció. Volvé a ingresar.');
+      if (personal(a) && !antes) {
+        await tx.query('INSERT INTO piloto.feria_cuentas(cuenta_id,usuario,password_hash) VALUES($1,$2,$3)', [
+          a.id,
+          usuario,
+          hash,
+        ]);
+      } else {
+        const actualizado = await tx.query(
+          `UPDATE piloto.feria_cuentas SET usuario=$2,password_hash=$3
+           WHERE cuenta_id=$1 AND password_hash IS NOT DISTINCT FROM $4 RETURNING cuenta_id`,
+          [a.id, usuario, hash, antes?.password_hash ?? null],
+        );
+        exigir(actualizado.rows.length, 409, 'Cambiaron los datos de acceso. Volvé a ingresar.');
+      }
+      await tx.query('DELETE FROM piloto.sesiones WHERE cuenta_id=$1', [a.id]);
+      return nuevaSesion(tx, a.id, ahora);
     });
   });
 }
