@@ -5,15 +5,17 @@ import { QRCodeSVG } from 'qrcode.react';
 import { leerPesos } from '../shared/credito.mjs';
 import { initial, change, no, peso as $, S, balance, stats, monto } from './modelo.mjs';
 import { Panorama } from './arte';
+import { Membresias } from './Membresias';
 import { SelectorSellos } from './SelectorSellos';
 import { EscanerPuesto } from './EscanerPuesto';
+import { catalogoVisitante } from './progreso.mjs';
 import {
   fmt,
   beneficios,
   EditorBeneficio,
   BeneficiosPuesto,
   ElegirBeneficios,
-  Foto,
+  FotoConProgreso,
   DetalleBeneficio,
 } from './Beneficios';
 const web = location.protocol.startsWith('http') && /\/feria-[a-f0-9]{20}\/$/.test(location.pathname),
@@ -251,29 +253,40 @@ function Wallet({ credit, select, history, closed, turn }) {
   );
 }
 function Offers({ s, credit, open }) {
-  const [all, toggle] = useState(false),
-    live = s.shops.flatMap((shop, i) =>
-      shop.active
-        ? beneficios(shop)
-            .filter((b) => b.offer)
-            .map((b) => ({ i, shop, b }))
-        : [],
-    );
+  const [all, toggle] = useState(false);
+  const [soloCanjeables, filtrar] = useState(false);
+  const live = catalogoVisitante(s.shops, credit);
+  const canjeables = live.filter(({ falta }) => !falta);
+  const hayFiltro = canjeables.length > 0 && canjeables.length < live.length;
+  const visibles = soloCanjeables && hayFiltro ? canjeables : live;
   return (
     <section className="deals">
       <header>
         <h2>Beneficios de la feria</h2>
-        {live.length > 4 && (
-          <button onClick={() => toggle(!all)}>
-            {all ? 'Ver menos' : 'Ver todos'} <I name={all ? 'arrowLeft' : 'arrowRight'} />
+        {visibles.length > 4 && (
+          <button aria-expanded={all} onClick={() => toggle(!all)}>
+            {all ? 'Ver menos' : 'Ver más'} <I name={all ? 'arrowLeft' : 'arrowRight'} />
           </button>
         )}
       </header>
+      {hayFiltro && (
+        <div className="seg offerFilter" role="group" aria-label="Filtrar beneficios">
+          <button aria-pressed={!soloCanjeables} onClick={() => filtrar(false)}>
+            Todos ({live.length})
+          </button>
+          <button aria-pressed={soloCanjeables} onClick={() => filtrar(true)}>
+            Con mis sellos ({canjeables.length})
+          </button>
+        </div>
+      )}
+      {!credit && live.length > 0 && !s.closed && (
+        <small>Sumá crédito en cualquier puesto para canjear estos beneficios.</small>
+      )}
       <div className="dealsGrid">
-        {live.slice(0, all ? live.length : 4).map(({ i, shop, b }) => (
+        {visibles.slice(0, all ? visibles.length : 4).map(({ i, shop, b, falta, porcentaje, mensaje }) => (
           <button key={i + '/' + b.id} className="deal" onClick={() => open(i, b)}>
             <div className="drawing" style={{ background: colors[i % 6] }}>
-              <Foto src={b.photo} i={i} />
+              <FotoConProgreso b={b} i={i} porcentaje={porcentaje} />
               <b>{fmt(b.cost)}</b>
             </div>
             <div className="desc">
@@ -281,12 +294,13 @@ function Offers({ s, credit, open }) {
                 {no(i)} · {shop.name}
               </small>
               <h3>{b.title}</h3>
-              <span className={credit >= b.cost * S ? 'yes' : ''}>
-                {credit >= b.cost * S
-                  ? 'Podés canjear'
-                  : (b.cost - Math.floor(credit / S) === 1 ? 'Te falta ' : 'Te faltan ') +
-                    fmt(b.cost - Math.floor(credit / S))}
-              </span>
+              {falta ? (
+                <span>{mensaje}</span>
+              ) : (
+                <span className="yes">
+                  <I name="check" size={15} /> {s.closed ? 'Tenés los sellos' : 'Podés canjear'}
+                </span>
+              )}
             </div>
           </button>
         ))}
@@ -322,7 +336,9 @@ function Checkout({ s, i, q, send, blocked = false }) {
   const changed =
     offer &&
     (!selected?.offer || n !== selected.cost || (q.revision != null && q.revision !== selected.revision));
-  const dis = invalid || exceeds || n > available || (!n && !s.rate) || changed;
+  const credit = invalid || exceeds ? 0 : monto(cash - discount, s.rate).credito;
+  const overQuota = s.quota != null && credit > s.quota;
+  const dis = invalid || exceeds || n > available || (!n && !credit) || changed || overQuota;
   return (
     <div className="stack">
       <div className={'intent' + (n ? '' : ' earn')} role="status">
@@ -347,7 +363,13 @@ function Checkout({ s, i, q, send, blocked = false }) {
               El descuento supera el importe. Pedile al cliente que elija menos sellos en su celular.
             </small>
           )}
-          {!s.rate && <small>Aporte en 0%. Solo canjes.</small>}
+          {!s.rate && <small>Devolución en pausa. Solo canjes.</small>}
+          {overQuota && (
+            <small className="warn" role="alert">
+              El cupo disponible es de {$(s.quota)} y esta compra requiere {$(credit)}.
+              Pedí a la organización que amplíe el plan.
+            </small>
+          )}
         </>
       )}
       {n > available && <small role="alert">No hay suficientes sellos disponibles.</small>}
@@ -383,7 +405,7 @@ function Stats({ s, ed, choose, send, modal }) {
     total = st.credito - st.used;
   function csv() {
     const lines = [
-      ['Puesto', 'Nombre', 'Compras', 'Pagado ARS', 'Aporte ARS', 'Canjes ARS', 'Neto a pagar ARS'],
+      ['Puesto', 'Nombre', 'Compras', 'Pagado ARS', 'Aporte ARS', 'Canjes ARS', 'Diferencia ARS'],
       ...st.rows.map((r) => [
         no(r.i),
         r.name,
@@ -424,12 +446,13 @@ function Stats({ s, ed, choose, send, modal }) {
           </div>
         ))}
       </div>
+      <Membresias s={s} send={send} />
       <div className="pair">
         <section className="card stack">
-          <h2>Liquidación simulada</h2>
+          <h2>Actividad de la edición</h2>
           {row('Aportes', $(st.aporte))}
           {row('Sellos recibidos', $(st.used))}
-          {row('Comisión bruta de Seven Cats', $(st.fee))}
+          {st.fee > 0 && row('Comisiones del modelo anterior', $(st.fee))}
           {row('Variación de billeteras', $(total))}
           <small>El saldo de los visitantes pasa al fin de semana siguiente.</small>
         </section>
@@ -455,7 +478,7 @@ function Stats({ s, ed, choose, send, modal }) {
             </button>
           )}
           <button onClick={csv} className="outline">
-            Descargar liquidación CSV
+            Descargar edición CSV
           </button>
           {(web || s.live) && (
             <button className="outline" onClick={() => window.open(root + '#carteles', '_blank', 'noopener')}>
@@ -471,7 +494,7 @@ function Stats({ s, ed, choose, send, modal }) {
           <small>{st.count ?? st.tx.length} operaciones</small>
         </header>
         <small>
-          El neto es el aporte menos los sellos recibidos. Cada puesto paga o cobra la diferencia.
+          La diferencia compara los aportes y los canjes de esta edición. La renovación se calcula por mes.
         </small>
         <div className="tableBox">
           <table>
@@ -500,7 +523,7 @@ function Stats({ s, ed, choose, send, modal }) {
                   <td>{$(r.paid)}</td>
                   <td>{$(r.aporte)}</td>
                   <td>{$(r.used)}</td>
-                  <td>{r.neto ? (r.neto > 0 ? 'Paga ' : 'Cobra ') + $(Math.abs(r.neto)) : 'Al día'}</td>
+                  <td>{$(r.neto)}</td>
                   {ed === s.ed && !s.closed && (
                     <td>
                       <button
@@ -946,7 +969,7 @@ function App() {
                 {row('Aportes', $(mine.aporte))}
                 {row('Sellos aceptados', $(mine.used))}
                 <div className="calc">
-                  {row(mine.neto < 0 ? 'A cobrar' : 'A pagar', $(Math.abs(mine.neto)))}
+                  {row('Diferencia de la edición', $(mine.neto))}
                 </div>
                 <BeneficiosPuesto
                   p={p}
@@ -1240,8 +1263,7 @@ function Rate({ s, send }) {
       </label>
       <div className="calc">
         {row('Ejemplo de compra', '$12.000')}
-        {row('Aporte', $(m.aporte))}
-        {row('Comisión del 10%', $(m.comision))}
+        <small>El porcentaje completo va al visitante. La tarifa del plan se calcula por separado.</small>
         {row('Para el visitante', $(m.credito))}
       </div>
       <button className="cta" onClick={() => send({ kind: 'rate', rate: r }, 'Aporte actualizado')}>

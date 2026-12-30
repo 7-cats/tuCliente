@@ -1,4 +1,4 @@
-import { SELLO_CENTAVOS as S, calcularCredito } from '../shared/credito.mjs';
+import { SELLO_CENTAVOS as S } from '../shared/credito.mjs';
 export { S };
 export const maxBeneficios = 20;
 export const maxFotoBytes = 180 * 1024;
@@ -22,14 +22,16 @@ export const base = [
 ];
 export const no = (i) => String(i + 1).padStart(2, '0');
 export const peso = (n) =>
-  '$' +
-  (n / 100).toLocaleString('es-AR', { minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 });
+  (n < 0 ? '−$' : '$') +
+  (Math.abs(n) / 100).toLocaleString('es-AR', {
+    minimumFractionDigits: n % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
 export const monto = (paid, rate) => {
   if (!paid || !rate) return { aporte: 0, credito: 0, comision: 0 };
-  if (rate === 5) return calcularCredito(paid);
-  const aporte = Math.round((paid * rate) / 100),
-    comision = Math.round(aporte / 10);
-  return { aporte, comision, credito: aporte - comision };
+  // La tarifa pertenece al plan mensual. El porcentaje llega íntegro a la billetera.
+  const credito = Math.round((paid * rate) / 100);
+  return { aporte: credito, comision: 0, credito };
 };
 export function balance(s, id) {
   return s.tx.reduce((a, t) => a + (t.id === id ? t.credito - t.used : 0), 0);
@@ -117,7 +119,10 @@ function beneficio(p, { offerId = 'feria', revision }) {
 function fotoDemo(photo) {
   if (photo === null) return null;
   const error = 'Usá una foto JPEG de hasta 180 KB.';
-  ensure(typeof photo === 'string' && photo.length <= (maxFotoBytes * 4) / 3 && photo.startsWith('/9j/'), error);
+  ensure(
+    typeof photo === 'string' && photo.length <= (maxFotoBytes * 4) / 3 && photo.startsWith('/9j/'),
+    error,
+  );
   let bytes;
   try {
     bytes = atob(photo);
@@ -176,7 +181,12 @@ export function change(src, a, now = Date.now()) {
       const n = a.n === undefined ? (want ? item.cost : 0) : a.n;
       checkSelection(s, uid, item, n, maxPrice);
       s.queue.push({
-        id: uid, i, stage: 'wait', end: now + 300000, want, n,
+        id: uid,
+        i,
+        stage: 'wait',
+        end: now + 300000,
+        want,
+        n,
         ...(want && { offerId: item.id, revision: item.revision, promo: item.title }),
       });
       delete s.responses[uid];
@@ -198,7 +208,10 @@ export function change(src, a, now = Date.now()) {
       user();
       ensure(q && q.i === i && q.stage === 'wait' && now < q.end);
       const { n, want } = q;
-      ensure(a.n === n && (a.promo === undefined ? !want : a.promo === want), 'Revisá la elección del visitante.');
+      ensure(
+        a.n === n && (a.promo === undefined ? !want : a.promo === want),
+        'Revisá la elección del visitante.',
+      );
       const price = a.price;
       const item = want && beneficio(p, q);
       if (want) ensure(beneficio(p, a) === item, 'Revisá el beneficio que eligió el visitante.');
@@ -247,7 +260,10 @@ export function change(src, a, now = Date.now()) {
       const values = { title: a.title.trim(), cost: a.cost, offer: a.offer };
       if (a.create === true) {
         ensure(a.offerId === undefined);
-        ensure(p.offers.length < maxBeneficios, 'Podés tener hasta ' + maxBeneficios + ' beneficios por puesto.');
+        ensure(
+          p.offers.length < maxBeneficios,
+          'Podés tener hasta ' + maxBeneficios + ' beneficios por puesto.',
+        );
         p.offers.push({ id: 'demo-' + s.v, ...values, revision: 1, photo: fotoDemo(a.photo ?? null) });
       } else {
         const item = beneficio(p, a);

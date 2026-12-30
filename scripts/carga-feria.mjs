@@ -181,7 +181,7 @@ async function cotejar(db, personas, organizacion, rondas) {
   await juntos(
     personas.map(async (v) => {
       const s = await v.estado();
-      assert.equal(s.credit, 28750 * rondas);
+      assert.equal(s.credit, 37500 * rondas);
       assert.equal(s.history.length, 2 * rondas);
       assert.equal(s.queue.length, 0);
     }),
@@ -195,8 +195,8 @@ async function cotejar(db, personas, organizacion, rondas) {
   assert.equal(s.paid, 1750000 * pares);
   assert.equal(s.aporte, 87500 * pares);
   assert.equal(s.used, 50000 * pares);
-  assert.equal(s.credito, 78750 * pares);
-  assert.equal(s.fee, 8750 * pares);
+  assert.equal(s.credito, 87500 * pares);
+  assert.equal(s.fee, 0);
   assert.equal(s.rows.length, puestos);
   for (const fila of s.rows) {
     assert.equal(fila.visits, (2 * pares) / puestos);
@@ -227,6 +227,10 @@ async function ejecutar(db, origen, cuentas) {
     ...cajas.map((c, i) => c.entrar(cajeros[i].clave)),
     ...personas.map((v) => v.visitar()),
   ]);
+  // Evitar que el cupo del plan Inicial limite el ensayo de varias rondas.
+  const { monthly } = await organizacion.estado();
+  for (const { i, plan: previous } of monthly.rows)
+    await organizacion.operar('plan', { i, previous, plan: 'red', period: monthly.period });
   const sondeo = iniciarSondeo([...personas, ...cajas], organizacion);
   const inicio = performance.now();
   let rondas = 0;

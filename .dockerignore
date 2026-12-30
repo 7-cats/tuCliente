@@ -9,6 +9,7 @@
 !feria/*.mjs
 !feria/*.jsx
 !feria/feria.css
+!feria/membresias.css
 !feria/LICENSE*.txt
 !feria/*.woff2
 !src/

@@ -1,5 +1,14 @@
 # Verificación local de la entrega
 
+## Membresías y 5% íntegro · 30 de diciembre de 2026
+
+La economía actual del piloto está en [Membresías de la feria](membresias-feria.md). Las cifras de pruebas más antiguas corresponden al modelo de comisión por compra.
+
+- Pasaron el chequeo de tipos, la compilación, 22 pruebas de interfaz y dominio, 77 de servidor, 15 del modelo y el catálogo y 17 de herramientas de despliegue. Se probaron el cierre a medianoche argentina, la reserva simultánea, la migración de una base previa, los permisos, los meses sin ventas y el caso de un puesto con saldo a favor.
+- En Chrome, una compra de $28.000 dejó $1.400 de crédito. Después se canjeó un sello en otro puesto y se abonaron $500. El saldo final fue de un sello y $425. El responsable vio la renovación de su puesto y Organización descargó el CSV de los 15 puestos y cambió el plan del segundo.
+- El ensayo aislado de Docker verificó la web, la API, HTTPS, PostgreSQL 17, copia, restauración y reinicio. La carga con 45 visitantes y 15 puestos completó 270 operaciones, incluidos 135 canjes, con cero errores y saldos conciliados. Otra prueba en PGlite, con 90 visitantes, completó 180 operaciones sin errores.
+- Se comprobó la permanencia de la billetera al registrarse con correo y con una identidad simulada de Google. Para probar el proveedor real falta configurar el ID de cliente web autorizado.
+
 ## Cantidad elegida en el celular · 28 de diciembre de 2026
 
 El piloto ahora ofrece una sola compra con descuento opcional. Pasaron 22 pruebas de interfaz y dominio, 52 de servidor y 9 del modelo. En Chrome se eligió un sello en el celular, se cambió a dos en el mismo turno, se bloqueó una compra de $900 frente a un descuento de $1.000 y se recuperó el turno al volver a abrir la pantalla. Al volver a un sello, caja mantuvo el importe cargado y el cliente pudo confirmar el detalle.

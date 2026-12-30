@@ -14,6 +14,7 @@ import { base, no, S, monto, stats, maxBeneficios } from './modelo.mjs';
 import { instalarFotos, guardarFoto, urlFoto, leerFoto } from './fotos.mjs';
 import { instalarCuentas } from './cuentas.mjs';
 import { acceso, referencia, rutasAcceso } from './acceso.mjs';
+import { instalarMembresias, cupos, cambiarPlan, exigirCupo, mensual, periodo } from './membresias.mjs';
 
 const puesto = (i) => 'p' + no(i);
 const promoId = 'feria';
@@ -42,7 +43,7 @@ export function accesos() {
   });
   return cuentas.map((a) => ({ ...a, rol: rol(a), clave: nuevaClave() }));
 }
-export async function instalar(db, usuarios) {
+export async function instalar(db, usuarios, fecha = new Date()) {
   await db.transaction(async (tx) => {
     for (const sql of [
       esquemaInvitados,
@@ -91,6 +92,11 @@ export async function instalar(db, usuarios) {
         [id, promoId, titulo, sellos],
       );
     }
+    await instalarMembresias(
+      tx,
+      fecha,
+      base.map((_, i) => puesto(i)),
+    );
     for (const a of usuarios) {
       await tx.query(
         'INSERT INTO piloto.cuentas(id,nombre,clave_hash,dni,local_id,gestiona_promociones,admin) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
@@ -182,6 +188,7 @@ async function estado(tx, actor, c, fecha, ed) {
     queue: [],
   };
   if (actor.admin) {
+    s.monthly = await mensual(tx, shops, fecha);
     const n = ed ? Number(ed) : c.ed;
     exigir(Number.isInteger(n) && n >= 1 && n <= c.ed, 400, 'Edición inválida.');
     const registros = (
@@ -228,8 +235,17 @@ async function estado(tx, actor, c, fecha, ed) {
   const local = actor.local_id,
     scope = local ? 't.local_id=$1' : 't.cliente_id=$1',
     key = local || actor.id;
-  if (local) s.i = actor.punto - 1;
-  else {
+  if (local) {
+    s.i = actor.punto - 1;
+    if (actor.gestiona_promociones) {
+      s.monthly = await mensual(tx, shops, fecha, local);
+      s.quota = s.monthly.rows[0].quota;
+    } else s.quota = (await cupos(tx, fecha, local))(local);
+  } else {
+    const disponible = await cupos(tx, fecha);
+    shops.forEach((p, i) => {
+      if (!disponible(puesto(i))) p.canEarn = false;
+    });
     s.credit = await saldoCliente(tx, key);
     s.billetera = referencia(actor);
     if (!actor.guest) s.acceso = actor.acceso || 'anterior';
@@ -312,7 +328,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       [now],
     );
     vigente(a.ed === c.ed);
-    if (kind !== 'next') exigir(!c.closed, 409, 'La edición está cerrada.');
+    if (kind !== 'next' && kind !== 'plan') exigir(!c.closed, 409, 'La edición está cerrada.');
     const libre = async (puestoId) => {
       const q = await uno(
         tx,
@@ -342,6 +358,12 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
       return p;
     };
     switch (kind) {
+      case 'plan': {
+        permiso(actor.admin);
+        exigir(Number.isInteger(i) && base[i], 400, 'Elegí un puesto.');
+        await auditar(await cambiarPlan(tx, now, puesto(i), a));
+        break;
+      }
       case 'next':
       case 'close':
       case 'rate':
@@ -441,6 +463,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           exigir(n === p.sellos, 400, 'Revisá la cantidad de sellos de la promoción.');
         }
         validarSeleccion(n, n ? await saldoCliente(tx, actor.id) : 0, c.rate);
+        if (!n) await exigirCupo(tx, now, puesto(i), 1);
         exigir(
           !(await uno(tx, 'SELECT 1 FROM piloto.feria_turnos WHERE cliente_id=$1 AND ' + activos, [
             actor.id,
@@ -495,6 +518,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           validarCantidad(a.previous);
           exigir(a.previous === n, 409, 'Ya cambió la cantidad de sellos. Revisá tu selección.');
           validarSeleccion(a.n, Number(t.saldo), c.rate);
+          if (!a.n) await exigirCupo(tx, now, t.local_id, 1);
           await tx.query('UPDATE piloto.feria_turnos SET sellos_elegidos=$2, intent=$3 WHERE numero=$1', [
             id,
             a.n,
@@ -530,6 +554,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           const paid = price - n * S;
           const amounts = monto(paid, c.rate);
           exigir(n || amounts.credito, 400, 'La operación debe sumar crédito o canjear sellos.');
+          await exigirCupo(tx, now, t.local_id, amounts.credito);
           const detalle = {
             price,
             n,
@@ -553,6 +578,14 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
           vigente(d.n === n && !!d.promo === promo && (a.n === undefined || a.n === n));
           validarImporte(d.price, n);
           vigente(d.used === n * S && d.paid === d.price - d.used && (!promo || d.price === d.used));
+          const calculo = monto(d.paid, c.rate);
+          vigente(
+            d.rate === c.rate &&
+              d.credito === calculo.credito &&
+              d.aporte === calculo.aporte &&
+              d.comision === 0,
+          );
+          await exigirCupo(tx, now, t.local_id, d.credito, id);
           const ticket = { tipo: 'Ticket', numero: id, punto: i + 1 };
           if (d.n)
             await confirmarCanjeQr(
@@ -572,7 +605,7 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
                 vence: t.vence,
                 total: d.promo ? null : d.price,
               },
-              reloj,
+              () => now,
             );
           if (d.credito)
             await acreditar(
@@ -584,7 +617,11 @@ async function atender({ db, actor, datos: a, reloj, acreditar, ed }) {
               (paid) => monto(paid, d.rate),
               actor.guest ? 'invitado' : actor.acceso ? 'cuenta' : 'dni',
             );
-          await tx.query("UPDATE piloto.feria_turnos SET estado='ok',fin=$2 WHERE numero=$1", [id, now]);
+          await tx.query("UPDATE piloto.feria_turnos SET estado='ok',fin=$2,periodo=$3 WHERE numero=$1", [
+            id,
+            now,
+            periodo(now),
+          ]);
         }
         break;
       }

@@ -6,6 +6,7 @@ root="${FERIA_ROOT:-}"
   echo 'Definí FERIA_ROOT con la ruta absoluta del entorno ya preparado.' >&2; exit 1;
 }
 envfile="$root/config/feria.env"
+google_check="$(dirname "$0")/automatico/google_feria.py"
 var(){ sed -n "s/^$1=//p" "$envfile"; }
 domain=$(var FERIA_DOMAIN)
 port=$(var FERIA_PORT)
@@ -53,8 +54,12 @@ check(){
 }
 case "${1:-}" in
   comprobar) [[ ! -f "$root/pendiente" ]] || { echo 'Quedó una publicación sin confirmar.' >&2; exit 1; }; check "$(active)";;
+  comprobar-google)
+    python3 -B "$google_check" "$envfile" "$domain"
+    ;;
   dc) shift; dc "$(active)" "$@";;
   validar)
+    python3 -B "$google_check" "$envfile"
     cd "$(dirname "$0")/.."
     files=(-f compose.yaml)
     if [[ "$tls" == caddy ]]; then files+=(-f compose.tls.yaml); fi
@@ -75,6 +80,7 @@ case "${1:-}" in
     umask 077
     mkdir -p "$root/releases"
     if [[ "$1" == publicar ]]; then
+      python3 -B "$google_check" "$envfile"
       [[ ! -e "$root/pendiente" ]] || { echo 'Revisar la publicación pendiente antes de continuar.' >&2; exit 1; }
       if [[ ! -f "$root/actual" ]]; then
         containers=$(docker ps -aq --filter label=com.docker.compose.project=tucliente-feria)
@@ -125,5 +131,5 @@ case "${1:-}" in
     check "$sha"
     mv "$root/pendiente" "$root/actual"
     ;;
-  *) echo 'Uso: operar.sh publicar | comprobar | dc ps | volver SHA_COMPLETO' >&2; exit 2;;
+  *) echo 'Uso: operar.sh validar | publicar | comprobar | comprobar-google | dc ps | volver SHA_COMPLETO' >&2; exit 2;;
 esac

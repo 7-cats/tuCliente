@@ -103,7 +103,7 @@ async function compra(visitante, i, caja, price, n) {
 // La compra inicial pertenece al invitado. Al registrarse conserva también el crédito parcial.
 await compra(v, 0, a, 1200000, 0);
 const antes = await v('/api/feria');
-assert.equal(antes.credit, 54000);
+assert.equal(antes.credit, 60000);
 assert.ok(antes.billetera);
 const cuenta = { email: 'visitante@example.test', password: randomBytes(20).toString('base64url') };
 await v('/api/feria/registrar', { ...cuenta, billetera: antes.billetera });
@@ -120,10 +120,13 @@ for (const navegador of [v, otro]) {
 }
 // En el otro navegador la cuenta sin DNI canjea un sello y suma por el importe que paga.
 await compra(otro, 1, b, 600000, 1);
-assert.equal((await otro('/api/feria')).credit, 28750);
-assert.equal((await v('/api/feria')).credit, 28750);
-const { summary } = await org('/api/feria');
-assert.equal(summary.fee, 8750);
+assert.equal((await otro('/api/feria')).credit, 37500);
+assert.equal((await v('/api/feria')).credit, 37500);
+const { summary, monthly } = await org('/api/feria');
+assert.equal(monthly.rows[0].due, 560000);
+assert.equal(monthly.rows[1].due, 477500);
+assert.equal(monthly.rows[0].quota, 440000);
+assert.equal(summary.fee, 0);
 assert.equal(summary.rows[0].neto, 60000);
 assert.equal(summary.rows[1].neto, -22500);
 console.log('HTTPS verificado con CA de prueba, roles, registro del invitado, ingreso por correo, canje cruzado y saldos correctos.');

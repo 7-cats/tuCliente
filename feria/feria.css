@@ -1,3 +1,4 @@
+@import './membresias.css';
 @font-face {
   font-family: Fredoka;
   src: url(fredoka.woff2);
@@ -1985,4 +1986,61 @@ dialog::backdrop {
     padding-inline: 9px;
     font-size: 13px;
   }
+}
+
+/* Progreso del visitante en el catálogo, el detalle y las opciones del puesto. */
+.offerFilter {
+  width: fit-content;
+  margin-top: 8px;
+}
+.deal {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+.deal .desc {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.deal .desc span {
+  margin-top: auto;
+  text-wrap: balance;
+}
+.deal .yes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.reward .offerThumb {
+  position: relative;
+}
+.offerProgress {
+  position: absolute;
+  inset: 0;
+}
+.offerProgress.partial {
+  /* Un centavo de diferencia sigue siendo visible incluso en una tarjeta angosta. */
+  --avance-visible: clamp(4px, var(--avance), 100% - 4px);
+}
+.deal .offerProgress.partial {
+  background: linear-gradient(to right, transparent var(--avance-visible), #faf8f275 var(--avance-visible));
+}
+.offerProgress::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: linear-gradient(
+    to right,
+    var(--teal) var(--avance-visible, var(--avance)),
+    #e4e5da var(--avance-visible, var(--avance))
+  );
+  border-top: 1px solid #ffffffab;
+}
+.offerThumb .offerProgress::after {
+  height: 4px;
 }

@@ -30,15 +30,17 @@ export function Acciones({ s, i, send, blocked }) {
         {s.closed ? 'La edición está cerrada.' : 'Este puesto está en pausa.'} Podés consultar tu billetera.
       </p>
     );
-  const rate = String((s.rate * 9) / 10).replace('.', ',');
+  const rate = p.canEarn === false ? 0 : s.rate;
   return (
     <section className="choices">
       <h2>Tu compra</h2>
       <p className="earnNote">
-        {s.rate ? (
+        {rate ? (
           <>
             Sumás <b>{rate}% de crédito</b> sobre lo que pagás en dinero, incluso si usás sellos.
           </>
+        ) : p.canEarn === false ? (
+          'Este puesto agotó su cupo por ahora. Podés canjear un beneficio o cubrir la compra entera con sellos.'
         ) : (
           'La acumulación está en pausa. Podés canjear tus sellos.'
         )}
@@ -46,7 +48,7 @@ export function Acciones({ s, i, send, blocked }) {
       <SelectorSellos credit={s.credit} n={n} onChange={setN} disabled={blocked} />
       <button
         className="cta sendPurchase"
-        disabled={blocked || (!n && !s.rate) || n * S > s.credit}
+        disabled={blocked || (!n && !rate) || n * S > s.credit}
         onClick={() => send({ kind: 'join', i, n })}
       >
         Enviar a caja <Icon name="arrowRight" size={22} />

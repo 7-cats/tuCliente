@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Icon, Seal } from '../src/components/Icon';
 import { Acciones, Eleccion, EncabezadoPuesto } from './Eleccion';
+import { Membresias } from './Membresias';
 import { SelectorSellos } from './SelectorSellos';
 import { Acceso } from './Acceso';
 import { AlertaTurnos } from './AlertaTurnos';
@@ -258,7 +259,7 @@ function Puesto({ s, send, show, offline, busy }) {
               {row('Ventas en dinero', $(m.paid))}
               {row('Aportes', $(m.aporte))}
               {row('Sellos aceptados', $(m.used))}
-              <div className="calc">{row(m.neto < 0 ? 'A cobrar' : 'A pagar', $(Math.abs(m.neto)))}</div>
+              <div className="calc">{row('Diferencia de la edición', $(m.neto))}</div>
             </>
           )}
           <BeneficiosPuesto
@@ -271,6 +272,7 @@ function Puesto({ s, send, show, offline, busy }) {
           <small>Pedí el pago en el puesto solo cuando veas la confirmación del turno correcto.</small>
         </section>
       </div>
+      <Membresias s={s} send={send} />
     </div>
   );
 }
@@ -696,11 +698,9 @@ function App() {
               <p>
                 Cada sello descuenta $500.{' '}
                 {s.rate
-                  ? 'Sumás automáticamente el ' +
-                    String((s.rate * 9) / 10).replace('.', ',') +
-                    '% de lo que pagás después del descuento.'
+                  ? 'Sumás automáticamente el ' + s.rate + '% de lo que pagás después del descuento.'
                   : 'La acumulación está en pausa.'}{' '}
-                El saldo se conserva entre ediciones.
+                El saldo se conserva entre ediciones. Cada puesto tiene un cupo mensual para dar crédito.
               </p>
               <button className="cta" onClick={hide}>
                 Entendido

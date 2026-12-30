@@ -33,11 +33,13 @@ npm run --silent test:carga -- --postgres --visitantes 90 --segundos 900 --pausa
 
 ## Qué valida
 
+El ensayo asigna el plan Red a los 15 puestos y respeta el tope de emisión. Una ronda consume $875 por cada grupo de 15 visitantes en cada puesto. Si la prueba supera $450.000 emitidos por puesto, el servidor rechaza la siguiente propuesta que exceda el cupo.
+
 En cada ronda se atienden grupos de 15 visitantes en paralelo, uno por caja. Todos los visitantes y las cajas consultan su estado cada 1,8 s mientras están libres. Organización lo hace cada 4,5 s. El sondeo salta el intervalo si la sesión sigue ocupada. El total de solicitudes depende de la duración de la prueba.
 
-1. Cada visitante recibe un turno, solicita una compra de $12.000 y confirma $540 de crédito.
-2. En otro puesto usa un sello de $500 sobre una compra de $6.000. Paga $5.500 y suma $247,50. La caja consulta el recibo confirmado.
-3. Se esperan $287,50 de saldo adicional y $87,50 de comisión bruta por visitante y ronda. El ensayo compara el saldo y el historial de cada visitante con los importes esperados, comprueba los netos por puesto y contrasta el cierre con el libro de movimientos.
+1. Cada visitante recibe un turno, solicita una compra de $12.000 y confirma $600 de crédito.
+2. En otro puesto usa un sello de $500 sobre una compra de $6.000. Paga $5.500 y suma $275. La caja consulta el recibo confirmado.
+3. Se esperan $375 de saldo adicional y cero comisión por compra por visitante y ronda. El ensayo compara el saldo y el historial de cada visitante con los importes esperados, comprueba los netos por puesto y contrasta el cierre con el libro de movimientos.
 
 El JSON incluye cantidad de solicitudes, solicitudes por segundo y latencias p50, p95, p99 y máxima en milisegundos, en total y por tipo. Incluye el ingreso de los participantes y las consultas finales. Los montos de cierre están en centavos. `errores` cuenta fallas de solicitudes. `verificado` indica si terminó el cotejo contable. Exigí también código de salida cero. Un fallo HTTP, un tiempo de espera superior a 9 segundos por solicitud, una inconsistencia o superar el umbral configurado interrumpen la validación con salida distinta de cero.
 

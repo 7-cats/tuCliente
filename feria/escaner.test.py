@@ -170,7 +170,7 @@ def probar_beneficios(browser, datos, visitante, caja, errores):
         if os.getenv('FERIA_PREVIEW'):
             p.screenshot(path=str(Path(os.environ['FERIA_PREVIEW']) / (nombre + '.png')))
 
-    caja.locator('input[inputmode=decimal]').fill('60.000')
+    caja.locator('input[inputmode=decimal]').fill('54.000')
     click(caja, 'Pedir confirmación')
     click(visitante, 'Confirmar compra')
     ver(visitante, '$200 de $500')

@@ -72,15 +72,16 @@ Para ofrecer Google, seguir estos pasos antes del despliegue.
 1. Crear o elegir un [cliente OAuth de tipo aplicación web en Google Cloud](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Configurar el consentimiento y los usuarios de prueba que correspondan. Agregar `https://tucliente.sevencats.com.ar` como origen autorizado de JavaScript, sin ruta ni fragmento. Para otro entorno, registrar su propio origen. El botón usa una ventana emergente.
 2. Agregar o actualizar una sola línea `FERIA_GOOGLE_CLIENT_ID=` en `$FERIA_ROOT/config/feria.env`. A continuación del signo igual va el ID público terminado en `.apps.googleusercontent.com`. No se usa el secreto del cliente. Dejar la variable vacía oculta el botón. Si se desactiva, quienes se registraron exclusivamente con Google quedarán sin ese método de ingreso.
 3. Permitir la salida HTTPS de la API a `https://www.googleapis.com/oauth2/v3/certs` para [verificar las credenciales](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). El proxy debe conservar las políticas CSP y COOP de la web para el botón de `accounts.google.com`. Evitar el registro de contraseñas, credenciales y cookies. Los intentos de acceso duran diez minutos y se mantienen en la única instancia de la API del piloto.
-4. Aplicar el cambio con la publicación habitual. Si la versión compatible ya está activa y solo cambió el ID, en la ventana de mantenimiento ejecutar `bash deploy/operar.sh dc up -d --no-deps --no-build --force-recreate --wait api` y `bash deploy/operar.sh comprobar`. Una recarga de la página inicia un intento nuevo.
-5. Desde el dominio HTTPS, registrar una billetera de prueba con Google. Salir e ingresar desde otro navegador con la misma identidad. Verificar saldo y movimientos. Comprobar por separado el registro por correo, la vinculación voluntaria de Google y el ingreso sin cuenta. El ensayo automático usa credenciales ficticias y no verifica la configuración de Google Cloud.
+4. Ejecutar `bash deploy/operar.sh validar` antes de aplicar el cambio. La publicación también revisa el formato y las líneas duplicadas antes de construir los contenedores. Si la versión compatible ya está activa y solo cambió el ID, en la ventana de mantenimiento ejecutar `bash deploy/operar.sh dc up -d --no-deps --no-build --force-recreate --wait api` y `bash deploy/operar.sh comprobar`. Recargar la web para generar un intento nuevo.
+5. Ejecutar `bash deploy/operar.sh comprobar-google` en el servidor. Este diagnóstico compara la configuración con la API pública por HTTPS y, cuando Google está activo, comprueba la presencia del código de un solo uso y la cookie segura. No abre sesiones ni genera movimientos. Si el ID difiere, revisar el dominio y si se recreó la API después del cambio.
+6. **Confirmar con una cuenta de prueba real autorizada en Google Cloud.** Desde el dominio HTTPS, entrar como invitado, aprobar una compra de prueba y elegir **Crear una cuenta → Continuar con Google**. Abrir otro navegador sin cookies, entrar con esa misma identidad y cotejar los sellos, el saldo parcial y los movimientos. Para vincular una cuenta que ya tiene contraseña, ingresar primero por correo y elegir **Vincular mi cuenta de Google**. Las pruebas automáticas usan identidades simuladas. Solo el ingreso real permite confirmar los permisos del proyecto y el origen autorizado en Google.
 
 ### Validar la entrada HTTPS y coordinar el cambio
 
 - Verificar que `feria.env` use `FERIA_DOMAIN=tucliente.sevencats.com.ar`, `FERIA_PORT=8184` y `FERIA_TLS=proxy`. Ejecutar `bash deploy/operar.sh validar` para revisar Compose sin iniciar los servicios.
 - Preservar el dominio al reenviar las solicitudes, redirigir HTTP a HTTPS y excluir la aplicación de la caché. Evitar registrar cookies o cuerpos. Durante el cambio, mantener disponibles con certificado válido `/`, `/feria.js`, `/deploy-revision.txt` y `/health/ready` para el servidor y GitHub.
 - El primer cambio requiere coordinar el uso del puerto entre la demo estática y la feria. Conservar la configuración y la imagen de la demo, detener solo ese sitio cuando corresponda liberar el puerto y dejarlo detenido tras verificar la feria. Mantener los demás proyectos y el ingreso compartido en servicio.
-- Al actualizar una feria existente, web y API cambian juntas. La migración automática agrega `intent` y `sellos_elegidos`. Conserva saldos, movimientos y propuestas enviadas para aprobación. Si quedó un canje antiguo en espera sin cantidad elegida, lo cancela sin debitar y el visitante debe volver a elegir.
+- Al actualizar una feria existente, web y API cambian juntas. La migración automática agrega `intent` y `sellos_elegidos`. Conserva saldos y movimientos. No vuelve a facturar operaciones viejas. Si una propuesta pendiente descontaba la comisión anterior, se cancela sin débito y hay que volver a pedirla. Si quedó un canje antiguo en espera sin cantidad elegida, lo cancela sin debitar y el visitante debe volver a elegir.
 
 ## 3. Confirmar la versión y revisar el estado
 
@@ -183,28 +184,28 @@ Exigir salida cero, cero errores y cierre verificado. Ver [carga](carga-feria.md
 
 ### Prueba de dos puestos en el entorno de ensayo
 
-Usar una edición sin movimientos, un invitado nuevo, aporte del 5% y sellos de $500. Hacer el recorrido en un iPhone y un Android con distintos navegadores para cada rol. **Los saldos persisten entre ediciones.** Evitar cargar compras de ensayo en la base del evento. El [recorrido descargable](tuCliente-dos-pantallas.html) muestra otro ejemplo en ocho pasos con la vista de cliente y caja. Abrir el HTML localmente y usar los QR impresos por Organización para las pruebas reales.
+Usar una base de ensayo nueva con ambos puestos en Inicial, un invitado nuevo, aporte del 5% y sellos de $500. Hacer el recorrido en un iPhone y un Android con distintos navegadores para cada rol. **Los saldos persisten entre ediciones.** Evitar cargar compras de ensayo en la base del evento. El [recorrido descargable](tuCliente-dos-pantallas.html) muestra otro ejemplo en ocho pasos con la vista de cliente y caja. Abrir el HTML localmente y usar los QR impresos por Organización para las pruebas reales.
 
 1. Tocar **Activar sonido** en ambas cajas. Mantener las páginas visibles y los equipos desbloqueados. Abrir el QR de A debe dejar la fila vacía. Tocar **Enviar a caja** con cero sellos. Debe llegar el mismo turno con aviso visual y timbre.
-2. A carga $12.000. El visitante aprueba en su celular y recibe $540 de crédito. Volver a abrir la web en el mismo navegador sin registrarse y comprobar que conserva un sello y $40 de avance.
+2. A carga $12.000. El visitante aprueba en su celular y recibe $600 de crédito. Volver a abrir la web en el mismo navegador sin registrarse y comprobar que conserva un sello y $100 de avance.
 3. Escanear B, elegir un sello y enviar. Caja debe ver $500 de descuento sin poder cambiar la cantidad. Probar un importe de $400 y verificar que no permite solicitar la aprobación. Desde el visitante, cambiar a cero y luego a uno mientras espera. El número de turno se conserva y el timbre no se repite.
-4. B carga el total original de $6.000. El visitante ve $5.500 por pagar y $247,50 de crédito automático. Al aprobar una vez, cotejar los resultados siguientes. El cierre no ejecuta transferencias.
+4. B carga el total original de $6.000. El visitante ve $5.500 por pagar y $275 de crédito automático. Al aprobar una vez, cotejar los resultados siguientes. El cierre no ejecuta transferencias.
 
 | Control | Resultado esperado |
 |---|---|
-| Billetera del visitante | $287,50 de avance y cero sellos completos |
-| Puesto A | $600 a pagar |
-| Puesto B | $225 a cobrar |
-| Seven Cats | $87,50 de comisión bruta |
+| Billetera del visitante | $375 de avance y cero sellos completos |
+| Puesto A | Emitió $600 y su renovación estimada es de $5.600 |
+| Puesto B | Emitió $275, aceptó $500 y su renovación estimada es de $4.775 |
+| Seven Cats | $10.000 en tarifas por A y B. El panel de toda la feria muestra $75.000 si los 15 puestos tienen Inicial. |
 
 5. Rechazar otra operación y comprobar que el saldo no cambia. Cortar y recuperar la conexión. Antes de repetir una carga, cotejar el turno y el historial en ambos equipos. Cerrar la edición de prueba con las filas vacías y revisar el CSV.
 
-6. Guardar la billetera con un correo ficticio y una contraseña de ensayo. Ingresar en otro navegador y cotejar los $287,50 y los movimientos. Probar el acceso con Google si se habilitó.
+6. Guardar la billetera con un correo ficticio y una contraseña de ensayo. Ingresar en otro navegador y cotejar los $375 y los movimientos. Probar el acceso con Google si se habilitó.
 
 ### Lista de apertura en el predio
 
 - [ ] Confirmar dominio, HTTPS, SHA activo, servicios saludables, copia restaurable, responsable de guardia y conexión alternativa.
-- [ ] En Organización, verificar nombres, puestos activos y promociones. Acordar el valor de **Aporte de prueba** antes de abrir. Arranca en 5% y se puede cambiar entre 0% y 10% sin turnos activos. Con 5% y la comisión del 10% sobre el aporte, el crédito equivale al 4,5% de lo pagado en dinero. Si los sellos cubren todo, el crédito nuevo es cero.
+- [ ] En Organización, verificar nombres, puestos activos y promociones. Acordar el valor de **Aporte de prueba** antes de abrir. Arranca en 5% y se puede cambiar entre 0% y 10% sin turnos activos. En una instalación existente se conserva la tasa previa. Para el piloto, verificar el **5% íntegro** sobre lo pagado en dinero y revisar los [planes y cupos mensuales](membresias-feria.md) de los 15 puestos. Si los sellos cubren todo, el crédito nuevo es cero.
 - [ ] Imprimir los 15 QR públicos desde Organización en el dominio definitivo. Probar cada uno desde datos móviles y cotejar el nombre del puesto. Descartar los que apunten a una IP de ensayo. Nunca exponer las tarjetas privadas de acceso.
 - [ ] En cada caja recargar la web y tocar **Activar sonido**. Revisar el volumen, mantener la pestaña visible y verificar la fila si falla la señal. Ver [avisos de caja](../feria/PILOTO.md#avisos-de-caja).
 - [ ] Mantener la leyenda de simulación. Ante una clave expuesta, pausar el puesto y escalar al operador. Antes de otorgar valor real falta resolver el cobro efectivo, la reversión, el tratamiento de datos, la recuperación y revocación de accesos y la liquidación económica.
